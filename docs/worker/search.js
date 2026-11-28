@@ -1,5 +1,4 @@
-const FALLBACK_CLIENT_ID = "39AVoiZVrdvJEMFLH8T0c5WGshQaAPRJ";
-let clientId = FALLBACK_CLIENT_ID;
+let clientId = "";
 
 const headers = {
   "Access-Control-Allow-Headers": "Content-Type, Range",
@@ -114,6 +113,7 @@ async function refreshClientId() {
 }
 
 async function soundcloud(path, options) {
+  if (!clientId) return new Response(JSON.stringify({ error: "search unavailable" }), { status: 503 });
   const build = () => "https://api-v2.soundcloud.com/" + path + (path.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
   let response = await fetch(build(), options);
   if (response.status === 401 || response.status === 403) {

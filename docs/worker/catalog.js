@@ -470,23 +470,24 @@ function publishedTrack(sqlAlias) {
   return "EXISTS (SELECT 1 FROM releases r WHERE (r.track_id = " + sqlAlias + ".id OR r.album_id = " + sqlAlias + ".album_id) AND r.status = 'published')";
 }
 
-const MS_TENANT = "e2b609df-e29d-42c3-84f2-75e4a9390e74";
 const MS_CONSUMER_TENANT = "9188040d-6c67-4c5b-b112-36a304b66dad";
-const MS_CLIENT = "c68beaeb-2b07-4a86-a56f-f40f5a319657";
 
-async function verifyMsToken(idToken) {
+async function verifyMsToken(idToken, env) {
+  const tenant = env && env.MS_TENANT_ID;
+  const client = env && env.MS_CLIENT_ID;
+  if (!tenant || !client) return null;
   try {
     const parts = String(idToken || "").split(".");
     if (parts.length !== 3) return null;
     const header = JSON.parse(new TextDecoder().decode(unbase64url(parts[0])));
     const claims = JSON.parse(new TextDecoder().decode(unbase64url(parts[1])));
     if (header.alg !== "RS256" || !header.kid) return null;
-    if (claims.aud !== MS_CLIENT) return null;
-    if (!claims.tid || (claims.tid !== MS_TENANT && claims.tid !== MS_CONSUMER_TENANT)) return null;
+    if (claims.aud !== client) return null;
+    if (!claims.tid || (claims.tid !== tenant && claims.tid !== MS_CONSUMER_TENANT)) return null;
     if (claims.iss !== "https://login.microsoftonline.com/" + claims.tid + "/v2.0") return null;
     if (!claims.exp || Number(claims.exp) * 1000 < Date.now()) return null;
     if (claims.nbf && Number(claims.nbf) * 1000 > Date.now()) return null;
-    const keys = await fetch("https://login.microsoftonline.com/" + MS_TENANT + "/discovery/v2.0/keys");
+    const keys = await fetch("https://login.microsoftonline.com/" + claims.tid + "/discovery/v2.0/keys");
     if (!keys.ok) return null;
     const jwks = await keys.json();
     const jwk = (jwks.keys || []).find(item => item.kid === header.kid);
@@ -537,6 +538,10 @@ export default {
     }
 
     if (path === "/health") return reply({ ready: true, r2: !!(env && env.MEDIA), db: !!(env && env.DB) });
+
+    if (path === "/auth/config" && request.method === "GET") {
+      return reply({ clientId: env.MS_CLIENT_ID || "", tenant: env.MS_TENANT_ID || "" });
+    }
 
     if (path === "/auth/register" && request.method === "POST") {
       if (!env.AUTH_SECRET) return reply({ error: "auth unavailable" }, 503);
@@ -602,7 +607,7 @@ export default {
       } catch (error) {
         return reply({ error: "invalid json" }, 400);
       }
-      const claims = await verifyMsToken(body && body.idToken);
+      const claims = await verifyMsToken(body && body.idToken, env);
       if (!claims) return reply({ error: "invalid token" }, 401);
       const email = String(claims.email || claims.preferred_username || "").trim().toLowerCase();
       if (!email) return reply({ error: "invalid token" }, 401);

@@ -30,10 +30,21 @@ function villifeSaveProfile(profile) {
   } catch (e) {}
 }
 
-const VILLIFE_CLIENT_ID = "c68beaeb-2b07-4a86-a56f-f40f5a319657";
-const VILLIFE_TENANT = "e2b609df-e29d-42c3-84f2-75e4a9390e74";
+let VILLIFE_CLIENT_ID = "";
+let VILLIFE_TENANT = "";
 const VILLIFE_REDIRECT = location.origin + "/signin/";
-const VILLIFE_AUTHORITY = "https://login.microsoftonline.com/" + VILLIFE_TENANT + "/oauth2/v2.0";
+let VILLIFE_AUTHORITY = "";
+
+async function villifeLoadConfig() {
+  if (VILLIFE_CLIENT_ID && VILLIFE_TENANT) return;
+  try {
+    const response = await fetch((window.VLF_API || "") + "/auth/config");
+    const config = await response.json();
+    VILLIFE_CLIENT_ID = config.clientId || "";
+    VILLIFE_TENANT = config.tenant || "";
+    VILLIFE_AUTHORITY = "https://login.microsoftonline.com/" + VILLIFE_TENANT + "/oauth2/v2.0";
+  } catch (error) {}
+}
 
 function villifeBase64url(bytes) {
   let value = "";
@@ -54,6 +65,7 @@ function villifeDecodeJwt(token) {
 }
 
 async function villifeMicrosoftSignIn() {
+  await villifeLoadConfig();
   const verifier = villifeRandom(48);
   const state = villifeRandom(24);
   const nonce = villifeRandom(24);
@@ -96,6 +108,7 @@ async function villifeServerSession(idToken) {
 }
 
 async function villifeMicrosoftCallback() {
+  await villifeLoadConfig();
   const params = new URLSearchParams(location.search);
   const code = params.get("code");
   const state = params.get("state");
