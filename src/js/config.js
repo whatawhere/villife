@@ -1,1 +1,1 @@
-window.VLF_API = "https://villife-catalog.telesamafia.workers.dev";
+window.VLF_API = "https://api.villife.org";
