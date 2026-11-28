@@ -5,7 +5,22 @@ const cors = {
   "X-Villife-Catalog": "1"
 };
 
-const allowedOrigins = ["https://villife.hs.vc", "https://web.villife.hs.vc", "http://localhost:5173", "http://127.0.0.1:8080"];
+const allowedOrigins = [
+  "https://villife.org",
+  "https://www.villife.org",
+  "https://web.villife.org",
+  "https://status.villife.org",
+  "https://docs.villife.org",
+  "https://cdn.villife.org",
+  "https://api.villife.org",
+  "https://source.villife.org",
+  "https://villife-catalog.telesamafia.workers.dev",
+  "https://villife-search.telesamafia.workers.dev",
+  "https://villife.hs.vc",
+  "https://web.villife.hs.vc",
+  "http://localhost:5173",
+  "http://127.0.0.1:8080"
+];
 const statuses = ["draft", "pending review", "approved", "published", "rejected"];
 
 function securityHeaders() {
@@ -21,7 +36,13 @@ function securityHeaders() {
 
 function allowedOrigin(request) {
   const origin = request && request.headers ? request.headers.get("Origin") : null;
-  return origin && allowedOrigins.includes(origin) ? origin : null;
+  if (!origin) return null;
+  if (allowedOrigins.includes(origin)) return origin;
+  try {
+    const parsed = new URL(origin);
+    if ((parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") && (parsed.protocol === "http:" || parsed.protocol === "https:")) return origin;
+  } catch (error) {}
+  return null;
 }
 
 function responseHeaders(request) {
@@ -218,7 +239,7 @@ async function smtpSend(env, to, subject, text) {
   try {
     let reply = await readResponse();
     if (!reply.startsWith("220")) return false;
-    reply = await command("EHLO villife.hs.vc");
+    reply = await command("EHLO villife.org");
     if (!reply.includes("250")) return false;
     const auth = btoa("\0" + env.MAIL_USER + "\0" + env.MAIL_PASS);
     reply = await command("AUTH PLAIN " + auth);
@@ -230,8 +251,8 @@ async function smtpSend(env, to, subject, text) {
     reply = await command("DATA");
     if (!reply.startsWith("354")) return false;
     const message = [
-      "From: Villife <" + env.MAIL_USER + ">",
-      "Reply-To: " + env.MAIL_USER,
+      "From: Villife <welcome@villife.org>",
+      "Reply-To: support@villife.org",
       "To: " + to,
       "Subject: " + subject,
       "MIME-Version: 1.0",
@@ -255,20 +276,22 @@ async function smtpSend(env, to, subject, text) {
 async function sendEmailCode(env, to, code) {
   const subject = "Villife login code";
   const text = "Your Villife login code is " + code + ". It expires in 10 minutes.";
+  if (env.EMAIL_API_URL && env.EMAIL_API_KEY) {
+    const response = await fetch(env.EMAIL_API_URL, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + env.EMAIL_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: env.EMAIL_FROM || "Villife <welcome@villife.org>",
+        to: to,
+        subject: subject,
+        text: text,
+        html: "<p>Your Villife login code is <b>" + code + "</b>. It expires in 10 minutes.</p>"
+      })
+    });
+    return response.ok;
+  }
   if (env.MAIL_USER && env.MAIL_PASS) return smtpSend(env, to, subject, text);
-  if (!env.EMAIL_API_URL || !env.EMAIL_API_KEY) return false;
-  const response = await fetch(env.EMAIL_API_URL, {
-    method: "POST",
-    headers: { Authorization: "Bearer " + env.EMAIL_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: env.EMAIL_FROM || "Villife <no-reply@villife.hs.vc>",
-      to: [to],
-      subject: "Villife login code",
-      text: "Your Villife login code is " + code + ". It expires in 10 minutes.",
-      html: "<p>Your Villife login code is <b>" + code + "</b>. It expires in 10 minutes.</p>"
-    })
-  });
-  return response.ok;
+  return false;
 }
 
 function base64url(bytes) {
@@ -359,6 +382,32 @@ function publishedTrack(sqlAlias) {
   return "EXISTS (SELECT 1 FROM releases r WHERE (r.track_id = " + sqlAlias + ".id OR r.album_id = " + sqlAlias + ".album_id) AND r.status = 'published')";
 }
 
+const MS_TENANT = "e2b609df-e29d-42c3-84f2-75e4a9390e74";
+const MS_CLIENT = "c68beaeb-2b07-4a86-a56f-f40f5a319657";
+
+async function verifyMsToken(idToken) {
+  try {
+    const parts = String(idToken || "").split(".");
+    if (parts.length !== 3) return null;
+    const header = JSON.parse(new TextDecoder().decode(unbase64url(parts[0])));
+    const claims = JSON.parse(new TextDecoder().decode(unbase64url(parts[1])));
+    if (header.alg !== "RS256" || !header.kid) return null;
+    if (claims.aud !== MS_CLIENT) return null;
+    if (!String(claims.iss || "").includes(MS_TENANT)) return null;
+    if (!claims.exp || Number(claims.exp) * 1000 < Date.now()) return null;
+    const keys = await fetch("https://login.microsoftonline.com/" + MS_TENANT + "/discovery/v2.0/keys");
+    if (!keys.ok) return null;
+    const jwks = await keys.json();
+    const jwk = (jwks.keys || []).find(item => item.kid === header.kid);
+    if (!jwk) return null;
+    const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, unbase64url(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]));
+    return valid ? claims : null;
+  } catch (error) {
+    return null;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const reply = (value, status) => json(value, status, request);
@@ -386,8 +435,13 @@ export default {
     }
 
     if (path === "/auth/logout" && request.method === "POST") {
+      const header = request.headers.get("Authorization") || "";
+      const token = header ? header.replace(/^Bearer\s+/i, "") : cookieToken(request, "session");
+      const payload = await readToken(token, env.AUTH_SECRET);
+      if (payload && payload.sub) await env.DB.prepare("UPDATE users SET token_version = token_version + 1 WHERE id = ?").bind(payload.sub).run();
       const response = reply({ signedOut: true });
-      response.headers.set("Set-Cookie", "session=; " + sessionOptions(0));
+      response.headers.append("Set-Cookie", "session=; " + sessionOptions(0));
+      response.headers.append("Set-Cookie", "csrf=; Path=/; Max-Age=0; Secure; SameSite=None");
       return response;
     }
 
@@ -446,6 +500,31 @@ export default {
       const user = await one(env, "SELECT id, email, display_name, role, token_version FROM users WHERE id = ?", [payload.sub]);
       if (!user || Number(user.token_version) !== Number(payload.ver || 0)) return reply({ error: "unauthorized" }, 401);
       return reply({ id: user.id, email: user.email, displayName: user.display_name, role: user.role });
+    }
+
+    if (path === "/auth/social" && request.method === "POST") {
+      if (!env.AUTH_SECRET) return reply({ error: "auth unavailable" }, 503);
+      let body;
+      try {
+        body = await request.json();
+      } catch (error) {
+        return reply({ error: "invalid json" }, 400);
+      }
+      const claims = await verifyMsToken(body && body.idToken);
+      if (!claims) return reply({ error: "invalid token" }, 401);
+      const email = String(claims.email || claims.preferred_username || "").trim().toLowerCase();
+      if (!email) return reply({ error: "invalid token" }, 401);
+      let user = await one(env, "SELECT id, email, display_name, role, token_version FROM users WHERE email = ?", [email]);
+      if (!user) {
+        const id = "usr-" + crypto.randomUUID();
+        const displayName = String(claims.name || email.split("@")[0]).slice(0, 80);
+        await env.DB.prepare("INSERT INTO users (id, email, display_name) VALUES (?, ?, ?)").bind(id, email, displayName).run();
+        user = { id, email, display_name: displayName, role: "user", token_version: 0 };
+      }
+      const token = await makeToken({ sub: user.id, email: user.email, ver: Number(user.token_version), exp: Date.now() + 2592000000 }, env.AUTH_SECRET);
+      const response = reply({ id: user.id, email: user.email, displayName: user.display_name, role: user.role, token });
+      response.headers.set("Set-Cookie", "session=" + encodeURIComponent(token) + "; " + sessionOptions(2592000));
+      return response;
     }
 
     if (path === "/auth/email/request" && request.method === "POST") {
@@ -547,6 +626,28 @@ export default {
       const sessionToken = await makeToken({ sub: payload.sub, email: payload.email, ver: Number(payload.ver || 0), exp: Date.now() + 2592000000 }, env.AUTH_SECRET);
       await env.DB.prepare("UPDATE qr_sessions SET status = 'approved', token = ? WHERE id = ? AND status = 'pending'").bind(sessionToken, session).run();
       return reply({ status: "approved" });
+    }
+
+    if (path === "/history" && request.method === "POST") {
+      const user = await currentUser(request, env);
+      if (!user) return reply({ error: "unauthorized" }, 401);
+      let body;
+      try {
+        body = await request.json();
+      } catch (error) {
+        return reply({ error: "invalid json" }, 400);
+      }
+      const trackId = String(body && body.trackId || "").trim().slice(0, 128);
+      if (!trackId) return reply({ error: "missing trackId" }, 400);
+      await env.DB.prepare("INSERT INTO listening_history (id, user_id, track_id) VALUES (?, ?, ?)").bind(crypto.randomUUID(), user.id, trackId).run();
+      return reply({ recorded: true });
+    }
+
+    if (path === "/history" && request.method === "GET") {
+      const user = await currentUser(request, env);
+      if (!user) return reply({ error: "unauthorized" }, 401);
+      const rows = await all(env, "SELECT h.track_id, h.played_at, t.title, t.artwork_url FROM listening_history h LEFT JOIN tracks t ON t.id = h.track_id WHERE h.user_id = ? ORDER BY h.played_at DESC LIMIT ?", [user.id, page.limit]);
+      return reply(rows);
     }
 
     if (path === "/artists" && request.method === "GET") {

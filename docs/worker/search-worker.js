@@ -7,11 +7,32 @@ const headers = {
   "X-Villife-Worker": "7"
 };
 
-const allowedOrigins = ["https://villife.hs.vc", "https://web.villife.hs.vc", "http://localhost:5173", "http://127.0.0.1:8080"];
+const allowedOrigins = [
+  "https://villife.org",
+  "https://www.villife.org",
+  "https://web.villife.org",
+  "https://status.villife.org",
+  "https://docs.villife.org",
+  "https://cdn.villife.org",
+  "https://api.villife.org",
+  "https://source.villife.org",
+  "https://villife-catalog.telesamafia.workers.dev",
+  "https://villife-search.telesamafia.workers.dev",
+  "https://villife.hs.vc",
+  "https://web.villife.hs.vc",
+  "http://localhost:5173",
+  "http://127.0.0.1:8080"
+];
 
 function allowedOrigin(request) {
   const origin = request && request.headers ? request.headers.get("Origin") : null;
-  return origin && allowedOrigins.includes(origin) ? origin : null;
+  if (!origin) return null;
+  if (allowedOrigins.includes(origin)) return origin;
+  try {
+    const parsed = new URL(origin);
+    if ((parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") && (parsed.protocol === "http:" || parsed.protocol === "https:")) return origin;
+  } catch (error) {}
+  return null;
 }
 
 function responseHeaders(request) {
@@ -211,17 +232,16 @@ function rateLimit(request, scope, limit) {
   return null;
 }
 
-async function proxyHls(targetUrl, base, depth, env, key, request) {
+async function proxyHls(targetUrl, base, depth, env, request) {
   if (depth > 4) return json({ error: "too many redirects" }, 502, request);
   const host = targetUrl.hostname.toLowerCase();
   if (!allowedHost(host, ["soundcloud.com", "sndcdn.com", "soundcloud.cloud"])) return json({ error: "forbidden" }, 403, request);
-  if (key) {
-    const hit = await cachedResponse(env, key, request);
-    if (hit) return hit;
-  }
+  const key = await cacheKey(targetUrl.toString());
+  const hit = await cachedResponse(env, key, request);
+  if (hit) return hit;
   const range = request && request.headers ? request.headers.get("Range") : null;
   const response = await fetch(targetUrl.toString(), { redirect: "follow", headers: range ? { Range: range } : {} });
-  if (response.status === 206) return passthrough(response);
+  if (response.status === 206) return passthrough(response, request);
   if (!response.ok) {
     console.error("hls upstream failed", host, response.status);
     return json({ error: "upstream failed" }, 502, request);
@@ -246,7 +266,7 @@ async function proxyHls(targetUrl, base, depth, env, key, request) {
       return base + "/hls?url=" + encodeURIComponent(absolute);
     }).join("\n");
     const bytes = new TextEncoder().encode(rewritten);
-    if (key) await storeResponse(env, key, bytes, "application/vnd.apple.mpegurl");
+    await storeResponse(env, key, bytes, "application/vnd.apple.mpegurl");
     return okResponse(bytes, "application/vnd.apple.mpegurl", null, request);
   }
   if (/^https?:\/\//i.test(trimmed)) {
@@ -256,19 +276,19 @@ async function proxyHls(targetUrl, base, depth, env, key, request) {
     } catch (error) {
       return json({ error: "invalid url" }, 400, request);
     }
-    return proxyHls(next, base, depth + 1, env, key, request);
+    return proxyHls(next, base, depth + 1, env, request);
   }
   if (trimmed.startsWith("{")) {
     try {
       const parsed = JSON.parse(trimmed);
       if (parsed && parsed.url) {
         const next = new URL(String(parsed.url));
-        return proxyHls(next, base, depth + 1, env, key, request);
+        return proxyHls(next, base, depth + 1, env, request);
       }
     } catch (error) {}
   }
   const buffer = await clone.arrayBuffer();
-  if (key) await storeResponse(env, key, buffer, type || "application/octet-stream");
+  await storeResponse(env, key, buffer, type || "application/octet-stream");
   return serveBytes(buffer, type || "application/octet-stream", request, { "X-Villife-Cache": "MISS" });
 }
 
@@ -323,8 +343,7 @@ export default {
       } catch (error) {
         return reply({ error: "invalid url" }, 400);
       }
-      const key = await cacheKey(targetUrl.origin + targetUrl.pathname);
-      return proxyHls(targetUrl, url.origin, 0, env, key, request);
+      return proxyHls(targetUrl, url.origin, 0, env, request);
     }
     if (url.pathname === "/debug") {
       if (!env.PURGE_SECRET || request.headers.get("X-Purge-Key") !== env.PURGE_SECRET) return reply({ error: "not found" }, 404);
