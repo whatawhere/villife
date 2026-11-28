@@ -916,6 +916,7 @@ html.reduced-motion .wave-backdrop > img { animation-duration: 28s !important; a
   background: rgb(255 255 255 / 0.08); box-shadow: 0 24px 80px rgb(0 0 0 / 0.38);
 }
 .now-playing-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.now-playing-view.no-lyrics .now-playing-art { width: min(100%, 24rem); }
 .now-playing-track h1 {
   max-width: 100%; margin-top: 0.75rem; padding: 0 1.5rem; font-size: 1rem;
   line-height: 1.2; letter-spacing: -0.035em; overflow-wrap: anywhere;
@@ -1190,6 +1191,7 @@ body.confirm-dialog-open { overflow: hidden; }
   .now-playing-view { right: 0.75rem; width: min(26rem, calc(100vw - 1.5rem)); padding: 4rem 1.25rem 1.5rem; background: rgb(10 10 11 / 0.3); }
   .now-playing-layout { align-items: stretch; gap: 1.5rem; height: 100%; }
   .now-playing-art { width: min(72vw, 20rem); }
+  .now-playing-view.no-lyrics .now-playing-art { width: min(100%, 82vw); }
   .now-playing-lyrics-panel { min-height: 12rem; }
   .lyrics-heading { margin-bottom: 0.5rem; }
   .lyrics-line { font-size: clamp(1.25rem, 5vw, 1.8rem); margin-bottom: 0.9rem; }
