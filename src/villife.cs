@@ -24,6 +24,7 @@ namespace Villife
     {
         static MainForm mainForm;
         static string wwwPath;
+        static int serverPort;
         static string clientId = Environment.GetEnvironmentVariable("SOUNDCLOUD_CLIENT_ID") ?? "39AVoiZVrdvJEMFLH8T0c5WGshQaAPRJ";
         static readonly object idLock = new object();
         static readonly Dictionary<string, CacheEntry> cache = new Dictionary<string, CacheEntry>();
@@ -181,7 +182,11 @@ namespace Villife
         {
             var data = Convert.ToBase64String(Encoding.UTF8.GetBytes(json))
                 .Replace("+", "-").Replace("/", "_").Replace("=", "");
-            for (int p = 8080; p < 8090; p++)
+            var portFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Villife", "port");
+            string portText = "";
+            try { portText = File.ReadAllText(portFile).Trim(); } catch { }
+            int[] ports = string.IsNullOrEmpty(portText) ? new int[0] : new[] { int.Parse(portText) };
+            foreach (var p in ports)
             {
                 try
                 {
@@ -371,22 +376,29 @@ namespace Villife
 
         static int StartServer()
         {
-            for (int p = 8080; p < 8090; p++)
+            try
             {
+                var listener = new TcpListener(IPAddress.Loopback, 0);
+                listener.Start();
+                serverPort = ((IPEndPoint)listener.LocalEndpoint).Port;
+                var thread = new Thread(() => AcceptLoop(listener));
+                thread.IsBackground = true;
+                thread.Start();
+                var portFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Villife", "port");
                 try
                 {
-                    var listener = new TcpListener(IPAddress.Loopback, p);
-                    listener.Start();
-                    var thread = new Thread(() => AcceptLoop(listener));
-                    thread.IsBackground = true;
-                    thread.Start();
-                    return p;
+                    Directory.CreateDirectory(Path.GetDirectoryName(portFile));
+                    File.WriteAllText(portFile, serverPort.ToString());
                 }
-                catch (SocketException)
+                catch
                 {
                 }
+                return serverPort;
             }
-            return 0;
+            catch (SocketException)
+            {
+                return 0;
+            }
         }
 
         static void AcceptLoop(TcpListener listener)
@@ -454,6 +466,11 @@ namespace Villife
                     if (parts[0] != "GET")
                     {
                         WriteResponse(stream, 405, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("method not allowed"), "Allow: GET\r\n");
+                        return;
+                    }
+                    if ((origin.Length != 0 && !origin.Equals("http://127.0.0.1:" + serverPort, StringComparison.OrdinalIgnoreCase) && !origin.Equals("http://localhost:" + serverPort, StringComparison.OrdinalIgnoreCase)) || fetchSite.Equals("cross-site", StringComparison.OrdinalIgnoreCase))
+                    {
+                        WriteResponse(stream, 403, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("forbidden"), "");
                         return;
                     }
 
@@ -574,7 +591,7 @@ namespace Villife
                             }
                             body = Encoding.UTF8.GetBytes("ok");
                             mime = "text/plain; charset=utf-8";
-                            extra = origin.Length == 0 ? "" : "Access-Control-Allow-Origin: " + origin + "\r\n";
+                            extra = "";
                         }
                     }
                     else if (path == "/api/search")
@@ -2781,6 +2798,16 @@ namespace Villife
             else
                 Bounds = normalBounds;
             miniWindowActive = false;
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.F11)
+            {
+                ToggleFullscreen();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
         }
 
         void ToggleFullscreen()
