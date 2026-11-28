@@ -6,6 +6,7 @@ const { startServer } = require("./server");
 let mainWindow = null;
 let tray = null;
 let port = 0;
+let localToken = "";
 
 function iconPath() {
   return path.join(__dirname, "villife.ico");
@@ -32,18 +33,22 @@ function createWindow() {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true
     }
   });
 
-  mainWindow.loadURL(`http://127.0.0.1:${port}/`);
+  mainWindow.loadURL(`http://127.0.0.1:${port}/?t=${encodeURIComponent(localToken)}`);
   mainWindow.once("ready-to-show", () => mainWindow.show());
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === "https:" || parsed.protocol === "villife:") shell.openExternal(url);
+    } catch (error) {
+    }
     return { action: "deny" };
   });
 }
@@ -67,6 +72,7 @@ function createTray() {
 app.whenReady().then(async () => {
   const started = await startServer();
   port = started.port;
+  localToken = started.token;
   createWindow();
   createTray();
   if (app.isPackaged) autoUpdater.checkForUpdatesAndNotify().catch(() => {});
