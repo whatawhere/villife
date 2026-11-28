@@ -124,7 +124,8 @@ async function currentUser(request, env) {
 
 async function hasStudioAccess(request, env) {
   if (env.STUDIO_SECRET && request.headers.get("X-Studio-Key") === env.STUDIO_SECRET) return true;
-  return !!(await currentUser(request, env));
+  const user = await currentUser(request, env);
+  return !!user && ["artist", "moderator", "admin"].indexOf(String(user.role || "")) >= 0;
 }
 
 function pagination(url) {
