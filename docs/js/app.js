@@ -115,7 +115,7 @@ const dict = (() => {
   ]));
 })();
 
-const SEARCH_WORKER = localStorage.getItem("search") || "https://villife-search.telesamafia.workers.dev";
+const SEARCH_WORKER = localStorage.getItem("search") || "https://source.villife.org";
 let lang = localStorage.getItem("velo_lang") || "";
 if (lang && !dict[lang]) lang = "ru";
 let view = "search";
