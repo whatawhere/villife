@@ -114,7 +114,7 @@ async function isAdmin(request, env) {
 async function currentUser(request, env) {
   if (!env.AUTH_SECRET) return null;
   const header = request.headers.get("Authorization") || "";
-  const token = header ? header.replace(/^Bearer\s+/i, "") : cookieToken(request, "villife_session");
+  const token = header ? header.replace(/^Bearer\s+/i, "") : cookieToken(request, "session");
   const payload = await readToken(token, env.AUTH_SECRET);
   if (!payload) return null;
   const user = await one(env, "SELECT id, email, display_name, role, token_version FROM users WHERE id = ?", [payload.sub]);
@@ -363,11 +363,11 @@ export default {
     const q = url.searchParams.get("q") || "";
 
     const mutating = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
-    const browserRequest = !!(request.headers.get("Origin") || cookieToken(request, "villife_session"));
+    const browserRequest = !!(request.headers.get("Origin") || cookieToken(request, "session"));
     const hasApiKey = !!(request.headers.get("X-Admin-Key") || request.headers.get("X-Studio-Key") || /^Bearer\s+/i.test(request.headers.get("Authorization") || ""));
     if (mutating && browserRequest && !hasApiKey && path !== "/auth/csrf") {
       const csrfToken = request.headers.get("X-CSRF-Token");
-      const csrfCookie = cookieToken(request, "villife_csrf");
+      const csrfCookie = cookieToken(request, "csrf");
       if (!csrfToken || !csrfCookie || csrfToken !== csrfCookie) return reply({ error: "invalid csrf token" }, 403);
     }
     if (await rateLimit(request, env, path, path.startsWith("/auth/") ? 30 : 60)) return reply({ error: "too many requests" }, 429);
@@ -375,13 +375,13 @@ export default {
     if (path === "/auth/csrf" && request.method === "GET") {
       const token = randomHex(24);
       const response = reply({ token });
-      response.headers.set("Set-Cookie", "villife_csrf=" + token + "; Path=/; Max-Age=86400; Secure; SameSite=None");
+      response.headers.set("Set-Cookie", "csrf=" + token + "; Path=/; Max-Age=86400; Secure; SameSite=None");
       return response;
     }
 
     if (path === "/auth/logout" && request.method === "POST") {
       const response = reply({ signedOut: true });
-      response.headers.set("Set-Cookie", "villife_session=; " + sessionOptions(0));
+      response.headers.set("Set-Cookie", "session=; " + sessionOptions(0));
       return response;
     }
 
@@ -407,7 +407,7 @@ export default {
       await env.DB.prepare("INSERT INTO users (id, email, display_name, password_hash, salt) VALUES (?, ?, ?, ?, ?)").bind(id, email, displayName, hash, salt).run();
       const token = await makeToken({ sub: id, email, exp: Date.now() + 2592000000 }, env.AUTH_SECRET);
       const response = reply({ id, email, displayName, token });
-      response.headers.set("Set-Cookie", "villife_session=" + encodeURIComponent(token) + "; " + sessionOptions(2592000));
+      response.headers.set("Set-Cookie", "session=" + encodeURIComponent(token) + "; " + sessionOptions(2592000));
       return response;
     }
 
@@ -427,14 +427,14 @@ export default {
       if (!(await verifyPassword(password, String(user.salt), String(user.password_hash)))) return reply({ error: "invalid credentials" }, 401);
       const token = await makeToken({ sub: user.id, email: user.email, ver: Number(user.token_version), exp: Date.now() + 2592000000 }, env.AUTH_SECRET);
       const response = reply({ id: user.id, email: user.email, displayName: user.display_name, role: user.role, token });
-      response.headers.set("Set-Cookie", "villife_session=" + encodeURIComponent(token) + "; " + sessionOptions(2592000));
+      response.headers.set("Set-Cookie", "session=" + encodeURIComponent(token) + "; " + sessionOptions(2592000));
       return response;
     }
 
     if (path === "/auth/me" && request.method === "GET") {
       if (!env.AUTH_SECRET) return reply({ error: "auth unavailable" }, 503);
       const header = request.headers.get("Authorization") || "";
-      const token = header ? header.replace(/^Bearer\s+/i, "") : cookieToken(request, "villife_session");
+      const token = header ? header.replace(/^Bearer\s+/i, "") : cookieToken(request, "session");
       const payload = await readToken(token, env.AUTH_SECRET);
       if (!payload) return reply({ error: "unauthorized" }, 401);
       const user = await one(env, "SELECT id, email, display_name, role, token_version FROM users WHERE id = ?", [payload.sub]);
@@ -484,7 +484,7 @@ export default {
       }
       const token = await makeToken({ sub: user.id, email: user.email, ver: Number(user.token_version), exp: Date.now() + 2592000000 }, env.AUTH_SECRET);
       const response = reply({ id: user.id, email: user.email, displayName: user.display_name, role: user.role, token });
-      response.headers.set("Set-Cookie", "villife_session=" + encodeURIComponent(token) + "; " + sessionOptions(2592000));
+      response.headers.set("Set-Cookie", "session=" + encodeURIComponent(token) + "; " + sessionOptions(2592000));
       return response;
     }
 
@@ -511,7 +511,7 @@ export default {
       const result = { status: row.status, device: row.device };
       const response = reply(result);
       if (row.status === "approved" && row.token) {
-        response.headers.set("Set-Cookie", "villife_session=" + encodeURIComponent(row.token) + "; " + sessionOptions(2592000));
+        response.headers.set("Set-Cookie", "session=" + encodeURIComponent(row.token) + "; " + sessionOptions(2592000));
       }
       return response;
     }
@@ -519,7 +519,7 @@ export default {
     if (path === "/auth/qr/approve" && request.method === "POST") {
       if (!env.AUTH_SECRET) return reply({ error: "auth unavailable" }, 503);
       const header = request.headers.get("Authorization") || "";
-      const token = header ? header.replace(/^Bearer\s+/i, "") : cookieToken(request, "villife_session");
+      const token = header ? header.replace(/^Bearer\s+/i, "") : cookieToken(request, "session");
       const payload = await readToken(token, env.AUTH_SECRET);
       if (!payload) return reply({ error: "unauthorized" }, 401);
       let body;

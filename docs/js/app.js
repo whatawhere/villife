@@ -113,7 +113,7 @@ const dict = (() => {
   ]));
 })();
 
-const SEARCH_WORKER = localStorage.getItem("villife_search_worker") || "https://villife-search.telesamafia.workers.dev";
+const SEARCH_WORKER = localStorage.getItem("search") || "https://villife-search.telesamafia.workers.dev";
 let lang = localStorage.getItem("velo_lang") || "";
 if (lang && !dict[lang]) lang = "ru";
 let view = "search";
@@ -3529,8 +3529,8 @@ function closeImport() {
 function boot() {
   applyTheme();
   saveLib();
-  const signedIn = localStorage.getItem("villife_session") === "active";
-  const skipped = localStorage.getItem("villife_welcome_done") === "1";
+  const signedIn = localStorage.getItem("session") === "active";
+  const skipped = localStorage.getItem("welcome") === "1";
   if (!lang || (!signedIn && !skipped)) {
     $("welcome").style.display = "";
     if (lang) {
@@ -3596,8 +3596,8 @@ async function welcomeRequest(path, options) {
 }
 
 function welcomeFinish(social) {
-  localStorage.setItem("villife_session", "active");
-  if (social) localStorage.setItem("villife_social", "1");
+  localStorage.setItem("session", "active");
+  if (social) localStorage.setItem("social", "1");
   welcomeStatus("");
   enterApp();
 }
@@ -3651,7 +3651,7 @@ async function welcomeContinue() {
 }
 
 $("welcome-continue").addEventListener("click", welcomeContinue);
-$("welcome-skip").addEventListener("click", () => { localStorage.setItem("villife_welcome_done", "1"); enterApp(); });
+$("welcome-skip").addEventListener("click", () => { localStorage.setItem("welcome", "1"); enterApp(); });
 $("welcome-microsoft").addEventListener("click", () => { location.href = "/signin/"; });
 $("welcome-gmail").addEventListener("click", () => {
   $("welcome-identity").value = "";
@@ -4218,9 +4218,9 @@ const CLOUD_SYNC_BASE = window.VLF_API || "";
 let cloudCsrf = null;
 
 function cloudSyncOwner() {
-  const owner = localStorage.getItem("villife_sync_owner") || window.prompt("ID для синхронизации");
+  const owner = localStorage.getItem("owner") || window.prompt("ID для синхронизации");
   if (!owner) return null;
-  localStorage.setItem("villife_sync_owner", owner);
+  localStorage.setItem("owner", owner);
   return owner;
 }
 
@@ -5387,9 +5387,9 @@ async function vlfSyncPull() {
   if (!response.ok) return false;
   const result = await response.json();
   if (!result || !result.data) return false;
-  if (result.updatedAt === (localStorage.getItem("villife_sync_updated") || "")) return false;
+  if (result.updatedAt === (localStorage.getItem("sync") || "")) return false;
   vlfApplyData(result.data);
-  localStorage.setItem("villife_sync_updated", result.updatedAt);
+  localStorage.setItem("sync", result.updatedAt);
   return true;
 }
 
