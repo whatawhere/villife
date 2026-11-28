@@ -122,10 +122,15 @@ async function currentUser(request, env) {
   return user;
 }
 
-async function hasStudioAccess(request, env) {
-  if (env.STUDIO_SECRET && request.headers.get("X-Studio-Key") === env.STUDIO_SECRET) return true;
+async function studioUser(request, env) {
+  if (env.STUDIO_SECRET && request.headers.get("X-Studio-Key") === env.STUDIO_SECRET) return { id: "*", admin: true };
   const user = await currentUser(request, env);
-  return !!user && ["artist", "moderator", "admin"].indexOf(String(user.role || "")) >= 0;
+  if (!user || ["artist", "moderator", "admin"].indexOf(String(user.role || "")) < 0) return null;
+  return { id: user.id, admin: String(user.role) === "admin" };
+}
+
+async function hasStudioAccess(request, env) {
+  return !!(await studioUser(request, env));
 }
 
 function pagination(url) {
@@ -750,9 +755,11 @@ export default {
     }
 
     if (path.startsWith("/studio/") && request.method === "GET") {
-      if (!(await hasStudioAccess(request, env))) return reply({ error: "forbidden" }, 403);
+      const studio = await studioUser(request, env);
+      if (!studio) return reply({ error: "forbidden" }, 403);
       if (path === "/studio/releases") {
         const owner = url.searchParams.get("owner") || "";
+        if (!studio.admin && owner !== studio.id) return reply({ error: "forbidden" }, 403);
         const rows = await all(env, "SELECT id, album_id, track_id, owner_id, status, reason, updated_at FROM releases WHERE owner_id = ? ORDER BY updated_at DESC LIMIT ? OFFSET ?", [owner, page.limit, page.offset]);
         return reply(rows);
       }
@@ -799,7 +806,10 @@ export default {
       }
       const title = String(body && body.title || "").trim();
       const artistId = String(body && body.artistId || "").trim();
+      const studio = await studioUser(request, env);
+      if (!studio) return reply({ error: "forbidden" }, 403);
       const owner = String(body && body.ownerId || "").trim();
+      if (!studio.admin && owner !== studio.id) return reply({ error: "forbidden" }, 403);
       const duration = Math.max(0, Number(body && body.duration) || 0);
       const audioKey = String(body && body.audioKey || "").trim();
       if (!title || !artistId || !owner || !/^audio\/[a-f0-9-]+\.[a-z0-9]+$/.test(audioKey)) return reply({ error: "missing fields" }, 400);
@@ -815,8 +825,13 @@ export default {
     const trackMatch = path.match(/^\/studio\/tracks\/([^/]+)$/);
     if (trackMatch && request.method === "GET") {
       if (!(await hasStudioAccess(request, env))) return reply({ error: "forbidden" }, 403);
-      const row = await one(env, "SELECT t.id, t.title, t.duration, t.artwork_url, r.status, r.reason FROM tracks t JOIN releases r ON r.track_id = t.id WHERE t.id = ?", [trackMatch[1]]);
-      return row ? reply(row) : reply({ error: "not found" }, 404);
+      const studio = await studioUser(request, env);
+      if (!studio) return reply({ error: "forbidden" }, 403);
+      const row = await one(env, "SELECT t.id, t.title, t.duration, t.artwork_url, r.status, r.reason, r.owner_id FROM tracks t JOIN releases r ON r.track_id = t.id WHERE t.id = ?", [trackMatch[1]]);
+      if (!row) return reply({ error: "not found" }, 404);
+      if (!studio.admin && row.owner_id !== studio.id) return reply({ error: "forbidden" }, 403);
+      delete row.owner_id;
+      return reply(row);
     }
 
     const editMatch = path.match(/^\/studio\/tracks\/([^/]+)$/);
@@ -829,8 +844,11 @@ export default {
         return reply({ error: "invalid json" }, 400);
       }
       const id = editMatch[1];
-      const release = await one(env, "SELECT status FROM releases WHERE track_id = ?", [id]);
+      const studio = await studioUser(request, env);
+      if (!studio) return reply({ error: "forbidden" }, 403);
+      const release = await one(env, "SELECT status, owner_id FROM releases WHERE track_id = ?", [id]);
       if (!release) return reply({ error: "not found" }, 404);
+      if (!studio.admin && release.owner_id !== studio.id) return reply({ error: "forbidden" }, 403);
       if (release.status !== "draft" && release.status !== "rejected") return reply({ error: "not editable" }, 409);
       const title = String(body && body.title || "").trim();
       const duration = Math.max(0, Number(body && body.duration) || 0);
@@ -843,8 +861,11 @@ export default {
     const submitMatch = path.match(/^\/studio\/releases\/([^/]+)\/submit$/);
     if (submitMatch && request.method === "POST") {
       if (!(await hasStudioAccess(request, env))) return reply({ error: "forbidden" }, 403);
-      const release = await one(env, "SELECT id, status FROM releases WHERE id = ?", [submitMatch[1]]);
+      const studio = await studioUser(request, env);
+      if (!studio) return reply({ error: "forbidden" }, 403);
+      const release = await one(env, "SELECT id, status, owner_id FROM releases WHERE id = ?", [submitMatch[1]]);
       if (!release) return reply({ error: "not found" }, 404);
+      if (!studio.admin && release.owner_id !== studio.id) return reply({ error: "forbidden" }, 403);
       if (release.status !== "draft" && release.status !== "rejected") return reply({ error: "invalid status" }, 400);
       await env.DB.prepare("UPDATE releases SET status = 'pending review', updated_at = datetime('now') WHERE id = ?").bind(release.id).run();
       return reply({ id: release.id, status: "pending review" });
