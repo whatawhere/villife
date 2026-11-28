@@ -77,6 +77,24 @@ async function villifeMicrosoftSignIn() {
   location.href = VILLIFE_AUTHORITY + "/authorize?" + params.toString();
 }
 
+async function villifeServerSession(idToken) {
+  const base = window.VLF_API || "";
+  if (!base || !idToken) return null;
+  try {
+    const csrfResponse = await fetch(base + "/auth/csrf", { credentials: "include" });
+    const csrf = (await csrfResponse.json()).token;
+    const response = await fetch(base + "/auth/social", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+      body: JSON.stringify({ idToken: idToken })
+    });
+    return response.ok ? await response.json() : null;
+  } catch (error) {
+    return null;
+  }
+}
+
 async function villifeMicrosoftCallback() {
   const params = new URLSearchParams(location.search);
   const code = params.get("code");
@@ -107,6 +125,7 @@ async function villifeMicrosoftCallback() {
     });
     if (!response.ok) return { error: "token_failed" };
     const tokens = await response.json();
+    await villifeServerSession(tokens.id_token);
     const claims = villifeDecodeJwt(tokens.id_token);
     if (claims.aud !== VILLIFE_CLIENT_ID || claims.nonce !== nonce) return { error: "invalid_token" };
     let profile = {
