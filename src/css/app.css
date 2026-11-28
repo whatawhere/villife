@@ -1017,7 +1017,10 @@ html.reduced-motion .wave-backdrop > img { animation-duration: 28s !important; a
   background: rgb(255 255 255 / 0.08); box-shadow: 0 24px 80px rgb(0 0 0 / 0.38);
 }
 .now-playing-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.now-playing-art { margin: 0 auto; }
+.now-playing-track { align-self: stretch; }
 .now-playing-view.no-lyrics .now-playing-art { width: min(100%, 24rem); }
+body.fullscreen-on .now-playing-view:not(.no-lyrics) .now-playing-track { margin-left: auto; margin-right: auto; }
 .now-playing-track h1 {
   max-width: 100%; margin-top: 0.75rem; padding: 0 1.5rem; font-size: 1rem;
   line-height: 1.2; letter-spacing: -0.035em; overflow-wrap: anywhere;
