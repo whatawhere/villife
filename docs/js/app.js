@@ -1,3 +1,5 @@
+const LOCAL_TOKEN = new URLSearchParams(location.search).get("t") || "";
+
 const homeText = {
   ru: {
     for_you: "Для тебя", for_you_based: "Подборка из избранных треков",
@@ -806,7 +808,9 @@ function loadNotInterestedTracks() {
 }
 
 async function getJson(url) {
-  const response = await fetch(url);
+  const response = await fetch(url, {
+    headers: LOCAL_TOKEN ? { "X-Local-Token": LOCAL_TOKEN } : {}
+  });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || response.statusText);
   return data;

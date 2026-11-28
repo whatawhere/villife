@@ -1,4 +1,5 @@
 const http = require("http");
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const services = require("./services");
@@ -23,8 +24,7 @@ function sendJson(response, status, payload) {
   const body = Buffer.from(JSON.stringify(payload));
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
-    "Content-Length": body.length,
-    "Access-Control-Allow-Origin": "*"
+    "Content-Length": body.length
   });
   response.end(body);
 }
@@ -120,7 +120,7 @@ async function handleApi(request, response, url) {
 
   if (route === "/api/oembed") {
     const target = param("url");
-    if (!target) return sendError(response, 400, "a Spotify track URL is required");
+    if (!/^https:\/\/open\.spotify\.com\/embed\/track\/[A-Za-z0-9]{22}(?:\?.*)?$/.test(target)) return sendError(response, 400, "a valid Spotify track URL is required");
     try {
       return sendJson(response, 200, await services.oembed(target));
     } catch (error) {
@@ -165,10 +165,34 @@ async function handleApi(request, response, url) {
 
 function startServer() {
   const root = webRoot();
+  const token = crypto.randomBytes(32).toString("hex");
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, "http://127.0.0.1");
+    const origin = request.headers.origin || "";
+    const fetchSite = request.headers["sec-fetch-site"] || "";
+    const activePort = server.address() ? String(server.address().port) : "";
+    let originOk = true;
+    if (origin) {
+      try {
+        const parsed = new URL(origin);
+        originOk = (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost") && (!parsed.port || parsed.port === activePort);
+      } catch (error) {
+        originOk = false;
+      }
+    }
+    if (!originOk || (fetchSite && fetchSite !== "same-origin")) {
+      response.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+      response.end("forbidden");
+      return;
+    }
 
     if (url.pathname.startsWith("/api/")) {
+      const supplied = request.headers["x-local-token"] || url.searchParams.get("t") || "";
+      if (supplied !== token) {
+        response.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+        response.end("forbidden");
+        return;
+      }
       handleApi(request, response, url).catch(error => {
         try {
           sendError(response, 500, String(error.message || error));
@@ -207,7 +231,7 @@ function startServer() {
   });
 
   return new Promise(resolve => {
-    server.listen(0, "127.0.0.1", () => resolve({ server, port: server.address().port }));
+    server.listen(0, "127.0.0.1", () => resolve({ server, port: server.address().port, token }));
   });
 }
 
