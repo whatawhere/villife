@@ -3800,8 +3800,8 @@ function closeImport() {
 function boot() {
   applyTheme();
   saveLib();
-  const signedIn = localStorage.getItem("villife_session") === "active";
-  const skipped = localStorage.getItem("villife_welcome_done") === "1";
+  const signedIn = localStorage.getItem("session") === "active";
+  const skipped = localStorage.getItem("welcome") === "1";
   if (!lang || (!signedIn && !skipped)) {
     $("welcome").style.display = "";
     if (lang) {
@@ -3867,8 +3867,8 @@ async function welcomeRequest(path, options) {
 }
 
 function welcomeFinish(social) {
-  localStorage.setItem("villife_session", "active");
-  if (social) localStorage.setItem("villife_social", "1");
+  localStorage.setItem("session", "active");
+  if (social) localStorage.setItem("social", "1");
   welcomeStatus("");
   enterApp();
 }
@@ -3922,7 +3922,7 @@ async function welcomeContinue() {
 }
 
 $("welcome-continue").addEventListener("click", welcomeContinue);
-$("welcome-skip").addEventListener("click", () => { localStorage.setItem("villife_welcome_done", "1"); enterApp(); });
+$("welcome-skip").addEventListener("click", () => { localStorage.setItem("welcome", "1"); enterApp(); });
 $("welcome-microsoft").addEventListener("click", () => sendWindowCommand("open-signin"));
 $("welcome-gmail").addEventListener("click", () => {
   $("welcome-identity").value = "";
@@ -5653,10 +5653,10 @@ async function villifeSignOut() {
   vlfSyncUser = null;
   vlfCsrfTokenValue = "";
   localStorage.removeItem("velo_account");
-  localStorage.setItem("villife_session", "inactive");
-  localStorage.removeItem("villife_social");
-  localStorage.removeItem("villife_sync_updated");
-  localStorage.removeItem("villife_welcome_done");
+  localStorage.setItem("session", "inactive");
+  localStorage.removeItem("social");
+  localStorage.removeItem("sync");
+  localStorage.removeItem("welcome");
   if (typeof renderAccount === "function") renderAccount();
   location.reload();
 }
@@ -5685,9 +5685,9 @@ async function vlfSyncPull() {
   if (!response.ok) return false;
   const result = await response.json();
   if (!result || !result.data) return false;
-  if (result.updatedAt === (localStorage.getItem("villife_sync_updated") || "")) return false;
+  if (result.updatedAt === (localStorage.getItem("sync") || "")) return false;
   vlfApplyData(result.data);
-  localStorage.setItem("villife_sync_updated", result.updatedAt);
+  localStorage.setItem("sync", result.updatedAt);
   return true;
 }
 

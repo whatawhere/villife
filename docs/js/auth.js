@@ -1,12 +1,12 @@
 function villifeProfileKey(profile) {
-  return "villife_profile_" + String((profile && (profile.email || profile.username)) || "").toLowerCase();
+  return "profile_" + String((profile && (profile.email || profile.username)) || "").toLowerCase();
 }
 
 function villifeRestoreProfile(profile) {
   const email = String(profile.email || profile.username || "").toLowerCase();
   if (!email) return profile;
   const merged = Object.assign({}, profile);
-  ["villife_signup", "villife_profile_" + email].forEach(key => {
+  ["signup", "profile_" + email].forEach(key => {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) {}
     if (!saved || typeof saved !== "object") return;
@@ -24,9 +24,9 @@ function villifeRestoreProfile(profile) {
 
 function villifeSaveProfile(profile) {
   try {
-    localStorage.setItem("villife_signup", JSON.stringify(profile));
+    localStorage.setItem("signup", JSON.stringify(profile));
     const key = villifeProfileKey(profile);
-    if (key !== "villife_profile_") localStorage.setItem(key, JSON.stringify(profile));
+    if (key !== "profile_") localStorage.setItem(key, JSON.stringify(profile));
   } catch (e) {}
 }
 
@@ -57,12 +57,12 @@ async function villifeMicrosoftSignIn() {
   const verifier = villifeRandom(48);
   const state = villifeRandom(24);
   const nonce = villifeRandom(24);
-  sessionStorage.setItem("villife_pkce", verifier);
-  sessionStorage.setItem("villife_state", state);
-  sessionStorage.setItem("villife_nonce", nonce);
-  localStorage.setItem("villife_pkce", verifier);
-  localStorage.setItem("villife_state", state);
-  localStorage.setItem("villife_nonce", nonce);
+  sessionStorage.setItem("pkce", verifier);
+  sessionStorage.setItem("state", state);
+  sessionStorage.setItem("nonce", nonce);
+  localStorage.setItem("pkce", verifier);
+  localStorage.setItem("state", state);
+  localStorage.setItem("nonce", nonce);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
   const params = new URLSearchParams({
     client_id: VILLIFE_CLIENT_ID,
@@ -88,10 +88,10 @@ async function villifeMicrosoftCallback() {
   }
   if (!code) return null;
   history.replaceState(null, "", location.pathname);
-  const savedState = sessionStorage.getItem("villife_state") || localStorage.getItem("villife_state");
+  const savedState = sessionStorage.getItem("state") || localStorage.getItem("state");
   if (savedState !== state) return { error: "state_mismatch" };
-  const verifier = sessionStorage.getItem("villife_pkce") || localStorage.getItem("villife_pkce");
-  const nonce = sessionStorage.getItem("villife_nonce") || localStorage.getItem("villife_nonce");
+  const verifier = sessionStorage.getItem("pkce") || localStorage.getItem("pkce");
+  const nonce = sessionStorage.getItem("nonce") || localStorage.getItem("nonce");
   const body = new URLSearchParams({
     client_id: VILLIFE_CLIENT_ID,
     grant_type: "authorization_code",
@@ -138,13 +138,13 @@ async function villifeMicrosoftCallback() {
     }
     profile = villifeRestoreProfile(profile);
     villifeSaveProfile(profile);
-    localStorage.setItem("villife_session", "active");
-    sessionStorage.removeItem("villife_pkce");
-    sessionStorage.removeItem("villife_state");
-    sessionStorage.removeItem("villife_nonce");
-    localStorage.removeItem("villife_pkce");
-    localStorage.removeItem("villife_state");
-    localStorage.removeItem("villife_nonce");
+    localStorage.setItem("session", "active");
+    sessionStorage.removeItem("pkce");
+    sessionStorage.removeItem("state");
+    sessionStorage.removeItem("nonce");
+    localStorage.removeItem("pkce");
+    localStorage.removeItem("state");
+    localStorage.removeItem("nonce");
     return profile;
   } catch (failure) {
     return { error: "token_failed" };

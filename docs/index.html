@@ -843,24 +843,24 @@
       const part = document.cookie.split("; ").find(item => item.startsWith(name + "="));
       return part ? part.slice(name.length + 1) : "";
     };
-    const count = parseInt(readCookie("villife_sync_count"), 10);
-    const stamp = parseInt(readCookie("villife_sync_ts"), 10);
-    if (count && stamp && stamp > parseInt(localStorage.getItem("villife_sync_ts") || "0", 10)) {
+    const count = parseInt(readCookie("sync_count"), 10);
+    const stamp = parseInt(readCookie("sync_ts"), 10);
+    if (count && stamp && stamp > parseInt(localStorage.getItem("sync_ts") || "0", 10)) {
       let data = "";
-      for (let index = 0; index < count; index++) data += readCookie("villife_sync_" + index);
+      for (let index = 0; index < count; index++) data += readCookie("sync_" + index);
       if (data) {
         try {
           const padded = data.replace(/-/g, "+").replace(/_/g, "/");
           const json = decodeURIComponent(escape(atob(padded + "=".repeat((4 - padded.length % 4) % 4))));
           const profile = JSON.parse(json);
           if (profile && profile.name) {
-            localStorage.setItem("villife_signup", JSON.stringify(profile));
-            localStorage.setItem("villife_sync_ts", String(stamp));
+            localStorage.setItem("signup", JSON.stringify(profile));
+            localStorage.setItem("sync_ts", String(stamp));
           }
         } catch (error) {}
       }
     }
-    const raw = localStorage.getItem("villife_signup");
+    const raw = localStorage.getItem("signup");
     let profile = null;
     try { profile = raw ? JSON.parse(raw) : null; } catch (error) { profile = null; }
     const signedIn = !!(profile && profile.name);

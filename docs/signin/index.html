@@ -133,24 +133,24 @@
       const part = document.cookie.split("; ").find(item => item.startsWith(name + "="));
       return part ? part.slice(name.length + 1) : "";
     };
-    const syncCount = parseInt(readCookie("villife_sync_count"), 10);
-    const syncStamp = parseInt(readCookie("villife_sync_ts"), 10);
-    if (syncCount && syncStamp && syncStamp > parseInt(localStorage.getItem("villife_sync_ts") || "0", 10)) {
+    const syncCount = parseInt(readCookie("sync_count"), 10);
+    const syncStamp = parseInt(readCookie("sync_ts"), 10);
+    if (syncCount && syncStamp && syncStamp > parseInt(localStorage.getItem("sync_ts") || "0", 10)) {
       let syncData = "";
-      for (let index = 0; index < syncCount; index++) syncData += readCookie("villife_sync_" + index);
+      for (let index = 0; index < syncCount; index++) syncData += readCookie("sync_" + index);
       if (syncData) {
         try {
           const padded = syncData.replace(/-/g, "+").replace(/_/g, "/");
           const json = decodeURIComponent(escape(atob(padded + "=".repeat((4 - padded.length % 4) % 4))));
           const synced = JSON.parse(json);
           if (synced && synced.name) {
-            localStorage.setItem("villife_signup", JSON.stringify(synced));
-            localStorage.setItem("villife_sync_ts", String(syncStamp));
+            localStorage.setItem("signup", JSON.stringify(synced));
+            localStorage.setItem("sync_ts", String(syncStamp));
           }
         } catch (error) {}
       }
     }
-    const villifeNext = new URLSearchParams(location.search).get("next") || sessionStorage.getItem("villife_next") || "";
+    const villifeNext = new URLSearchParams(location.search).get("next") || sessionStorage.getItem("next") || "";
     let villifeProfile = null;
     const form = document.getElementById("signin-form");
     const error = document.getElementById("signin-error");
@@ -184,7 +184,7 @@
     form.addEventListener("submit", event => {
       event.preventDefault();
       const login = document.getElementById("signin-login").value.trim().toLocaleLowerCase();
-      const raw = localStorage.getItem("villife_signup");
+      const raw = localStorage.getItem("signup");
       let profile = null;
       try {
         profile = raw ? JSON.parse(raw) : null;
@@ -197,13 +197,13 @@
         return;
       }
       error.textContent = "";
-      localStorage.setItem("villife_session", "active");
+      localStorage.setItem("session", "active");
       villifeShowProfile(profile);
       if (villifeNext) villifeOpenApp();
     });
 
     function villifeOpenApp() {
-      sessionStorage.removeItem("villife_next");
+      sessionStorage.removeItem("next");
       if (villifeProfile) {
         const parts = String(villifeProfile.name || "").trim().split(/\s+/).filter(Boolean);
         const payload = {
@@ -226,14 +226,14 @@
     }
     document.getElementById("signin-open-app").addEventListener("click", villifeOpenApp);
     document.getElementById("signout").addEventListener("click", () => {
-      localStorage.setItem("villife_session", "inactive");
+      localStorage.setItem("session", "inactive");
       location.href = "/signin/";
     });
 
     document.querySelectorAll(".signup-social-button").forEach(button => {
       button.addEventListener("click", () => {
         if (button.dataset.provider === "microsoft") {
-          if (villifeNext) sessionStorage.setItem("villife_next", villifeNext);
+          if (villifeNext) sessionStorage.setItem("next", villifeNext);
           villifeMicrosoftSignIn();
           return;
         }
@@ -252,8 +252,8 @@
           : "Microsoft sign-in failed: " + result.error;
         document.getElementById("social-status").textContent = message;
       } else {
-        const raw = localStorage.getItem("villife_signup");
-        if (raw && localStorage.getItem("villife_session") !== "inactive") {
+        const raw = localStorage.getItem("signup");
+        if (raw && localStorage.getItem("session") !== "inactive") {
           try {
             const profile = JSON.parse(raw);
             if (profile && profile.name) {
@@ -261,7 +261,7 @@
               if (villifeNext) setTimeout(villifeOpenApp, 500);
             }
           } catch (e) {
-            localStorage.removeItem("villife_signup");
+            localStorage.removeItem("signup");
           }
         }
       }
