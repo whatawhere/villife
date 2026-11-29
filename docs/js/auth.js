@@ -270,7 +270,7 @@ function vlfInitQr() {
         method: "POST",
         body: JSON.stringify({ device: vlfDeviceName() })
       });
-      const target = location.origin + "/qr/?session=" + encodeURIComponent(session.session) + "&device=" + encodeURIComponent(session.device);
+      const target = "https://villife.org/qr/?session=" + encodeURIComponent(session.session) + "&device=" + encodeURIComponent(session.device);
       const image = document.getElementById("vlf-qr-image");
       const link = document.createElement("img");
       link.src = "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=" + encodeURIComponent(target);
