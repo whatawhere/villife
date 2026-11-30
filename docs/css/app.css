@@ -1620,23 +1620,23 @@ body.fullscreen-on .now-playing-view {
 }
 body.fullscreen-on .now-playing-view.is-opening { opacity: 0; transform: scale(0.97); }
 body.fullscreen-on .now-playing-layout {
-  flex-direction: row; align-items: center; justify-content: space-between;
-  gap: clamp(3rem, 9vw, 8rem);
+  display: grid; grid-template-columns: minmax(0, 1fr) min(46vh, 32rem) minmax(0, 1fr);
+  align-items: center; justify-content: center; gap: clamp(1rem, 3vw, 3rem);
   max-width: min(96rem, 92vw); margin: 0 auto;
 }
-body.fullscreen-on .now-playing-track { width: min(46vh, 32rem); max-width: 100%; flex: 0 0 auto; margin-left: 0; margin-right: auto; }
+body.fullscreen-on .now-playing-track { grid-column: 2; width: 100%; max-width: 100%; margin: 0; }
 body.fullscreen-on .now-playing-art {
   width: 100%; margin: 0; border-radius: 1.125rem;
   box-shadow: 0 44px 90px -34px rgb(0 0 0 / 0.9);
 }
-body.fullscreen-on .now-playing-view.no-lyrics .now-playing-track { margin-left: auto; }
+body.fullscreen-on .now-playing-view.no-lyrics .now-playing-track { grid-column: 2; margin: 0; }
 body.fullscreen-on .now-playing-track h1 { margin-top: 1.35rem; padding: 0; font-size: clamp(1.35rem, 2vw, 1.9rem); }
 body.fullscreen-on .now-playing-artist { margin-top: 0.4rem; font-size: 0.9375rem; }
 body.fullscreen-on .now-playing-progress {
   display: flex; align-items: center; gap: 0.75rem;
   width: 100%; margin: 1.15rem 0 0;
 }
-body.fullscreen-on .now-playing-lyrics-panel { flex: 0 1 42rem; align-self: stretch; width: min(100%, 42rem); margin-left: auto; margin-right: 0; }
+body.fullscreen-on .now-playing-lyrics-panel { grid-column: 3; justify-self: stretch; width: 100%; max-width: 42rem; margin: 0; }
 body.fullscreen-on .lyrics-heading { margin-bottom: 0.75rem; }
 body.fullscreen-on .lyrics-content { padding-top: 0.25rem; }
 body.fullscreen-on .lyrics-line { margin-bottom: 1.3rem; font-size: clamp(1.2rem, 2.1vw, 1.85rem); line-height: 1.42; }
