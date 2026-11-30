@@ -36,7 +36,7 @@ export default {
     } catch (error) {
       return new Response("invalid key", { status: 400, headers: headers });
     }
-    if (!key) return new Response("Villife CDN", { headers: headers });
+    if (!key) return new Response("Successfully", { headers: headers });
     const object = await env.MEDIA.get(key);
     if (!object) return new Response("not found", { status: 404, headers: headers });
     const buffer = await object.arrayBuffer();
