@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Villife</title>
 <link rel="icon" type="image/x-icon" href="/villife.ico">
-<link rel="stylesheet" href="/css/app.css?v=194">
+<link rel="stylesheet" href="/css/app.css?v=195">
 </head>
 <body>
 <div id="user-bg" aria-hidden="true"></div>
@@ -36,34 +36,125 @@
 </div>
 
 <div id="welcome">
-  <div class="welcome-bg">
-  </div>
-  <div class="welcome-content welcome-anim">
+  <div class="welcome-bg"></div>
+  <div class="welcome-content">
     <div class="welcome-mark" aria-hidden="true"></div>
-    <h1>Welcome to Villife!</h1>
-    <p class="sub" id="welcome-sub">Выбери язык интерфейса</p>
-    <div class="lang-row">
-      <button class="lang-card" data-lang="ru">
-        <div class="name">Русский</div>
-        <div class="code">RU</div>
-      </button>
-      <button class="lang-card" data-lang="en">
-        <div class="name">English</div>
-        <div class="code">EN</div>
-      </button>
-    </div>
-    <div class="welcome-auth" id="welcome-auth" hidden>
-      <div class="welcome-social">
-        <button class="welcome-social-btn" type="button" id="welcome-microsoft" data-social="microsoft">Войти через Microsoft</button>
-        <button class="welcome-social-btn" type="button" id="welcome-gmail" data-social="gmail">Войти через Gmail</button>
+    <div class="w-dots" id="welcome-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+    <div class="w-steps" id="welcome-steps">
+    <!-- 1 · Язык -->
+    <section class="w-step" data-step="1">
+      <h1 data-w="title">Welcome to Villife!</h1>
+      <p class="sub" data-w="lang_sub" id="welcome-sub">Выбери язык интерфейса</p>
+      <div class="w-grid w-grid-2">
+        <button class="w-card lang-card" type="button" data-lang="ru"><span class="name">Русский</span><span class="code">RU</span></button>
+        <button class="w-card lang-card" type="button" data-lang="en"><span class="name">English</span><span class="code">EN</span></button>
       </div>
-      <div class="welcome-divider">или</div>
-      <input class="welcome-input" id="welcome-identity" type="text" placeholder="Почта или юзернейм" autocomplete="username">
-      <input class="welcome-input" id="welcome-password" type="password" placeholder="Пароль" autocomplete="current-password" hidden>
-      <input class="welcome-input" id="welcome-code" type="text" placeholder="Код из письма" maxlength="6" hidden>
-      <button class="welcome-submit" type="button" id="welcome-continue">Продолжить</button>
-      <p class="welcome-auth-status" id="welcome-auth-status"></p>
-      <button class="welcome-skip" type="button" id="welcome-skip">Продолжить без входа</button>
+    </section>
+
+    <!-- 2 · Тема -->
+    <section class="w-step" data-step="2" hidden>
+      <h1 data-w="theme_title">Выбери тему</h1>
+      <p class="sub" data-w="theme_sub">Это можно поменять в настройках</p>
+      <div class="w-grid w-grid-3">
+        <button class="w-card w-theme" type="button" data-theme-choice="system">
+          <span class="w-mock w-mock-system"><i></i><i></i></span>
+          <span class="name" data-w="theme_system">Как в системе</span>
+        </button>
+        <button class="w-card w-theme" type="button" data-theme-choice="light">
+          <span class="w-mock w-mock-light"><i></i></span>
+          <span class="name" data-w="theme_light">Светлая</span>
+        </button>
+        <button class="w-card w-theme" type="button" data-theme-choice="dark">
+          <span class="w-mock w-mock-dark"><i></i></span>
+          <span class="name" data-w="theme_dark">Тёмная</span>
+        </button>
+      </div>
+      <p class="w-label" data-w="accent_title">Акцентный цвет</p>
+      <div class="w-accents" role="group">
+        <button class="w-accent" type="button" data-theme-accent-choice="default" aria-pressed="false" data-w-title="accent_default"><span class="w-swatch w-swatch-default"></span></button>
+        <button class="w-accent" type="button" data-theme-accent-choice="blue" aria-pressed="false" data-w-title="accent_blue"><span class="w-swatch" style="--swatch: 217 91% 60%"></span></button>
+        <button class="w-accent" type="button" data-theme-accent-choice="violet" aria-pressed="false" data-w-title="accent_violet"><span class="w-swatch" style="--swatch: 262 83% 58%"></span></button>
+        <button class="w-accent" type="button" data-theme-accent-choice="pink" aria-pressed="false" data-w-title="accent_pink"><span class="w-swatch" style="--swatch: 330 81% 56%"></span></button>
+        <button class="w-accent" type="button" data-theme-accent-choice="green" aria-pressed="false" data-w-title="accent_green"><span class="w-swatch" style="--swatch: 150 65% 40%"></span></button>
+        <button class="w-accent" type="button" data-theme-accent-choice="orange" aria-pressed="false" data-w-title="accent_orange"><span class="w-swatch" style="--swatch: 25 95% 53%"></span></button>
+      </div>
+    </section>
+
+    <!-- 3 · Оформление -->
+    <section class="w-step" data-step="3" hidden>
+      <h1 data-w="look_title">Настрой под себя</h1>
+      <p class="sub" data-w="look_sub">Всё это есть в настройках, так что можно не торопиться</p>
+      <div class="w-rows">
+        <div class="w-row">
+          <span class="w-row-title" data-w="pref_dock">Положение панели</span>
+          <div class="w-seg">
+            <button type="button" data-pref="dock" data-value="left" data-w="pref_left">Слева</button>
+            <button type="button" data-pref="dock" data-value="right" data-w="pref_right">Справа</button>
+            <button type="button" data-pref="dock" data-value="top" data-w="pref_top">Сверху</button>
+            <button type="button" data-pref="dock" data-value="bottom" data-w="pref_bottom">Снизу</button>
+          </div>
+        </div>
+        <div class="w-row">
+          <span class="w-row-title" data-w="pref_density">Плотность списков</span>
+          <div class="w-seg">
+            <button type="button" data-pref="density" data-value="comfort" data-w="pref_comfort">Обычная</button>
+            <button type="button" data-pref="density" data-value="compact" data-w="pref_compact">Компактная</button>
+          </div>
+        </div>
+        <div class="w-row">
+          <span class="w-row-title" data-w="pref_corners">Скругление</span>
+          <div class="w-seg">
+            <button type="button" data-pref="corners" data-value="sharp" data-w="pref_sharp">Малое</button>
+            <button type="button" data-pref="corners" data-value="normal" data-w="pref_normal">Среднее</button>
+            <button type="button" data-pref="corners" data-value="round" data-w="pref_round">Большое</button>
+          </div>
+        </div>
+        <div class="w-row">
+          <span class="w-row-title" data-w="pref_text">Размер текста</span>
+          <div class="w-seg">
+            <button type="button" data-pref="text" data-value="s" data-w="pref_s">Мелкий</button>
+            <button type="button" data-pref="text" data-value="m" data-w="pref_m">Обычный</button>
+            <button type="button" data-pref="text" data-value="l" data-w="pref_l">Крупный</button>
+          </div>
+        </div>
+        <label class="w-row w-row-switch">
+          <span class="w-row-title" data-w="pref_motion">Меньше анимаций</span>
+          <input class="w-switch" type="checkbox" id="welcome-reduced-motion">
+        </label>
+      </div>
+    </section>
+
+    <!-- 4 · Вход -->
+    <section class="w-step" data-step="4" hidden>
+      <h1 data-w="auth_title">Как будем входить?</h1>
+      <p class="sub" data-w="auth_sub">Аккаунт нужен, чтобы профиль и плейлисты были на всех устройствах</p>
+      <div class="welcome-auth" id="welcome-auth">
+        <div class="welcome-social" id="welcome-methods">
+          <button class="welcome-social-btn" type="button" id="welcome-microsoft" data-social="microsoft" data-w="ms">Войти через Microsoft</button>
+          <button class="welcome-social-btn" type="button" id="welcome-gmail" data-social="gmail" data-w="gmail">Войти через Gmail</button>
+          <button class="welcome-social-btn" type="button" id="welcome-email" data-social="email">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+            <span data-w="email">Почта или юзернейм</span>
+          </button>
+        </div>
+        <div class="welcome-form" id="welcome-form" hidden>
+          <input class="welcome-input" id="welcome-identity" type="text" placeholder="Почта или юзернейм" autocomplete="username">
+          <input class="welcome-input" id="welcome-password" type="password" placeholder="Пароль" autocomplete="current-password" hidden>
+          <input class="welcome-input" id="welcome-code" type="text" placeholder="Код из письма" maxlength="6" inputmode="numeric" autocomplete="one-time-code" hidden>
+          <button class="welcome-submit" type="button" id="welcome-continue">Продолжить</button>
+          <button class="welcome-link" type="button" id="welcome-methods-back" data-w="other_method">Другой способ входа</button>
+        </div>
+        <p class="welcome-auth-status" id="welcome-auth-status" aria-live="polite"></p>
+        <button class="welcome-skip" type="button" id="welcome-skip">Продолжить без входа</button>
+      </div>
+    </section>
+
+    </div>
+
+    <div class="w-nav" id="welcome-nav">
+      <button class="w-btn w-btn-ghost" type="button" id="welcome-back" data-w="back" hidden>Назад</button>
+      <button class="w-btn w-btn-primary" type="button" id="welcome-next" data-w="next">Далее</button>
     </div>
   </div>
 </div>
@@ -922,7 +1013,7 @@
 
 <script src="/js/hls.min.js"></script>
 <script src="/js/config.js"></script>
-  <script src="/js/app.js?v=180" defer></script>
+  <script src="/js/app.js?v=181" defer></script>
 <script id="ht-vs" type="x-shader/x-vertex">
 attribute vec2 a_pos;
 varying vec2 v_uv;
