@@ -1017,16 +1017,7 @@ function applyI18n() {
   $("search-input").placeholder = t("search_ph");
   $("import-text").placeholder = t("import_ph");
   $("import-title").textContent = t("import_title");
-  $("welcome-sub").textContent = t("welcome_sub");
-  document.querySelector("#welcome h1").textContent = t("welcome_title");
-  $("welcome-microsoft").textContent = t("welcome_ms");
-  $("welcome-gmail").textContent = t("welcome_gmail");
-  document.querySelector(".welcome-divider").textContent = t("welcome_or");
-  $("welcome-identity").placeholder = t("welcome_identity_ph");
-  $("welcome-password").placeholder = t("welcome_password_ph");
-  $("welcome-code").placeholder = t("welcome_code_ph");
-  $("welcome-continue").textContent = t("welcome_continue");
-  $("welcome-skip").textContent = t("welcome_skip");
+  applyWelcomeI18n();
   document.querySelectorAll("[data-settings-i18n]").forEach(el => { el.textContent = st(el.dataset.settingsI18n); });
   document.querySelectorAll("[data-settings-placeholder]").forEach(el => {
     el.placeholder = st(el.dataset.settingsPlaceholder);
@@ -3795,6 +3786,158 @@ function closeImport() {
   $("import-overlay").classList.add("off");
 }
 
+const welcomeText = {
+  ru: {
+    title: "Добро пожаловать в Villife!", lang_sub: "Выбери язык интерфейса",
+    theme_title: "Выбери тему", theme_sub: "Это можно поменять в настройках",
+    theme_system: "Как в системе", theme_light: "Светлая", theme_dark: "Тёмная",
+    accent_title: "Акцентный цвет", accent_default: "По умолчанию", accent_blue: "Синий", accent_violet: "Фиолетовый",
+    accent_pink: "Розовый", accent_green: "Зелёный", accent_orange: "Оранжевый",
+    look_title: "Настрой под себя", look_sub: "Всё это есть в настройках, так что можно не торопиться",
+    pref_dock: "Положение панели", pref_left: "Слева", pref_right: "Справа", pref_top: "Сверху", pref_bottom: "Снизу",
+    pref_density: "Плотность списков", pref_comfort: "Обычная", pref_compact: "Компактная",
+    pref_corners: "Скругление", pref_sharp: "Малое", pref_normal: "Среднее", pref_round: "Большое",
+    pref_text: "Размер текста", pref_s: "Мелкий", pref_m: "Обычный", pref_l: "Крупный", pref_motion: "Меньше анимаций",
+    auth_title: "Как будем входить?", auth_sub: "Аккаунт нужен, чтобы профиль и плейлисты были на всех устройствах",
+    ms: "Войти через Microsoft", gmail: "Войти через Gmail", email: "Почта или юзернейм", other_method: "Другой способ входа",
+    identity_ph: "Почта или юзернейм", password_ph: "Пароль", code_ph: "Код из письма", continue: "Продолжить",
+    skip: "Продолжить без входа", back: "Назад", next: "Далее",
+    ms_hint: "Завершите вход в браузере, затем вернитесь сюда", gmail_hint: "Введи Gmail-адрес — пришлём код",
+    sending: "Отправляем код...", enter_identity: "Введи почту или юзернейм", enter_password: "Введи пароль",
+    enter_code: "Введи шестизначный код", code_sent: "Код отправлен на "
+  },
+  en: {
+    title: "Welcome to Villife!", lang_sub: "Choose your interface language",
+    theme_title: "Pick a theme", theme_sub: "You can change this later in Settings",
+    theme_system: "System", theme_light: "Light", theme_dark: "Dark",
+    accent_title: "Accent color", accent_default: "Default", accent_blue: "Blue", accent_violet: "Violet",
+    accent_pink: "Pink", accent_green: "Green", accent_orange: "Orange",
+    look_title: "Make it yours", look_sub: "All of this lives in Settings too, so no rush",
+    pref_dock: "Panel position", pref_left: "Left", pref_right: "Right", pref_top: "Top", pref_bottom: "Bottom",
+    pref_density: "List density", pref_comfort: "Comfortable", pref_compact: "Compact",
+    pref_corners: "Corners", pref_sharp: "Small", pref_normal: "Medium", pref_round: "Large",
+    pref_text: "Text size", pref_s: "Small", pref_m: "Normal", pref_l: "Large", pref_motion: "Reduce motion",
+    auth_title: "How do you want to sign in?", auth_sub: "An account keeps your profile and playlists on every device",
+    ms: "Sign in with Microsoft", gmail: "Sign in with Gmail", email: "Email or username", other_method: "Other sign-in method",
+    identity_ph: "Email or username", password_ph: "Password", code_ph: "Email code", continue: "Continue",
+    skip: "Continue without signing in", back: "Back", next: "Next",
+    ms_hint: "Finish signing in in your browser, then come back here", gmail_hint: "Enter your Gmail address — we will send a code",
+    sending: "Sending code...", enter_identity: "Enter email or username", enter_password: "Enter your password",
+    enter_code: "Enter the 6-digit code", code_sent: "Code sent to "
+  }
+};
+const wt = key => (welcomeText[lang] && welcomeText[lang][key]) || welcomeText.ru[key] || key;
+
+function applyWelcomeI18n() {
+  document.querySelectorAll("#welcome [data-w]").forEach(el => { el.textContent = wt(el.dataset.w); });
+  document.querySelectorAll("#welcome [data-w-title]").forEach(el => {
+    const label = wt(el.dataset.wTitle);
+    el.title = label;
+    el.setAttribute("aria-label", label);
+  });
+  $("welcome-identity").placeholder = wt("identity_ph");
+  $("welcome-password").placeholder = wt("password_ph");
+  $("welcome-code").placeholder = wt("code_ph");
+  $("welcome-continue").textContent = wt("continue");
+  $("welcome-skip").textContent = wt("skip");
+  document.querySelectorAll("#welcome .lang-card").forEach(card => {
+    card.classList.toggle("selected", card.dataset.lang === lang);
+  });
+}
+
+const WELCOME_STEPS = 4;
+let welcomeStep = 1;
+
+function detectLang() {
+  return /^ru/i.test(navigator.language || "") ? "ru" : "en";
+}
+
+let welcomeBusy = false;
+
+function welcomeStillMotion() {
+  return document.documentElement.classList.contains("reduced-motion") ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    typeof Element.prototype.animate !== "function";
+}
+
+function updateWelcomeChrome() {
+  document.querySelectorAll("#welcome-dots i").forEach((dot, index) => {
+    dot.classList.toggle("active", index + 1 === welcomeStep);
+    dot.classList.toggle("done", index + 1 < welcomeStep);
+  });
+  $("welcome-back").hidden = welcomeStep === 1;
+  $("welcome-next").hidden = welcomeStep === WELCOME_STEPS;
+  if (welcomeStep === WELCOME_STEPS) welcomeShowMethods();
+}
+
+// Плавная смена шага: текущий экран гаснет, контейнер плавно меняет высоту,
+// новый экран появляется по частям (заголовок, подпись, содержимое).
+function showWelcomeStep(step, backwards) {
+  const target = Math.max(1, Math.min(WELCOME_STEPS, step));
+  const steps = Array.from(document.querySelectorAll("#welcome .w-step"));
+  const current = steps.find(el => !el.hidden);
+  const next = steps.find(el => Number(el.dataset.step) === target);
+  const wrap = $("welcome-steps");
+
+  if (!current || current === next || welcomeBusy || welcomeStillMotion()) {
+    welcomeStep = target;
+    steps.forEach(el => { el.hidden = el !== next; });
+    updateWelcomeChrome();
+    return;
+  }
+
+  welcomeBusy = true;
+  welcomeStep = target;
+  updateWelcomeChrome();
+
+  const dir = backwards ? -1 : 1;
+  const startHeight = current.offsetHeight;
+  wrap.style.height = startHeight + "px";
+  wrap.classList.add("animating");
+
+  const leave = current.animate(
+    [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(" + (-10 * dir) + "px)" }],
+    { duration: 180, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" }
+  );
+
+  leave.finished.then(() => {
+    current.hidden = true;
+    leave.cancel();
+    next.hidden = false;
+    const endHeight = next.offsetHeight;
+    const parts = Array.from(next.children);
+    parts.forEach(el => { el.style.opacity = "0"; });
+
+    const grow = wrap.animate(
+      [{ height: startHeight + "px" }, { height: endHeight + "px" }],
+      { duration: 300, easing: "cubic-bezier(0.2, 0, 0, 1)" }
+    );
+    wrap.style.height = endHeight + "px";
+
+    parts.forEach((el, index) => {
+      const enter = el.animate(
+        [{ opacity: 0, transform: "translateY(" + (12 * dir) + "px)" }, { opacity: 1, transform: "translateY(0)" }],
+        { duration: 320, delay: 60 + index * 45, easing: "cubic-bezier(0.2, 0, 0, 1)", fill: "backwards" }
+      );
+      enter.finished.then(() => { el.style.opacity = ""; }, () => { el.style.opacity = ""; });
+    });
+
+    return grow.finished;
+  }).catch(() => {}).then(() => {
+    wrap.style.height = "";
+    wrap.classList.remove("animating");
+    Array.from(next.children).forEach(el => { el.style.opacity = ""; });
+    welcomeBusy = false;
+  });
+}
+
+function setLanguage(next) {
+  lang = next;
+  localStorage.setItem("velo_lang", lang);
+  applyI18n();
+  renderResults();
+}
+
 function boot() {
   applyTheme();
   saveLib();
@@ -3802,10 +3945,16 @@ function boot() {
   const skipped = localStorage.getItem("welcome") === "1";
   if (!lang || (!signedIn && !skipped)) {
     $("welcome").style.display = "";
-    if (lang) {
-      const card = document.querySelector('.lang-card[data-lang="' + lang + '"]');
-      if (card) card.classList.add("selected");
+    // Новый пользователь проходит весь мастер, тот, кто язык уже выбирал, сразу попадает на вход.
+    if (!lang) {
+      lang = detectLang();
+      applyI18n();
+      showWelcomeStep(1);
+    } else {
+      applyWelcomeI18n();
+      showWelcomeStep(WELCOME_STEPS);
     }
+    $("welcome-reduced-motion").checked = localStorage.getItem("velo_reduced_motion") === "true";
     return;
   }
   applyI18n();
@@ -3823,21 +3972,27 @@ function enterApp() {
   setTimeout(() => $("search-input").focus(), 350);
 }
 
-document.querySelectorAll(".lang-card").forEach(card => {
-  card.addEventListener("click", () => {
-    lang = card.dataset.lang;
-    localStorage.setItem("velo_lang", lang);
-    applyI18n();
-    renderResults();
-    const row = document.querySelector(".lang-row");
-    if (row) row.hidden = true;
-    $("welcome-sub").textContent = lang === "ru" ? "Войди, чтобы синхронизировать профиль" : "Sign in to sync your profile";
-    if ($("welcome-auth")) $("welcome-auth").hidden = false;
-  });
+document.querySelectorAll("#welcome .lang-card").forEach(card => {
+  card.addEventListener("click", () => setLanguage(card.dataset.lang));
 });
+
+$("welcome-next").addEventListener("click", () => {
+  if (welcomeStep === 1 && !localStorage.getItem("velo_lang")) setLanguage(lang || detectLang());
+  showWelcomeStep(welcomeStep + 1);
+});
+$("welcome-back").addEventListener("click", () => showWelcomeStep(welcomeStep - 1, true));
+
+$("welcome-reduced-motion").addEventListener("change", e => {
+  localStorage.setItem("velo_reduced_motion", String(e.target.checked));
+  document.documentElement.classList.toggle("reduced-motion", e.target.checked);
+  const settingsSwitch = $("settings-reduced-motion");
+  if (settingsSwitch) settingsSwitch.checked = e.target.checked;
+});
+
 let welcomeStage = "identity";
 let welcomeEmail = "";
 let welcomeCsrf = null;
+let welcomeGmail = false;
 
 function welcomeApiBase() { return window.VLF_API || ""; }
 
@@ -3871,14 +4026,39 @@ function welcomeFinish(social) {
   enterApp();
 }
 
+function welcomeShowMethods() {
+  welcomeStage = "identity";
+  welcomeEmail = "";
+  welcomeGmail = false;
+  $("welcome-methods").hidden = false;
+  $("welcome-form").hidden = true;
+  $("welcome-identity").value = "";
+  $("welcome-password").value = "";
+  $("welcome-code").value = "";
+  $("welcome-password").hidden = true;
+  $("welcome-code").hidden = true;
+  $("welcome-identity").placeholder = wt("identity_ph");
+  welcomeStatus("");
+}
+
+function welcomeShowForm(gmail) {
+  welcomeShowMethods();
+  welcomeGmail = gmail;
+  $("welcome-methods").hidden = true;
+  $("welcome-form").hidden = false;
+  $("welcome-identity").placeholder = gmail ? "name@gmail.com" : wt("identity_ph");
+  if (gmail) welcomeStatus(wt("gmail_hint"));
+  setTimeout(() => $("welcome-identity").focus(), 50);
+}
+
 async function welcomeContinue() {
   const button = $("welcome-continue");
   button.disabled = true;
-  welcomeStatus(lang === "ru" ? "Отправляем код..." : "Sending code...");
+  welcomeStatus(wt("sending"));
   try {
     if (welcomeStage === "code") {
       const code = $("welcome-code").value.trim();
-      if (!/^\d{6}$/.test(code)) throw new Error(lang === "ru" ? "Введи шестизначный код" : "Enter the 6-digit code");
+      if (!/^\d{6}$/.test(code)) throw new Error(wt("enter_code"));
       await welcomeRequest("/auth/email/verify", {
         method: "POST",
         body: JSON.stringify({ email: welcomeEmail, code })
@@ -3888,7 +4068,7 @@ async function welcomeContinue() {
     }
     if (welcomeStage === "password") {
       const password = $("welcome-password").value;
-      if (!password) throw new Error(lang === "ru" ? "Введи пароль" : "Enter your password");
+      if (!password) throw new Error(wt("enter_password"));
       await welcomeRequest("/auth/login", {
         method: "POST",
         body: JSON.stringify({ email: $("welcome-identity").value.trim(), password })
@@ -3896,8 +4076,9 @@ async function welcomeContinue() {
       welcomeFinish(false);
       return;
     }
-    const identity = $("welcome-identity").value.trim();
-    if (!identity) throw new Error(lang === "ru" ? "Введи почту или юзернейм" : "Enter email or username");
+    let identity = $("welcome-identity").value.trim();
+    if (!identity) throw new Error(wt("enter_identity"));
+    if (welcomeGmail && !identity.includes("@")) identity += "@gmail.com";
     if (identity.includes("@")) {
       welcomeEmail = identity;
       await welcomeRequest("/auth/email/request", {
@@ -3905,12 +4086,14 @@ async function welcomeContinue() {
         body: JSON.stringify({ email: identity })
       });
       $("welcome-code").hidden = false;
+      $("welcome-code").focus();
       welcomeStage = "code";
-      welcomeStatus(lang === "ru" ? "Код отправлен на " + identity : "Code sent to " + identity);
+      welcomeStatus(wt("code_sent") + identity);
     } else {
       $("welcome-password").hidden = false;
+      $("welcome-password").focus();
       welcomeStage = "password";
-      welcomeStatus(lang === "ru" ? "Введи пароль" : "Enter your password");
+      welcomeStatus(wt("enter_password"));
     }
   } catch (error) {
     welcomeStatus(error.message);
@@ -3920,14 +4103,17 @@ async function welcomeContinue() {
 }
 
 $("welcome-continue").addEventListener("click", welcomeContinue);
-$("welcome-skip").addEventListener("click", () => { localStorage.setItem("welcome", "1"); enterApp(); });
-$("welcome-microsoft").addEventListener("click", () => sendWindowCommand("open-signin"));
-$("welcome-gmail").addEventListener("click", () => {
-  $("welcome-identity").value = "";
-  $("welcome-identity").placeholder = "@gmail.com";
-  $("welcome-identity").focus();
-  welcomeStatus(lang === "ru" ? "Введи Gmail-адрес — пришлём код" : "Enter your Gmail address — we will send a code");
+["welcome-identity", "welcome-password", "welcome-code"].forEach(id => {
+  $(id).addEventListener("keydown", event => { if (event.key === "Enter") welcomeContinue(); });
 });
+$("welcome-skip").addEventListener("click", () => { localStorage.setItem("welcome", "1"); enterApp(); });
+$("welcome-microsoft").addEventListener("click", () => {
+  sendWindowCommand("open-signin");
+  welcomeStatus(wt("ms_hint"));
+});
+$("welcome-gmail").addEventListener("click", () => welcomeShowForm(true));
+$("welcome-email").addEventListener("click", () => welcomeShowForm(false));
+$("welcome-methods-back").addEventListener("click", welcomeShowMethods);
 
 
 let dragState = null;
