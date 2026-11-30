@@ -101,24 +101,48 @@ function json(value, status, request) {
   });
 }
 
-async function refreshClientId() {
-  try {
-    const page = await fetch("https://soundcloud.com/");
-    const text = await page.text();
-    const match = text.match(/client_id:"([a-zA-Z0-9]+)"/);
-    if (match && match[1]) clientId = match[1];
-  } catch (error) {
-    console.error("client id refresh failed", error && error.message);
+let clientIdRefresh = null;
+
+// SoundCloud больше не кладёт client_id в HTML главной страницы: он лежит в скриптах a-v2.sndcdn.com.
+async function discoverClientId() {
+  const headers = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", "Accept-Language": "en-US,en;q=0.9" };
+  const page = await fetch("https://soundcloud.com/", { headers });
+  const html = await page.text();
+  const inline = html.match(/client_id["']?\s*[:=]\s*["']([a-zA-Z0-9]{32})["']/);
+  if (inline) return inline[1];
+  const scripts = Array.from(html.matchAll(/<script[^>]+src="(https:\/\/a-v2\.sndcdn\.com\/assets\/[^"]+\.js)"/g)).map(item => item[1]).reverse();
+  for (const src of scripts.slice(0, 8)) {
+    try {
+      const script = await (await fetch(src, { headers })).text();
+      const found = script.match(/client_id\s*[:=]\s*"([a-zA-Z0-9]{32})"/) || script.match(/[?&,]client_id=([a-zA-Z0-9]{32})/);
+      if (found) return found[1];
+    } catch (error) {}
   }
+  return "";
+}
+
+async function refreshClientId() {
+  if (!clientIdRefresh) {
+    clientIdRefresh = (async () => {
+      try {
+        const id = await discoverClientId();
+        if (id) { clientId = id; return true; }
+      } catch (error) {
+        console.error("client id refresh failed", error && error.message);
+      }
+      return false;
+    })().finally(() => { clientIdRefresh = null; });
+  }
+  return clientIdRefresh;
 }
 
 async function soundcloud(path, options) {
+  if (!clientId) await refreshClientId();       // раньше без SC_CLIENT_ID поиск отвечал 503 навсегда
   if (!clientId) return new Response(JSON.stringify({ error: "search unavailable" }), { status: 503 });
   const build = () => "https://api-v2.soundcloud.com/" + path + (path.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
   let response = await fetch(build(), options);
   if (response.status === 401 || response.status === 403) {
-    await refreshClientId();
-    response = await fetch(build(), options);
+    if (await refreshClientId()) response = await fetch(build(), options);
   }
   return response;
 }
@@ -315,7 +339,7 @@ export default {
     const reply = (value, status) => json(value, status, request);
     if (request.method === "OPTIONS") return new Response(null, { headers: responseHeaders(request) });
     const url = new URL(request.url);
-    if (env && env.SC_CLIENT_ID) clientId = env.SC_CLIENT_ID;
+    if (env && env.SC_CLIENT_ID && !clientId) clientId = env.SC_CLIENT_ID;
     const q = url.searchParams.get("q") || "";
     const id = url.searchParams.get("id") || "";
     if (url.pathname === "/search") {
@@ -323,7 +347,9 @@ export default {
       if (limited) return limited;
       if (!q) return reply({ error: "no query" }, 400);
       const response = await soundcloud("search/tracks?q=" + encodeURIComponent(q) + "&limit=24");
-      const data = await response.json();
+      if (!response.ok) return reply({ error: "search unavailable" }, 502);
+      const data = await response.json().catch(() => null);
+      if (!data || !Array.isArray(data.collection)) return reply({ error: "bad upstream response" }, 502);
       const list = Array.isArray(data.collection) ? data.collection.filter(item => item.streamable !== false).map(item => proxyArt(mapTrack(item), url.origin)) : [];
       return reply(list);
     }
@@ -332,7 +358,9 @@ export default {
       if (limited) return limited;
       if (!q) return reply({ error: "no query" }, 400);
       const response = await soundcloud("search/playlists?q=" + encodeURIComponent(q) + "&limit=12");
-      const data = await response.json();
+      if (!response.ok) return reply({ error: "search unavailable" }, 502);
+      const data = await response.json().catch(() => null);
+      if (!data || !Array.isArray(data.collection)) return reply({ error: "bad upstream response" }, 502);
       const list = Array.isArray(data.collection) ? data.collection.map(item => proxyArt(mapPlaylist(item), url.origin)) : [];
       return reply(list);
     }
