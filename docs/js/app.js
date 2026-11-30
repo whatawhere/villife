@@ -5389,4 +5389,3 @@ boot();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
-window.VLF_BUILD = "20261129";
