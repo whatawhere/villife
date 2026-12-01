@@ -115,7 +115,7 @@ const dict = (() => {
   ]));
 })();
 
-let lang = localStorage.getItem("velo_lang") || "";
+let lang = localStorage.getItem("villife_lang") || "";
 if (lang && !dict[lang]) lang = "ru";
 let view = "search";
 let results = [];
@@ -132,11 +132,11 @@ let historyTracks = loadHistory();
 let waveFeedback = loadWaveFeedback();
 let queue = [];
 let qIndex = -1;
-let shuffleEnabled = localStorage.getItem("velo_shuffle") === "true";
-let repeatMode = ["off", "all", "one"].includes(localStorage.getItem("velo_repeat"))
-  ? localStorage.getItem("velo_repeat")
+let shuffleEnabled = localStorage.getItem("villife_shuffle") === "true";
+let repeatMode = ["off", "all", "one"].includes(localStorage.getItem("villife_repeat"))
+  ? localStorage.getItem("villife_repeat")
   : "off";
-const PLAYBACK_METRICS_KEY = "velo_playback_metrics";
+const PLAYBACK_METRICS_KEY = "villife_playback_metrics";
 let playbackStartedAt = 0;
 let playbackMetricPending = false;
 
@@ -236,7 +236,7 @@ let ambientImage = "b";
 let ambientArtwork = "";
 
 const $ = id => document.getElementById(id);
-const storedVolumeValue = localStorage.getItem("velo_volume");
+const storedVolumeValue = localStorage.getItem("villife_volume");
 const storedVolume = storedVolumeValue === null ? NaN : Number(storedVolumeValue);
 audio.volume = Number.isFinite(storedVolume) ? Math.min(1, Math.max(0, storedVolume)) : 0.8;
 syncVolumeUi();
@@ -359,7 +359,6 @@ const settingsText = {
 };
 const st = key => (settingsText[lang] && settingsText[lang][key]) || settingsText.ru[key] || key;
 
-/* ---------- Звук: эквалайзер, скорость, пространство ---------- */
 const FX_FREQS = [60, 150, 400, 1000, 2400, 15000];
 const FX_LABELS = ["60", "150", "400", "1k", "2.4k", "15k"];
 const FX_BUILTIN = [
@@ -408,11 +407,11 @@ function fxClean(raw) {
   return base;
 }
 
-let fxGlobal = fxClean(fxRead("vlf_fx", null));
+let fxGlobal = fxClean(fxRead("vl_fx", null));
 let fxState = fxClean(fxGlobal);
-let fxUserPresets = fxRead("vlf_eq_presets", []).filter(item => item && typeof item.id === "string" && Array.isArray(item.gains));
-let fxStars = fxRead("vlf_eq_stars", []);
-let fxTrackMemory = fxRead("vlf_track_fx", {});
+let fxUserPresets = fxRead("vl_eq_presets", []).filter(item => item && typeof item.id === "string" && Array.isArray(item.gains));
+let fxStars = fxRead("vl_eq_stars", []);
+let fxTrackMemory = fxRead("vl_track_fx", {});
 let fxNodes = null;
 let fxNaming = false;
 
@@ -427,7 +426,7 @@ function fxRate() {
 }
 function fxIsActive() {
   return fxState.gains.some(value => value !== 0) || fxState.pre !== 0 || fxState.spatial > 0 || fxState.echo > 0 ||
-    vlfGet("normalize") === "on";
+    vlGet("normalize") === "on";
 }
 function fxAllPresets() {
   const builtin = FX_BUILTIN.map(item => ({ id: item.id, name: item.name[lang === "en" ? "en" : "ru"], gains: item.gains, pre: item.pre, builtin: true }));
@@ -490,11 +489,11 @@ function applyFxNodes() {
   const echo = FX_ECHO[fxState.echo] || FX_ECHO[0];
   fxNodes.wet.gain.setTargetAtTime(echo.wet, now, 0.05);
   fxNodes.feedback.gain.setTargetAtTime(echo.fb, now, 0.05);
-  const mono = vlfGet("mono") === "on";
+  const mono = vlGet("mono") === "on";
   fxNodes.input.channelCountMode = mono ? "explicit" : "max";
   fxNodes.input.channelCount = mono ? 1 : 2;
   fxNodes.input.channelInterpretation = "speakers";
-  const normalize = vlfGet("normalize") === "on";
+  const normalize = vlGet("normalize") === "on";
   const comp = fxNodes.comp;
   comp.threshold.setTargetAtTime(normalize ? -26 : -1, now, 0.05);
   comp.knee.setTargetAtTime(normalize ? 24 : 0, now, 0.05);
@@ -533,10 +532,10 @@ function fxCommit() {
   const key = fxCurrentKey();
   if (key && fxTrackMemory[key]) {
     fxTrackMemory[key] = fxClean(fxState);
-    fxWrite("vlf_track_fx", fxTrackMemory);
+    fxWrite("vl_track_fx", fxTrackMemory);
   } else {
     fxGlobal = fxClean(fxState);
-    fxWrite("vlf_fx", fxGlobal);
+    fxWrite("vl_fx", fxGlobal);
   }
   applyFx();
 }
@@ -553,7 +552,7 @@ function fxSetBand(index, value) {
   if (user) {
     user.gains = fxState.gains.slice();
     user.pre = fxState.pre;
-    fxWrite("vlf_eq_presets", fxUserPresets);
+    fxWrite("vl_eq_presets", fxUserPresets);
   } else {
     fxState.preset = null;
   }
@@ -577,7 +576,7 @@ function fxAddPreset(name, source) {
     pre: Number(base.pre) || 0
   };
   fxUserPresets.push(preset);
-  fxWrite("vlf_eq_presets", fxUserPresets);
+  fxWrite("vl_eq_presets", fxUserPresets);
   fxState.preset = preset.id;
   fxState.gains = preset.gains.slice();
   fxState.pre = preset.pre;
@@ -707,7 +706,7 @@ function initFxUi() {
       event.stopPropagation();
       const id = star.dataset.fxStar;
       fxStars = fxStars.includes(id) ? fxStars.filter(item => item !== id) : fxStars.concat(id);
-      fxWrite("vlf_eq_stars", fxStars);
+      fxWrite("vl_eq_stars", fxStars);
       renderFxPopover();
       return;
     }
@@ -741,8 +740,8 @@ function initFxUi() {
       const id = fxState.preset;
       fxUserPresets = fxUserPresets.filter(item => item.id !== id);
       fxStars = fxStars.filter(item => item !== id);
-      fxWrite("vlf_eq_presets", fxUserPresets);
-      fxWrite("vlf_eq_stars", fxStars);
+      fxWrite("vl_eq_presets", fxUserPresets);
+      fxWrite("vl_eq_stars", fxStars);
       fxState.preset = null;
       fxCommit();
     } else if (kind === "remember") {
@@ -750,7 +749,7 @@ function initFxUi() {
       if (!key) return;
       if (fxTrackMemory[key]) delete fxTrackMemory[key];
       else fxTrackMemory[key] = fxClean(fxState);
-      fxWrite("vlf_track_fx", fxTrackMemory);
+      fxWrite("vl_track_fx", fxTrackMemory);
       renderFxPopover();
       toast(fxTrackMemory[key] ? (lang === "en" ? "Sound saved for this track" : "Звук запомнен для этого трека") : (lang === "en" ? "Track settings cleared" : "Настройки трека сброшены"));
     }
@@ -779,7 +778,7 @@ function initFxUi() {
     } else if (target.matches('[data-fx-focus="pre"]')) {
       fxState.pre = Number(target.value);
       const user = fxUserPresets.find(item => item.id === fxState.preset);
-      if (user) { user.pre = fxState.pre; fxWrite("vlf_eq_presets", fxUserPresets); }
+      if (user) { user.pre = fxState.pre; fxWrite("vl_eq_presets", fxUserPresets); }
       const row = target.closest(".fx-gain");
       row.style.setProperty("--p", Math.round((fxState.pre + 12) / 24 * 100) + "%");
       row.querySelector("b").textContent = fxDb(fxState.pre) + " " + fxText().unit;
@@ -898,7 +897,7 @@ function setPlaybackVolume(value) {
   const nextVolume = clampVolume(value);
   audio.volume = nextVolume;
   standbyAudio.volume = nextVolume;
-  localStorage.setItem("velo_volume", String(nextVolume));
+  localStorage.setItem("villife_volume", String(nextVolume));
   syncVolumeUi();
 }
 
@@ -1140,11 +1139,11 @@ function seekAudio(time) {
  $("pl-vol").value = String(audio.volume);
  $("settings-volume").value = String(audio.volume);
  $("settings-volume-value").value = Math.round(audio.volume * 100) + "%";
- $("settings-autoplay").checked = localStorage.getItem("velo_autoplay_next") !== "false";
- $("settings-crossfade").checked = localStorage.getItem("velo_crossfade") !== "false";
- $("settings-reduced-motion").checked = localStorage.getItem("velo_reduced_motion") === "true";
+ $("settings-autoplay").checked = localStorage.getItem("villife_autoplay_next") !== "false";
+ $("settings-crossfade").checked = localStorage.getItem("villife_crossfade") !== "false";
+ $("settings-reduced-motion").checked = localStorage.getItem("villife_reduced_motion") === "true";
  document.documentElement.classList.toggle("reduced-motion", $("settings-reduced-motion").checked);
- const savedAmbientTransparencyValue = localStorage.getItem("velo_ambient_transparency");
+ const savedAmbientTransparencyValue = localStorage.getItem("villife_ambient_transparency");
  const savedAmbientTransparency = savedAmbientTransparencyValue === null ? 38 : Number(savedAmbientTransparencyValue);
  const ambientTransparency = Number.isFinite(savedAmbientTransparency)
    ? Math.min(100, Math.max(0, savedAmbientTransparency))
@@ -1163,7 +1162,7 @@ function setupSidebarResize() {
 
 function loadLibrary() {
   try {
-    const stored = localStorage.getItem("velo_library");
+    const stored = localStorage.getItem("villife_library");
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks : [];
   } catch (error) {
@@ -1174,12 +1173,12 @@ function loadLibrary() {
 
 function loadFavorites() {
   try {
-    const stored = localStorage.getItem("velo_favorites");
+    const stored = localStorage.getItem("villife_favorites");
     const tracks = stored ? JSON.parse(stored) : lib.slice();
     if (!Array.isArray(tracks)) return [];
     if (stored === null && tracks.length)
-      localStorage.setItem("velo_favorites", JSON.stringify(tracks));
-      vlfSyncSchedule();
+      localStorage.setItem("villife_favorites", JSON.stringify(tracks));
+      vlSyncSchedule();
     return tracks;
   } catch (error) {
     console.error("Could not read the saved favorites.", error);
@@ -1189,7 +1188,7 @@ function loadFavorites() {
 
 function loadPlaylists() {
   try {
-    const stored = localStorage.getItem("velo_playlists");
+    const stored = localStorage.getItem("villife_playlists");
     const playlists = stored ? JSON.parse(stored) : [];
     return Array.isArray(playlists) ? playlists : [];
   } catch (error) {
@@ -1200,7 +1199,7 @@ function loadPlaylists() {
 
 function loadHistory() {
   try {
-    const stored = localStorage.getItem("velo_history");
+    const stored = localStorage.getItem("villife_history");
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks.slice(0, 100) : [];
   } catch (error) {
@@ -1211,7 +1210,7 @@ function loadHistory() {
 
 function loadWaveFeedback() {
   try {
-    const stored = localStorage.getItem("velo_wave_feedback");
+    const stored = localStorage.getItem("villife_wave_feedback");
     const data = stored ? JSON.parse(stored) : {};
     return data && typeof data === "object" && !Array.isArray(data) ? data : {};
   } catch (error) {
@@ -1222,7 +1221,7 @@ function loadWaveFeedback() {
 
 function saveWaveFeedback() {
   try {
-    localStorage.setItem("velo_wave_feedback", JSON.stringify(waveFeedback));
+    localStorage.setItem("villife_wave_feedback", JSON.stringify(waveFeedback));
   } catch (error) {
     console.error("Could not save wave feedback.", error);
   }
@@ -1253,7 +1252,7 @@ function recordWaveSkip(track) {
 
 function loadNotInterestedTracks() {
   try {
-    const stored = localStorage.getItem("velo_not_interested");
+    const stored = localStorage.getItem("villife_not_interested");
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks : [];
   } catch (error) {
@@ -1299,7 +1298,7 @@ function shortId(id) {
 
 const TOAST_ERRORS = ["playback_error", "spotify_full_track_unavailable", "search_error", "artist_error", "import_fail"];
 function toast(msg, type = "success", duration = 1800) {
-  if (type !== "info" && vlfGet("toasts") === "off" && !TOAST_ERRORS.some(key => msg === t(key))) return;
+  if (type !== "info" && vlGet("toasts") === "off" && !TOAST_ERRORS.some(key => msg === t(key))) return;
   const el = $("toast");
   el.querySelector(".toast-message").textContent = msg;
   el.classList.toggle("toast-info", type === "info");
@@ -1357,10 +1356,10 @@ const BG_DEFAULTS = { dim: 40, blur: 0, panels: 92 };
 
 function applyBackground() {
   const root = document.documentElement;
-  const image = localStorage.getItem("velo_bg_image");
+  const image = localStorage.getItem("villife_bg_image");
   const read = (key, fallback) => {
-    const value = Number(localStorage.getItem("velo_bg_" + key));
-    return Number.isFinite(value) && localStorage.getItem("velo_bg_" + key) !== null ? value : fallback;
+    const value = Number(localStorage.getItem("villife_bg_" + key));
+    return Number.isFinite(value) && localStorage.getItem("villife_bg_" + key) !== null ? value : fallback;
   };
   const dim = read("dim", BG_DEFAULTS.dim);
   const blur = read("blur", BG_DEFAULTS.blur);
@@ -1396,7 +1395,7 @@ function loadBackgroundFile(file) {
     canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
     URL.revokeObjectURL(url);
     try {
-      localStorage.setItem("velo_bg_image", canvas.toDataURL("image/jpeg", 0.82));
+      localStorage.setItem("villife_bg_image", canvas.toDataURL("image/jpeg", 0.82));
     } catch (error) {
       toast(lang === "en" ? "The photo is too large to save" : "Фото слишком большое, выбери поменьше");
       return;
@@ -1413,13 +1412,13 @@ $("bg-file").addEventListener("change", event => {
 });
 
 $("bg-clear").addEventListener("click", () => {
-  localStorage.removeItem("velo_bg_image");
+  localStorage.removeItem("villife_bg_image");
   applyBackground();
 });
 
 [["bg-dim", "dim"], ["bg-blur", "blur"], ["bg-panels", "panels"]].forEach(pair => {
   $(pair[0]).addEventListener("input", event => {
-    localStorage.setItem("velo_bg_" + pair[1], event.target.value);
+    localStorage.setItem("villife_bg_" + pair[1], event.target.value);
     applyBackground();
   });
 });
@@ -1430,7 +1429,7 @@ const PREF_DEFAULTS = { dock: "left", density: "comfort", corners: "normal", tex
 let dockMoveTimer = null;
 
 function readPref(name) {
-  const value = localStorage.getItem("velo_pref_" + name);
+  const value = localStorage.getItem("villife_pref_" + name);
   const allowed = Array.from(document.querySelectorAll('[data-pref="' + name + '"]')).map(button => button.dataset.value);
   return allowed.includes(value) ? value : PREF_DEFAULTS[name];
 }
@@ -1475,7 +1474,7 @@ function initPrefs() {
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-pref]");
   if (!button) return;
-  localStorage.setItem("velo_pref_" + button.dataset.pref, button.dataset.value);
+  localStorage.setItem("villife_pref_" + button.dataset.pref, button.dataset.value);
   applyPref(button.dataset.pref, button.dataset.value, true);
 });
 
@@ -1487,18 +1486,18 @@ function applyTheme() {
     themeFadeTimer = setTimeout(() => root.classList.remove("theme-fade"), 300);
   }
   root.dataset.themeReady = "1";
-  const saved = localStorage.getItem("velo_theme");
+  const saved = localStorage.getItem("villife_theme");
   const dark = saved === "dark" || (saved !== "light" && saved !== "system") ||
     (saved === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
   document.querySelectorAll("[data-theme-choice]").forEach(button => {
     button.classList.toggle("selected", button.dataset.themeChoice === (saved || "dark"));
   });
-  const savedAccent = localStorage.getItem("velo_accent") || "default";
+  const savedAccent = localStorage.getItem("villife_accent") || "default";
   const accent = Object.prototype.hasOwnProperty.call(themeAccentColors, savedAccent) ? savedAccent : "default";
   if (themeAccentColors[accent]) document.documentElement.style.setProperty("--ring", themeAccentColors[accent]);
   else document.documentElement.style.removeProperty("--ring");
-  const tint = localStorage.getItem("velo_header_tint");
+  const tint = localStorage.getItem("villife_header_tint");
   if (tint && /^#[0-9a-fA-F]{6}$/.test(tint)) document.documentElement.style.setProperty("--header-tint", tint);
   else document.documentElement.style.removeProperty("--header-tint");
   const tintInput = $("settings-header-tint");
@@ -2039,7 +2038,7 @@ function toggleNotInterested(track) {
     notInterestedTracks.unshift(track);
     toast(ht("track_not_interested_saved"));
   }
-  localStorage.setItem("velo_not_interested", JSON.stringify(notInterestedTracks));
+  localStorage.setItem("villife_not_interested", JSON.stringify(notInterestedTracks));
   renderForYouHome();
   if (results.length) renderResults();
   if (view === "wave") {
@@ -2601,13 +2600,13 @@ function applyPlaybackModeLabels() {
 
 function toggleShuffle() {
   shuffleEnabled = !shuffleEnabled;
-  localStorage.setItem("velo_shuffle", String(shuffleEnabled));
+  localStorage.setItem("villife_shuffle", String(shuffleEnabled));
   applyPlaybackModeLabels();
 }
 
 function cycleRepeatMode() {
   repeatMode = repeatMode === "off" ? "all" : repeatMode === "all" ? "one" : "off";
-  localStorage.setItem("velo_repeat", repeatMode);
+  localStorage.setItem("villife_repeat", repeatMode);
   applyPlaybackModeLabels();
 }
 
@@ -2685,13 +2684,13 @@ function addToQueue(track) {
 }
 
 function recordHistory(track) {
-  if (!track || vlfGet("history") === "off") return;
+  if (!track || vlGet("history") === "off") return;
   if (historyTracks.length && sameTrack(historyTracks[0], track)) return;
-  vlfStatsRecord(track);
+  vlStatsRecord(track);
   historyTracks = [track].concat(historyTracks.filter(item => !sameTrack(item, track))).slice(0, 100);
   try {
-    localStorage.setItem("velo_history", JSON.stringify(historyTracks));
-    vlfSyncSchedule();
+    localStorage.setItem("villife_history", JSON.stringify(historyTracks));
+    vlSyncSchedule();
   } catch (error) {
     console.error("Could not save playback history.", error);
     toast(lang === "en" ? "Could not save playback history" : "Не удалось сохранить историю прослушивания");
@@ -3008,7 +3007,7 @@ function showSkeleton() {
   ).join("");
 }
 
-const SEARCH_CACHE_KEY = "velo_search_cache";
+const SEARCH_CACHE_KEY = "villife_search_cache";
 const SEARCH_CACHE_TTL = 300000;
 const SEARCH_CACHE_LIMIT = 20;
 
@@ -3479,7 +3478,7 @@ function renderPlayer() {
     lastRenderedTrackId = tr.id;
     fxOnTrackChange(tr);
     saveSession();
-    if (vlfGet("track_toast") === "on" && !audio.paused) toast((tr.title || "") + (tr.artist ? " — " + tr.artist : ""), "info", 2600);
+    if (vlGet("track_toast") === "on" && !audio.paused) toast((tr.title || "") + (tr.artist ? " — " + tr.artist : ""), "info", 2600);
   }
   updateWindowTitle();
   syncTrayStatus(tr);
@@ -3864,7 +3863,7 @@ function updateMediaMetadata(track) {
 
 function updateDiscordPresence() {
   if (!window.chrome || !window.chrome.webview) return;
-  const track = qIndex >= 0 && vlfGet("discord") !== "off" ? queue[qIndex] : null;
+  const track = qIndex >= 0 && vlGet("discord") !== "off" ? queue[qIndex] : null;
   const message = track ? {
     active: true,
     trackId: String(track.id || ""),
@@ -3966,7 +3965,7 @@ function refreshViews() {
 }
 
 function saveLib() {
-  localStorage.setItem("velo_library", JSON.stringify(lib));
+  localStorage.setItem("villife_library", JSON.stringify(lib));
   const badge = $("lib-count");
   const total = lib.length + savedPlaylists.length;
   badge.style.display = total ? "" : "none";
@@ -3976,8 +3975,8 @@ function saveLib() {
 }
 
 function saveFavorites() {
-  localStorage.setItem("velo_favorites", JSON.stringify(favorites));
-  vlfSyncSchedule();
+  localStorage.setItem("villife_favorites", JSON.stringify(favorites));
+  vlSyncSchedule();
   renderForYouHome();
   if (view === "profile") renderUserProfile();
   if (view === "favorites") {
@@ -3991,8 +3990,8 @@ function saveFavorites() {
 }
 
 function savePlaylists() {
-  localStorage.setItem("velo_playlists", JSON.stringify(savedPlaylists));
-  vlfSyncSchedule();
+  localStorage.setItem("villife_playlists", JSON.stringify(savedPlaylists));
+  vlSyncSchedule();
   updateSettingsStats();
   if (view === "profile") renderUserProfile();
 }
@@ -4376,8 +4375,6 @@ function updateWelcomeChrome() {
   if (welcomeStep === WELCOME_STEPS) welcomeShowMethods();
 }
 
-// Плавная смена шага: текущий экран гаснет, контейнер плавно меняет высоту,
-// новый экран появляется по частям (заголовок, подпись, содержимое).
 function showWelcomeStep(step, backwards) {
   const target = Math.max(1, Math.min(WELCOME_STEPS, step));
   const steps = Array.from(document.querySelectorAll("#welcome .w-step"));
@@ -4439,7 +4436,7 @@ function showWelcomeStep(step, backwards) {
 
 function setLanguage(next) {
   lang = next;
-  localStorage.setItem("velo_lang", lang);
+  localStorage.setItem("villife_lang", lang);
   applyI18n();
   renderResults();
 }
@@ -4451,7 +4448,6 @@ function boot() {
   const skipped = localStorage.getItem("welcome") === "1";
   if (!lang || (!signedIn && !skipped)) {
     $("welcome").style.display = "";
-    // Новый пользователь проходит весь мастер, тот, кто язык уже выбирал, сразу попадает на вход.
     if (!lang) {
       lang = detectLang();
       applyI18n();
@@ -4460,7 +4456,7 @@ function boot() {
       applyWelcomeI18n();
       showWelcomeStep(WELCOME_STEPS);
     }
-    $("welcome-reduced-motion").checked = localStorage.getItem("velo_reduced_motion") === "true";
+    $("welcome-reduced-motion").checked = localStorage.getItem("villife_reduced_motion") === "true";
     return;
   }
   applyI18n();
@@ -4484,13 +4480,13 @@ document.querySelectorAll("#welcome .lang-card").forEach(card => {
 });
 
 $("welcome-next").addEventListener("click", () => {
-  if (welcomeStep === 1 && !localStorage.getItem("velo_lang")) setLanguage(lang || detectLang());
+  if (welcomeStep === 1 && !localStorage.getItem("villife_lang")) setLanguage(lang || detectLang());
   showWelcomeStep(welcomeStep + 1);
 });
 $("welcome-back").addEventListener("click", () => showWelcomeStep(welcomeStep - 1, true));
 
 $("welcome-reduced-motion").addEventListener("change", e => {
-  localStorage.setItem("velo_reduced_motion", String(e.target.checked));
+  localStorage.setItem("villife_reduced_motion", String(e.target.checked));
   document.documentElement.classList.toggle("reduced-motion", e.target.checked);
   const settingsSwitch = $("settings-reduced-motion");
   if (settingsSwitch) settingsSwitch.checked = e.target.checked;
@@ -4501,7 +4497,7 @@ let welcomeEmail = "";
 let welcomeCsrf = null;
 let welcomeGmail = false;
 
-function welcomeApiBase() { return window.VLF_API || "https://api.villife.org"; }
+function welcomeApiBase() { return window.VL_API || "https://api.villife.org"; }
 
 async function welcomeCsrfToken() {
   if (welcomeCsrf) return welcomeCsrf;
@@ -4788,7 +4784,7 @@ document.addEventListener("keydown", event => {
   const target = event.target;
   if (target && (target.isContentEditable || target.closest &&
       target.closest("input, textarea, select, button, a, [role='button']"))) return;
-  vlfHandleHotkey(event);
+  vlHandleHotkey(event);
 });
 
 function normalizeSettingsSearch(value) {
@@ -4802,12 +4798,12 @@ function activateSettingsTab(tabId) {
   document.querySelectorAll(".settings-section").forEach(section => {
     section.classList.toggle("active", section.dataset.settingsPanel === tabId);
   });
-  if (typeof vlfOnTab === "function" && window.__vlfSettingsReady) vlfOnTab(tabId);
+  if (typeof vlOnTab === "function" && window.__vlfSettingsReady) vlOnTab(tabId);
 }
 
 function loadAccount() {
   try {
-    const raw = localStorage.getItem("velo_account");
+    const raw = localStorage.getItem("villife_account");
     const value = raw ? JSON.parse(raw) : null;
     return value && typeof value === "object" ? value : null;
   } catch (error) {
@@ -4996,7 +4992,7 @@ $("profile-avatar-file").addEventListener("change", async event => {
     bitmap.close();
     const account = loadAccount() || {};
     account.photo = canvas.toDataURL("image/jpeg", 0.86);
-    localStorage.setItem("velo_account", JSON.stringify(account));
+    localStorage.setItem("villife_account", JSON.stringify(account));
     renderAccount();
   } catch (error) {
     toast(lang === "en" ? "Could not open this image" : "Не удалось открыть это изображение");
@@ -5046,13 +5042,13 @@ $("account-save").addEventListener("click", () => {
     toast(st("account_empty"));
     return;
   }
-  localStorage.setItem("velo_account", JSON.stringify(account));
+  localStorage.setItem("villife_account", JSON.stringify(account));
   renderAccount();
   toast(st("account_saved"));
 });
 
 $("account-clear").addEventListener("click", () => {
-  localStorage.removeItem("velo_account");
+  localStorage.removeItem("villife_account");
   $("account-name").value = "";
   $("account-username").value = "";
   $("account-birth").value = "";
@@ -5124,7 +5120,7 @@ $("settings-search-input").addEventListener("keydown", event => {
 document.querySelectorAll("[data-language-choice]").forEach(button => {
   button.addEventListener("click", () => {
     lang = button.dataset.languageChoice;
-    localStorage.setItem("velo_lang", lang);
+    localStorage.setItem("villife_lang", lang);
     applyI18n();
     if ($("playlist-detail").style.display !== "none" && activePlaylist)
       renderPlaylistDetail(activePlaylist, activePlaylistTracks);
@@ -5135,14 +5131,14 @@ document.querySelectorAll("[data-language-choice]").forEach(button => {
 
 document.querySelectorAll("[data-theme-choice]").forEach(button => {
   button.addEventListener("click", () => {
-    localStorage.setItem("velo_theme", button.dataset.themeChoice);
+    localStorage.setItem("villife_theme", button.dataset.themeChoice);
     applyTheme();
   });
 });
 
 document.querySelectorAll("[data-theme-accent-choice]").forEach(button => {
   button.addEventListener("click", () => {
-    localStorage.setItem("velo_accent", button.dataset.themeAccentChoice);
+    localStorage.setItem("villife_accent", button.dataset.themeAccentChoice);
     applyTheme();
   });
 });
@@ -5151,7 +5147,7 @@ const headerTintInput = $("settings-header-tint");
 if (headerTintInput) {
   headerTintInput.addEventListener("input", () => {
     if (!/^#[0-9a-fA-F]{6}$/.test(headerTintInput.value)) return;
-    localStorage.setItem("velo_header_tint", headerTintInput.value);
+    localStorage.setItem("villife_header_tint", headerTintInput.value);
     document.documentElement.style.setProperty("--header-tint", headerTintInput.value);
   });
 }
@@ -5171,7 +5167,7 @@ $("login-cancel").addEventListener("click", () => {
 $("login-open-site").addEventListener("click", () => sendWindowCommand("open-activate"));
 $("login-submit").addEventListener("click", () => {
   const value = $("login-code").value.trim();
-  if (!value.startsWith("VLF1-")) {
+  if (!value.startsWith("VL1-")) {
     $("login-error").textContent = "Неверный код. Скопируйте код с сайта.";
     return;
   }
@@ -5181,7 +5177,7 @@ $("login-submit").addEventListener("click", () => {
     const json = decodeURIComponent(escape(atob(padded)));
     const profile = JSON.parse(json);
     if (!profile.name) throw new Error("empty");
-    localStorage.setItem("velo_account", JSON.stringify(profile));
+    localStorage.setItem("villife_account", JSON.stringify(profile));
     $("login-dialog").hidden = true;
     $("login-code").value = "";
     $("login-error").textContent = "";
@@ -5224,13 +5220,13 @@ $("settings-volume").addEventListener("input", e => {
   $("pl-vol").value = String(audio.volume);
   $("settings-volume").style.setProperty("--value", Math.round(audio.volume * 100) + "%");
   $("pl-vol").style.setProperty("--value", Math.round(audio.volume * 100) + "%");
-  localStorage.setItem("velo_volume", String(audio.volume));
+  localStorage.setItem("villife_volume", String(audio.volume));
   setPlaybackMuted(false);
   updateMuteIcon();
 });
 
 $("settings-crossfade").addEventListener("change", e => {
-  localStorage.setItem("velo_crossfade", String(e.target.checked));
+  localStorage.setItem("villife_crossfade", String(e.target.checked));
   if (!e.target.checked) cancelCrossfade();
   else if (qIndex >= 0 && !audio.paused) {
     ensureAudioGraph().catch(error => {
@@ -5241,7 +5237,7 @@ $("settings-crossfade").addEventListener("change", e => {
 });
 
 $("settings-autoplay").addEventListener("change", e => {
-  localStorage.setItem("velo_autoplay_next", String(e.target.checked));
+  localStorage.setItem("villife_autoplay_next", String(e.target.checked));
 });
 
 $("settings-sleep-timer").addEventListener("change", e => {
@@ -5253,11 +5249,11 @@ $("settings-background-transparency").addEventListener("input", e => {
   $("settings-background-transparency-value").value = transparency + "%";
   $("settings-background-transparency").style.setProperty("--value", transparency + "%");
   document.documentElement.style.setProperty("--ambient-artwork-opacity", String(1 - transparency / 100));
-  localStorage.setItem("velo_ambient_transparency", String(transparency));
+  localStorage.setItem("villife_ambient_transparency", String(transparency));
 });
 
 $("settings-reduced-motion").addEventListener("change", e => {
-  localStorage.setItem("velo_reduced_motion", String(e.target.checked));
+  localStorage.setItem("villife_reduced_motion", String(e.target.checked));
   document.documentElement.classList.toggle("reduced-motion", e.target.checked);
 });
 
@@ -5839,7 +5835,7 @@ $("pl-vol").addEventListener("input", e => {
   $("settings-volume").value = String(audio.volume);
   $("settings-volume-value").value = Math.round(audio.volume * 100) + "%";
   $("pl-volume-value").textContent = Math.round(audio.volume * 100) + "%";
-  localStorage.setItem("velo_volume", String(audio.volume));
+  localStorage.setItem("villife_volume", String(audio.volume));
   setPlaybackMuted(false);
   updateMuteIcon();
 });
@@ -6122,7 +6118,7 @@ function addTrackToPlaylist(playlist, track) {
     toast(ht("menu_playlist_exists"));
     return;
   }
-  if (vlfGet("add_to_playlist") === "start") playlist.tracks.unshift(track);
+  if (vlGet("add_to_playlist") === "start") playlist.tracks.unshift(track);
   else playlist.tracks.push(track);
   savePlaylists();
   toast(ht("menu_playlist_added"));
@@ -6257,8 +6253,7 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape" && !$("track-info-overlay").classList.contains("off")) closeTrackInfo();
 });
 
-/* ---------- Настройки: схема, горячие клавиши, статистика ---------- */
-const VLF_DEFAULTS = {
+const VL_DEFAULTS = {
   normalize: "off", mono: "off", output: "", add_to_playlist: "end", power_save: "off", font: "brand",
   history: "on", sync: "on", profile_top: "on", profile_playlists: "on", toasts: "on", track_toast: "off",
   discord: "on", title_track: "off", pl_bar: "normal", pl_time: "on", pl_cover: "m", restore: "none",
@@ -6266,20 +6261,20 @@ const VLF_DEFAULTS = {
 };
 const L = value => (value && typeof value === "object") ? (value[lang === "en" ? "en" : "ru"] || value.ru) : value;
 
-function vlfGet(key) {
+function vlGet(key) {
   try {
-    const value = localStorage.getItem("vlf_s_" + key);
-    return value === null ? VLF_DEFAULTS[key] : value;
+    const value = localStorage.getItem("vl_s_" + key);
+    return value === null ? VL_DEFAULTS[key] : value;
   } catch (error) {
     return undefined;
   }
 }
-function vlfPut(key, value) {
-  try { localStorage.setItem("vlf_s_" + key, String(value)); } catch (error) {}
-  vlfApply(key);
+function vlPut(key, value) {
+  try { localStorage.setItem("vl_s_" + key, String(value)); } catch (error) {}
+  vlApply(key);
 }
 
-const VLF_ICONS = {
+const VL_ICONS = {
   dot: '<circle cx="12" cy="12" r="3"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   shield: '<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
@@ -6307,11 +6302,11 @@ const VLF_ICONS = {
   code: '<path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-10-2 12"/>',
   reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/>'
 };
-function vlfIcon(name) {
-  return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (VLF_ICONS[name] || VLF_ICONS.dot) + "</svg>";
+function vlIcon(name) {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (VL_ICONS[name] || VL_ICONS.dot) + "</svg>";
 }
 
-const VLF_TABS = {
+const VL_TABS = {
   account: { icon: "person", title: { ru: "Профиль", en: "Profile" } },
   privacy: { icon: "shield", title: { ru: "Приватность", en: "Privacy" }, desc: { ru: "Что приложение запоминает и показывает в профиле.", en: "What the app remembers and shows on your profile." } },
   stats: { icon: "chart", title: { ru: "Статистика", en: "Statistics" }, desc: { ru: "Твоё прослушивание — считается только на этом устройстве.", en: "Your listening, counted on this device only." } },
@@ -6329,20 +6324,20 @@ const VLF_TABS = {
   custom: { icon: "brush", title: { ru: "Кастом", en: "Custom" }, desc: { ru: "Свой фон, прозрачность панелей и собственный CSS.", en: "Your own background, panel opacity and CSS." } },
   workshop: { icon: "workshop", title: { ru: "Мастерская", en: "Workshop" }, desc: { ru: "Темы, фоны и эквалайзеры от других пользователей.", en: "Themes, backgrounds and equalizers from other people." } }
 };
-const VLF_NAV = [
+const VL_NAV = [
   { title: { ru: "Аккаунт", en: "Account" }, tabs: ["account", "privacy", "stats", "notifications"] },
   { title: { ru: "Приложение", en: "App" }, tabs: ["general", "audio", "storage", "integrations", "hotkeys", "collection", "about"] },
   { title: { ru: "Интерфейс", en: "Interface" }, tabs: ["look", "player", "miniplayer", "custom", "workshop"] }
 ];
 
-const VLF_ROWS = {
+const VL_ROWS = {
   general: [
     { t: "choice", key: "add_to_playlist", icon: "music", title: { ru: "Добавление в плейлист", en: "Adding to a playlist" }, desc: { ru: "Куда встаёт трек, добавленный в плейлист.", en: "Where a track lands when added to a playlist." }, opts: [["start", { ru: "В начало", en: "To the top" }], ["end", { ru: "В конец", en: "To the end" }]] },
     { t: "switch", key: "auto_update", icon: "sync", title: { ru: "Проверять обновления", en: "Check for updates" }, desc: { ru: "При запуске Villife смотрит, не вышла ли новая версия, и предлагает обновиться.", en: "On launch Villife looks for a newer version and offers to update." } },
-    { t: "button", icon: "sync", title: { ru: "Обновления", en: "Updates" }, desc: { ru: "Проверить, есть ли версия новее установленной.", en: "Check whether a newer version is available." }, label: { ru: "Проверить", en: "Check" }, run: () => vlfUpdateCheck(true) },
+    { t: "button", icon: "sync", title: { ru: "Обновления", en: "Updates" }, desc: { ru: "Проверить, есть ли версия новее установленной.", en: "Check whether a newer version is available." }, label: { ru: "Проверить", en: "Check" }, run: () => vlUpdateCheck(true) },
     { t: "switch", key: "global_keys", icon: "keyboard", title: { ru: "Клавиши вне окна", en: "Keys outside the window" }, desc: { ru: "Горячие клавиши из колонки «Везде» работают, даже когда окно Villife не в фокусе или свёрнуто.", en: "Shortcuts from the “Anywhere” column work even when Villife is not focused or is minimized." } },
     { t: "choice", key: "power_save", icon: "clock", title: { ru: "Экономия ресурсов", en: "Power saving" }, desc: { ru: "Когда отключать анимации и размытие.", en: "When to turn off animations and blur." }, opts: [["off", { ru: "Выключено", en: "Off" }], ["minimized", { ru: "При сворачивании", en: "When minimized" }], ["background", { ru: "В фоне", en: "In background" }]] },
-    { t: "button", icon: "sync", title: { ru: "Синхронизировать", en: "Sync now" }, desc: { ru: "Подтянуть медиатеку с других устройств.", en: "Pull your library from other devices." }, label: { ru: "Синхронизировать", en: "Sync" }, run: () => vlfSyncNow() }
+    { t: "button", icon: "sync", title: { ru: "Синхронизировать", en: "Sync now" }, desc: { ru: "Подтянуть медиатеку с других устройств.", en: "Pull your library from other devices." }, label: { ru: "Синхронизировать", en: "Sync" }, run: () => vlSyncNow() }
   ],
   audio: [
     { t: "switch", key: "normalize", icon: "sliders", title: { ru: "Нормализация громкости", en: "Volume normalization" }, desc: { ru: "Выравнивает громкость треков, чтобы они звучали примерно одинаково.", en: "Evens out loud and quiet tracks." } },
@@ -6350,8 +6345,8 @@ const VLF_ROWS = {
     { t: "output" }
   ],
   storage: [
-    { t: "button", icon: "reset", title: { ru: "Настройки треков", en: "Track settings" }, desc: { ru: "Скорость, эквалайзер и пространство, запомненные для отдельных треков.", en: "Speed, equalizer and space remembered for single tracks." }, label: { ru: "Сбросить", en: "Reset" }, run: () => { fxTrackMemory = {}; fxWrite("vlf_track_fx", {}); fxOnTrackChange(qIndex >= 0 ? queue[qIndex] : null); toast(lang === "en" ? "Track settings reset" : "Настройки треков сброшены"); } },
-    { t: "button", icon: "trash", danger: true, title: { ru: "Сбросить все настройки", en: "Reset all settings" }, desc: { ru: "Вид, звук, клавиши и мастерская вернутся к исходным. Библиотека останется.", en: "Look, sound, hotkeys and Workshop go back to defaults. Your library stays." }, label: { ru: "Сбросить", en: "Reset" }, run: () => vlfResetAll() }
+    { t: "button", icon: "reset", title: { ru: "Настройки треков", en: "Track settings" }, desc: { ru: "Скорость, эквалайзер и пространство, запомненные для отдельных треков.", en: "Speed, equalizer and space remembered for single tracks." }, label: { ru: "Сбросить", en: "Reset" }, run: () => { fxTrackMemory = {}; fxWrite("vl_track_fx", {}); fxOnTrackChange(qIndex >= 0 ? queue[qIndex] : null); toast(lang === "en" ? "Track settings reset" : "Настройки треков сброшены"); } },
+    { t: "button", icon: "trash", danger: true, title: { ru: "Сбросить все настройки", en: "Reset all settings" }, desc: { ru: "Вид, звук, клавиши и мастерская вернутся к исходным. Библиотека останется.", en: "Look, sound, hotkeys and Workshop go back to defaults. Your library stays." }, label: { ru: "Сбросить", en: "Reset" }, run: () => vlResetAll() }
   ],
   look: [
     { t: "choice", key: "font", icon: "text", title: { ru: "Шрифт", en: "Font" }, desc: { ru: "Каким шрифтом написано всё приложение.", en: "The typeface used across the app." }, opts: [["brand", { ru: "Villife", en: "Villife" }], ["system", { ru: "Система", en: "System" }], ["serif", { ru: "Засечки", en: "Serif" }], ["mono", { ru: "Моно", en: "Mono" }]] }
@@ -6374,7 +6369,7 @@ const VLF_ROWS = {
     { t: "switch", key: "sync", icon: "sync", title: { ru: "Синхронизация аккаунта", en: "Account sync" }, desc: { ru: "Отправлять библиотеку, избранное и историю на сервер Villife.", en: "Send your library, favourites and history to Villife." } },
     { t: "switch", key: "profile_top", icon: "chart", title: { ru: "Топ исполнителей в профиле", en: "Top artists on profile" }, desc: { ru: "Блок с любимыми исполнителями месяца.", en: "The favourite artists block." } },
     { t: "switch", key: "profile_playlists", icon: "music", title: { ru: "Плейлисты в профиле", en: "Playlists on profile" }, desc: { ru: "Блок с открытыми плейлистами.", en: "The public playlists block." } },
-    { t: "button", icon: "trash", danger: true, title: { ru: "Очистить историю", en: "Clear history" }, desc: { ru: "Удалить список последних треков и счётчики статистики.", en: "Delete recent tracks and statistics counters." }, label: { ru: "Очистить", en: "Clear" }, run: () => vlfClearHistory() }
+    { t: "button", icon: "trash", danger: true, title: { ru: "Очистить историю", en: "Clear history" }, desc: { ru: "Удалить список последних треков и счётчики статистики.", en: "Delete recent tracks and statistics counters." }, label: { ru: "Очистить", en: "Clear" }, run: () => vlClearHistory() }
   ],
   notifications: [
     { t: "switch", key: "toasts", icon: "bell", title: { ru: "Всплывающие подтверждения", en: "Pop-up confirmations" }, desc: { ru: "«Добавлено в плейлист», «Скопировано» и подобные. Ошибки показываются всегда.", en: "“Added to playlist”, “Copied” and similar. Errors are always shown." } },
@@ -6388,8 +6383,8 @@ const VLF_ROWS = {
   workshop: [{ t: "workshop" }]
 };
 
-function vlfMakeRow(def) {
-  const copy = () => '<span class="settings-row-copy"><span class="settings-row-title">' + vlfIcon(def.icon) + "<strong>" + esc(L(def.title)) + "</strong></span>" +
+function vlMakeRow(def) {
+  const copy = () => '<span class="settings-row-copy"><span class="settings-row-title">' + vlIcon(def.icon) + "<strong>" + esc(L(def.title)) + "</strong></span>" +
     (def.desc ? "<small>" + esc(L(def.desc)) + "</small>" : "") + "</span>";
   let el;
   switch (def.t) {
@@ -6398,8 +6393,8 @@ function vlfMakeRow(def) {
       el.className = "settings-row";
       el.innerHTML = copy() + '<input type="checkbox" class="settings-switch">';
       const box = el.querySelector("input");
-      box.checked = vlfGet(def.key) === "on";
-      box.addEventListener("change", () => vlfPut(def.key, box.checked ? "on" : "off"));
+      box.checked = vlGet(def.key) === "on";
+      box.addEventListener("change", () => vlPut(def.key, box.checked ? "on" : "off"));
       break;
     }
     case "range": {
@@ -6412,9 +6407,9 @@ function vlfMakeRow(def) {
         out.textContent = input.value + def.unit;
         input.style.setProperty("--value", Math.round((input.value - def.min) / (def.max - def.min) * 100) + "%");
       };
-      input.value = vlfGet(def.key);
+      input.value = vlGet(def.key);
       paint();
-      input.addEventListener("input", () => { paint(); vlfPut(def.key, input.value); });
+      input.addEventListener("input", () => { paint(); vlPut(def.key, input.value); });
       break;
     }
     case "choice": {
@@ -6423,12 +6418,12 @@ function vlfMakeRow(def) {
       el.innerHTML = '<h3 class="settings-block-title">' + esc(L(def.title)) + "</h3>" +
         (def.desc ? '<p class="settings-hint">' + esc(L(def.desc)) + "</p>" : "") +
         '<div class="settings-choice-row">' + def.opts.map(option => '<button type="button" class="settings-choice" data-value="' + option[0] + '">' + esc(L(option[1])) + "</button>").join("") + "</div>";
-      const paint = () => el.querySelectorAll(".settings-choice").forEach(button => button.classList.toggle("selected", button.dataset.value === vlfGet(def.key)));
+      const paint = () => el.querySelectorAll(".settings-choice").forEach(button => button.classList.toggle("selected", button.dataset.value === vlGet(def.key)));
       paint();
       el.addEventListener("click", event => {
         const button = event.target.closest(".settings-choice");
         if (!button) return;
-        vlfPut(def.key, button.dataset.value);
+        vlPut(def.key, button.dataset.value);
         paint();
       });
       break;
@@ -6440,13 +6435,13 @@ function vlfMakeRow(def) {
       el.querySelector("button").addEventListener("click", () => def.run(el));
       break;
     }
-    case "output": el = vlfOutputRow(); break;
-    case "css": el = vlfCssBlock(); break;
-    case "hotkeys": el = vlfHotkeysBlock(); break;
-    case "stats": el = document.createElement("div"); el.className = "settings-block vlf-stats"; el.dataset.vlfStats = "1"; break;
+    case "output": el = vlOutputRow(); break;
+    case "css": el = vlCssBlock(); break;
+    case "hotkeys": el = vlHotkeysBlock(); break;
+    case "stats": el = document.createElement("div"); el.className = "settings-block vl-stats"; el.dataset.vlStats = "1"; break;
     case "workshop": el = document.createElement("div"); el.className = "workshop"; el.id = "workshop-root"; break;
   }
-  el.dataset.vlfGen = "1";
+  el.dataset.vlGen = "1";
   return el;
 }
 
@@ -6454,53 +6449,52 @@ function buildSettingsNav() {
   const host = $("settings-nav-groups");
   const current = document.querySelector(".settings-nav-item.active");
   const active = current ? current.dataset.settingsTab : (document.querySelector(".settings-section.active") || {}).dataset?.settingsPanel || "look";
-  host.innerHTML = VLF_NAV.map(group =>
+  host.innerHTML = VL_NAV.map(group =>
     '<div class="settings-nav-group"><span class="settings-nav-label">' + esc(L(group.title)) + '</span><div class="settings-nav-list">' +
     group.tabs.map(id => '<button class="settings-nav-item' + (id === active ? " active" : "") + '" type="button" data-settings-tab="' + id + '">' +
-      vlfIcon(VLF_TABS[id].icon) + "<span>" + esc(L(VLF_TABS[id].title)) + "</span></button>").join("") + "</div></div>").join("");
+      vlIcon(VL_TABS[id].icon) + "<span>" + esc(L(VL_TABS[id].title)) + "</span></button>").join("") + "</div></div>").join("");
 }
 
 function buildSettingsExtras() {
   const panel = document.querySelector(".settings-panel");
-  panel.querySelectorAll("[data-vlf-gen]").forEach(node => node.remove());
-  Object.keys(VLF_TABS).forEach(id => {
+  panel.querySelectorAll("[data-vl-gen]").forEach(node => node.remove());
+  Object.keys(VL_TABS).forEach(id => {
     let section = panel.querySelector('[data-settings-panel="' + id + '"]');
     if (!section) {
       section = document.createElement("section");
       section.className = "settings-section";
       section.dataset.settingsPanel = id;
-      section.innerHTML = '<h2><svg viewBox="0 0 24 24" aria-hidden="true">' + (VLF_ICONS[VLF_TABS[id].icon] || "") + '</svg><span data-vlf-title="' + id + '"></span></h2>' +
-        '<p class="settings-description" data-vlf-desc="' + id + '"></p>';
+      section.innerHTML = '<h2><svg viewBox="0 0 24 24" aria-hidden="true">' + (VL_ICONS[VL_TABS[id].icon] || "") + '</svg><span data-vl-title="' + id + '"></span></h2>' +
+        '<p class="settings-description" data-vl-desc="' + id + '"></p>';
       panel.appendChild(section);
     }
-    const title = section.querySelector("[data-vlf-title]");
-    if (title) title.textContent = L(VLF_TABS[id].title);
-    const desc = section.querySelector("[data-vlf-desc]");
-    if (desc) desc.textContent = L(VLF_TABS[id].desc || "");
-    (VLF_ROWS[id] || []).forEach(def => section.appendChild(vlfMakeRow(def)));
+    const title = section.querySelector("[data-vl-title]");
+    if (title) title.textContent = L(VL_TABS[id].title);
+    const desc = section.querySelector("[data-vl-desc]");
+    if (desc) desc.textContent = L(VL_TABS[id].desc || "");
+    (VL_ROWS[id] || []).forEach(def => section.appendChild(vlMakeRow(def)));
   });
   const accountHeading = document.querySelector('[data-settings-panel="account"] h2 span');
-  if (accountHeading) accountHeading.textContent = L(VLF_TABS.account.title);
+  if (accountHeading) accountHeading.textContent = L(VL_TABS.account.title);
   buildSettingsNav();
 }
 
-function vlfOnTab(tab) {
+function vlOnTab(tab) {
   if (tab === "stats") renderStats();
   else if (tab === "audio") fillOutputDevices();
   else if (tab === "workshop" && typeof workshopOpen === "function") workshopOpen();
   else if (tab === "hotkeys") renderHotkeys();
 }
 
-/* --- применение настроек --- */
-function vlfApply(key) {
+function vlApply(key) {
   const root = document.documentElement;
-  const value = vlfGet(key);
+  const value = vlGet(key);
   switch (key) {
     case "normalize": applyFxNodes(); if (value === "on") applyFx(); break;
     case "mono": applyFxNodes(); break;
     case "output": applyAudioOutput(); break;
     case "power_save": updatePowerSave(); break;
-    case "global_keys": vlfSyncGlobalKeys(); break;
+    case "global_keys": vlSyncGlobalKeys(); break;
     case "font": root.dataset.font = value; break;
     case "pl_bar": root.dataset.bar = value; break;
     case "pl_time": root.dataset.plTime = value; break;
@@ -6516,12 +6510,12 @@ function vlfApply(key) {
     case "restore": saveSession(); break;
   }
 }
-function vlfApplyAll() {
-  ["font", "pl_bar", "pl_time", "pl_cover", "mini_opacity", "mini_size", "mini_nav", "profile_top", "profile_playlists", "custom_css", "power_save", "title_track"].forEach(vlfApply);
+function vlApplyAll() {
+  ["font", "pl_bar", "pl_time", "pl_cover", "mini_opacity", "mini_size", "mini_nav", "profile_top", "profile_playlists", "custom_css", "power_save", "title_track"].forEach(vlApply);
 }
 
 function updatePowerSave() {
-  const mode = vlfGet("power_save");
+  const mode = vlGet("power_save");
   const on = (mode === "minimized" && document.hidden) || (mode === "background" && (document.hidden || !document.hasFocus()));
   document.documentElement.classList.toggle("power-save", on);
 }
@@ -6531,10 +6525,10 @@ window.addEventListener("focus", updatePowerSave);
 
 function updateWindowTitle() {
   const track = qIndex >= 0 ? queue[qIndex] : null;
-  document.title = vlfGet("title_track") === "on" && track ? (track.title || "Villife") + (track.artist ? " — " + track.artist : "") : "Villife";
+  document.title = vlGet("title_track") === "on" && track ? (track.title || "Villife") + (track.artist ? " — " + track.artist : "") : "Villife";
 }
 
-function vlfSanitizeCss(css) {
+function vlSanitizeCss(css) {
   return String(css || "").slice(0, 20000)
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/@import[^;]*;?/gi, "")
@@ -6545,50 +6539,49 @@ function vlfSanitizeCss(css) {
     .replace(/url\(\s*(['"]?)\s*(?!data:image\/)[^)]*\)/gi, "none");
 }
 function applyCustomCss() {
-  let style = document.getElementById("vlf-user-css");
+  let style = document.getElementById("vl-user-css");
   if (!style) {
     style = document.createElement("style");
-    style.id = "vlf-user-css";
+    style.id = "vl-user-css";
     document.head.appendChild(style);
   }
-  style.textContent = vlfSanitizeCss(vlfGet("custom_css"));
+  style.textContent = vlSanitizeCss(vlGet("custom_css"));
 }
-function vlfCssBlock() {
+function vlCssBlock() {
   const el = document.createElement("div");
-  el.className = "settings-block vlf-css";
+  el.className = "settings-block vl-css";
   el.innerHTML = '<h3 class="settings-block-title">' + (lang === "en" ? "Custom CSS" : "Свой CSS") + '</h3><p class="settings-hint">' +
     (lang === "en" ? "Tweak any part of the interface. Links to outside files are removed for safety." : "Меняй любые части интерфейса. Ссылки на внешние файлы удаляются в целях безопасности.") +
-    '</p><textarea class="vlf-css-input" spellcheck="false" placeholder=":root { --radius: 1rem; }"></textarea><div class="settings-choice-row"><button type="button" class="settings-choice" data-act="apply">' +
+    '</p><textarea class="vl-css-input" spellcheck="false" placeholder=":root { --radius: 1rem; }"></textarea><div class="settings-choice-row"><button type="button" class="settings-choice" data-act="apply">' +
     (lang === "en" ? "Apply" : "Применить") + '</button><button type="button" class="settings-choice" data-act="clear">' + (lang === "en" ? "Clear" : "Очистить") + "</button></div>";
   const area = el.querySelector("textarea");
-  area.value = vlfGet("custom_css");
+  area.value = vlGet("custom_css");
   el.addEventListener("click", event => {
     const button = event.target.closest("[data-act]");
     if (!button) return;
     if (button.dataset.act === "clear") area.value = "";
-    vlfPut("custom_css", area.value);
+    vlPut("custom_css", area.value);
     toast(lang === "en" ? "Saved" : "Сохранено");
   });
   return el;
 }
 
-/* --- устройство вывода --- */
-function vlfOutputRow() {
+function vlOutputRow() {
   const el = document.createElement("label");
   el.className = "settings-row";
-  el.innerHTML = '<span class="settings-row-copy"><span class="settings-row-title">' + vlfIcon("audio") + "<strong>" + (lang === "en" ? "Output device" : "Куда выводить звук") +
-    "</strong></span><small>" + (lang === "en" ? "Choose speakers or headphones for Villife only." : "Колонки или наушники только для Villife.") + '</small></span><select class="settings-select vlf-output"></select>';
+  el.innerHTML = '<span class="settings-row-copy"><span class="settings-row-title">' + vlIcon("audio") + "<strong>" + (lang === "en" ? "Output device" : "Куда выводить звук") +
+    "</strong></span><small>" + (lang === "en" ? "Choose speakers or headphones for Villife only." : "Колонки или наушники только для Villife.") + '</small></span><select class="settings-select vl-output"></select>';
   const select = el.querySelector("select");
-  select.addEventListener("change", () => vlfPut("output", select.value));
+  select.addEventListener("change", () => vlPut("output", select.value));
   if (!(HTMLMediaElement.prototype.setSinkId) || !navigator.mediaDevices) el.hidden = true;
   return el;
 }
 async function fillOutputDevices() {
-  const select = document.querySelector(".vlf-output");
+  const select = document.querySelector(".vl-output");
   if (!select || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
   try {
     const devices = (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === "audiooutput");
-    const saved = vlfGet("output");
+    const saved = vlGet("output");
     select.innerHTML = '<option value="">' + (lang === "en" ? "System default" : "По умолчанию") + "</option>" +
       devices.filter(device => device.deviceId && device.deviceId !== "default").map((device, index) =>
         '<option value="' + esc(device.deviceId) + '">' + esc(device.label || (lang === "en" ? "Device " : "Устройство ") + (index + 1)) + "</option>").join("");
@@ -6596,7 +6589,7 @@ async function fillOutputDevices() {
   } catch (error) {}
 }
 async function applyAudioOutput() {
-  const id = vlfGet("output") || "";
+  const id = vlGet("output") || "";
   [audio, standbyAudio].forEach(element => {
     if (typeof element.setSinkId === "function") element.setSinkId(id).catch(() => {});
   });
@@ -6605,50 +6598,48 @@ async function applyAudioOutput() {
   }
 }
 
-/* --- синхронизация, сброс --- */
-async function vlfSyncNow() {
-  const user = await vlfSyncSession();
+async function vlSyncNow() {
+  const user = await vlSyncSession();
   if (!user) {
     toast(lang === "en" ? "Sign in to sync" : "Войди в аккаунт, чтобы синхронизировать", "info");
     return;
   }
   try {
-    if (await vlfSyncPull()) { location.reload(); return; }
-    await vlfSyncPush();
+    if (await vlSyncPull()) { location.reload(); return; }
+    await vlSyncPush();
     toast(lang === "en" ? "Everything is up to date" : "Всё синхронизировано");
   } catch (error) {
     toast(lang === "en" ? "Sync is unavailable" : "Синхронизация недоступна", "info");
   }
 }
-async function vlfClearHistory() {
+async function vlClearHistory() {
   if (!(await openAppConfirm(lang === "en" ? "Clear listening history and statistics?" : "Очистить историю прослушивания и статистику?"))) return;
   historyTracks = [];
-  localStorage.removeItem("velo_history");
-  localStorage.removeItem("vlf_stats");
+  localStorage.removeItem("villife_history");
+  localStorage.removeItem("vl_stats");
   if (view === "history") renderHistory();
   if (view === "search" && !lastQuery.trim()) renderRecentHome();
   renderStats();
-  vlfSyncSchedule();
+  vlSyncSchedule();
 }
-async function vlfResetAll() {
+async function vlResetAll() {
   if (!(await openAppConfirm(lang === "en" ? "Reset all settings? Your library stays." : "Сбросить все настройки? Библиотека останется."))) return;
   const drop = [];
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (key && (/^(vlf_s_|velo_pref_|velo_bg_|vlf_fx|vlf_eq|vlf_track_fx|vlf_hotkeys|vlf_ws_)/.test(key) || key === "velo_theme" || key === "velo_accent" || key === "velo_header_tint")) drop.push(key);
+    if (key && (/^(vl_s_|villife_pref_|villife_bg_|vl_fx|vl_eq|vl_track_fx|vl_hotkeys|vl_ws_)/.test(key) || key === "villife_theme" || key === "villife_accent" || key === "villife_header_tint")) drop.push(key);
   }
   drop.forEach(key => localStorage.removeItem(key));
   location.reload();
 }
 
-/* --- статистика --- */
-function vlfStatsLoad() {
-  const value = fxRead("vlf_stats", null);
+function vlStatsLoad() {
+  const value = fxRead("vl_stats", null);
   return value && typeof value === "object" ? value : { plays: 0, seconds: 0, since: Date.now(), tracks: {}, artists: {} };
 }
-function vlfStatsRecord(track) {
-  if (!track || vlfGet("history") === "off") return;
-  const stats = vlfStatsLoad();
+function vlStatsRecord(track) {
+  if (!track || vlGet("history") === "off") return;
+  const stats = vlStatsLoad();
   stats.plays = (stats.plays || 0) + 1;
   stats.seconds = (stats.seconds || 0) + Math.max(0, Number(track.duration) || 0);
   const key = fxTrackKey(track);
@@ -6662,31 +6653,30 @@ function vlfStatsRecord(track) {
   if (keys.length > 400) {
     keys.sort((a, b) => stats.tracks[a].n - stats.tracks[b].n).slice(0, keys.length - 300).forEach(old => delete stats.tracks[old]);
   }
-  fxWrite("vlf_stats", stats);
+  fxWrite("vl_stats", stats);
 }
 function renderStats() {
-  const host = document.querySelector("[data-vlf-stats]");
+  const host = document.querySelector("[data-vl-stats]");
   if (!host) return;
-  const stats = vlfStatsLoad();
+  const stats = vlStatsLoad();
   const en = lang === "en";
   const hours = stats.seconds / 3600;
   const time = hours >= 1 ? hours.toFixed(1).replace(/\.0$/, "") + (en ? " h" : " ч") : Math.round(stats.seconds / 60) + (en ? " min" : " мин");
   const top = Object.keys(stats.tracks).map(key => stats.tracks[key]).sort((a, b) => b.n - a.n).slice(0, 5);
   const artists = Object.keys(stats.artists).map(name => ({ name, n: stats.artists[name] })).sort((a, b) => b.n - a.n).slice(0, 5);
-  const card = (value, label) => '<div class="settings-stat vlf-stat"><strong>' + esc(String(value)) + "</strong><span>" + esc(label) + "</span></div>";
+  const card = (value, label) => '<div class="settings-stat vl-stat"><strong>' + esc(String(value)) + "</strong><span>" + esc(label) + "</span></div>";
   const list = (items, title, line) => '<h3 class="settings-block-title">' + title + "</h3>" + (items.length
-    ? '<ol class="vlf-top">' + items.map((item, index) => "<li><i>" + (index + 1) + "</i>" + line(item) + "</li>").join("") + "</ol>"
+    ? '<ol class="vl-top">' + items.map((item, index) => "<li><i>" + (index + 1) + "</i>" + line(item) + "</li>").join("") + "</ol>"
     : '<p class="settings-hint">' + (en ? "Nothing yet — play a few tracks." : "Пока пусто — послушай несколько треков.") + "</p>");
   host.innerHTML =
-    '<div class="vlf-stat-grid">' + card(stats.plays, en ? "plays" : "прослушиваний") + card(time, en ? "listened" : "музыки") + card(lib.length, en ? "in library" : "в библиотеке") +
+    '<div class="vl-stat-grid">' + card(stats.plays, en ? "plays" : "прослушиваний") + card(time, en ? "listened" : "музыки") + card(lib.length, en ? "in library" : "в библиотеке") +
     card(favorites.length, en ? "favourites" : "в избранном") + card(savedPlaylists.length, en ? "playlists" : "плейлистов") + card(Object.keys(stats.artists).length, en ? "artists" : "исполнителей") + "</div>" +
     list(top, en ? "Top tracks" : "Топ треков", item => "<span>" + esc(item.title) + "<small>" + esc(item.artist) + "</small></span><b>" + item.n + "×</b>") +
     list(artists, en ? "Top artists" : "Топ исполнителей", item => "<span>" + esc(item.name) + "</span><b>" + item.n + "×</b>") +
     '<p class="settings-hint">' + (en ? "Counted from the day this feature appeared; time is estimated from track lengths." : "Считается с момента появления функции; время оценивается по длине треков.") + "</p>";
 }
 
-/* --- горячие клавиши --- */
-const VLF_HOTKEYS = [
+const VL_HOTKEYS = [
   ["play", { ru: "Пауза / воспроизведение", en: "Play / pause" }, "Space"],
   ["next", { ru: "Следующий трек", en: "Next track" }, "KeyN"],
   ["prev", { ru: "Предыдущий трек", en: "Previous track" }, "KeyP"],
@@ -6702,11 +6692,11 @@ const VLF_HOTKEYS = [
   ["mini", { ru: "Мини-плеер", en: "Mini player" }, "KeyI"],
   ["lyrics", { ru: "Текст песни", en: "Lyrics" }, "KeyT"]
 ];
-const VLF_GLOBAL_DEFAULTS = { play: "Ctrl+Alt+Space", next: "Ctrl+Alt+ArrowRight", prev: "Ctrl+Alt+ArrowLeft", volup: "Ctrl+Alt+ArrowUp", voldown: "Ctrl+Alt+ArrowDown", mute: "Ctrl+Alt+KeyM", like: "Ctrl+Alt+KeyL" };
-let vlfGlobal = Object.assign({}, VLF_GLOBAL_DEFAULTS, fxRead("vlf_hotkeys_g", {}));
-function vlfSyncGlobalKeys() {
+const VL_GLOBAL_DEFAULTS = { play: "Ctrl+Alt+Space", next: "Ctrl+Alt+ArrowRight", prev: "Ctrl+Alt+ArrowLeft", volup: "Ctrl+Alt+ArrowUp", voldown: "Ctrl+Alt+ArrowDown", mute: "Ctrl+Alt+KeyM", like: "Ctrl+Alt+KeyL" };
+let vlGlobal = Object.assign({}, VL_GLOBAL_DEFAULTS, fxRead("vl_hotkeys_g", {}));
+function vlSyncGlobalKeys() {
   try {
-    const map = vlfGet("global_keys") === "on" ? vlfGlobal : {};
+    const map = vlGet("global_keys") === "on" ? vlGlobal : {};
     const clean = {};
     Object.keys(map).forEach(name => { if (map[name] && /(^|\+)(Ctrl|Alt)\+/.test(map[name])) clean[name] = map[name]; });
     sendWindowCommand("hotkeys:" + JSON.stringify(clean));
@@ -6715,76 +6705,76 @@ function vlfSyncGlobalKeys() {
 if (window.chrome && window.chrome.webview) {
   window.chrome.webview.addEventListener("message", event => {
     const data = typeof event.data === "string" ? event.data : "";
-    if (data.indexOf("villife-hotkey:") === 0) vlfRunAction(data.slice(15));
-    else if (data.indexOf("villife-update:") === 0) vlfUpdateMessage(data.slice(15));
+    if (data.indexOf("villife-hotkey:") === 0) vlRunAction(data.slice(15));
+    else if (data.indexOf("villife-update:") === 0) vlUpdateMessage(data.slice(15));
   });
 }
-let vlfKeys = Object.assign({}, ...VLF_HOTKEYS.map(item => ({ [item[0]]: item[2] })), fxRead("vlf_hotkeys", {}));
-let vlfCapture = null;
+let vlKeys = Object.assign({}, ...VL_HOTKEYS.map(item => ({ [item[0]]: item[2] })), fxRead("vl_hotkeys", {}));
+let vlCapture = null;
 
-function vlfCombo(event) {
+function vlCombo(event) {
   if (["Control", "Shift", "Alt", "Meta"].includes(event.key)) return "";
   return (event.ctrlKey ? "Ctrl+" : "") + (event.altKey ? "Alt+" : "") + (event.shiftKey ? "Shift+" : "") + event.code;
 }
-function vlfComboLabel(combo) {
+function vlComboLabel(combo) {
   if (!combo) return lang === "en" ? "—" : "—";
   return combo.split("+").map(part => part === "Space" ? (lang === "en" ? "Space" : "Пробел") :
     part.replace(/^Key/, "").replace(/^Digit/, "").replace("ArrowLeft", "←").replace("ArrowRight", "→").replace("ArrowUp", "↑").replace("ArrowDown", "↓")).join(" + ");
 }
-function vlfHotkeysBlock() {
+function vlHotkeysBlock() {
   const el = document.createElement("div");
-  el.className = "settings-block vlf-hotkeys";
-  el.dataset.vlfHotkeys = "1";
+  el.className = "settings-block vl-hotkeys";
+  el.dataset.vlHotkeys = "1";
   el.addEventListener("click", event => {
     const reset = event.target.closest("[data-hk-reset]");
     if (reset) {
-      vlfKeys = Object.assign({}, ...VLF_HOTKEYS.map(item => ({ [item[0]]: item[2] })));
-      vlfGlobal = Object.assign({}, VLF_GLOBAL_DEFAULTS);
-      fxWrite("vlf_hotkeys", vlfKeys);
-      fxWrite("vlf_hotkeys_g", vlfGlobal);
-      vlfSyncGlobalKeys();
-      vlfCapture = null;
+      vlKeys = Object.assign({}, ...VL_HOTKEYS.map(item => ({ [item[0]]: item[2] })));
+      vlGlobal = Object.assign({}, VL_GLOBAL_DEFAULTS);
+      fxWrite("vl_hotkeys", vlKeys);
+      fxWrite("vl_hotkeys_g", vlGlobal);
+      vlSyncGlobalKeys();
+      vlCapture = null;
       renderHotkeys();
       return;
     }
     const button = event.target.closest("[data-hk]");
     if (!button) return;
-    vlfCapture = button.dataset.hk;
+    vlCapture = button.dataset.hk;
     renderHotkeys();
   });
   return el;
 }
 function renderHotkeys() {
-  const host = document.querySelector("[data-vlf-hotkeys]");
+  const host = document.querySelector("[data-vl-hotkeys]");
   if (!host) return;
   const en = lang === "en";
-  const cell = (id, combo) => '<button type="button" class="vlf-hk-btn' + (vlfCapture === id ? " is-capturing" : "") + '" data-hk="' + id + '">' +
-    (vlfCapture === id ? (en ? "Press keys…" : "Нажми клавиши…") : esc(vlfComboLabel(combo))) + "</button>";
-  host.innerHTML = '<div class="vlf-hk vlf-hk-head"><span></span><b>' + (en ? "In window" : "В окне") + "</b><b>" + (en ? "Anywhere" : "Везде") + "</b></div>" +
-    VLF_HOTKEYS.map(item => {
+  const cell = (id, combo) => '<button type="button" class="vl-hk-btn' + (vlCapture === id ? " is-capturing" : "") + '" data-hk="' + id + '">' +
+    (vlCapture === id ? (en ? "Press keys…" : "Нажми клавиши…") : esc(vlComboLabel(combo))) + "</button>";
+  host.innerHTML = '<div class="vl-hk vl-hk-head"><span></span><b>' + (en ? "In window" : "В окне") + "</b><b>" + (en ? "Anywhere" : "Везде") + "</b></div>" +
+    VL_HOTKEYS.map(item => {
       const name = item[0];
-      const globalCell = name in VLF_GLOBAL_DEFAULTS ? cell("g:" + name, vlfGlobal[name]) : '<span class="vlf-hk-none">—</span>';
-      return '<div class="vlf-hk"><span>' + esc(L(item[1])) + "</span>" + cell(name, vlfKeys[name]) + globalCell + "</div>";
+      const globalCell = name in VL_GLOBAL_DEFAULTS ? cell("g:" + name, vlGlobal[name]) : '<span class="vl-hk-none">—</span>';
+      return '<div class="vl-hk"><span>' + esc(L(item[1])) + "</span>" + cell(name, vlKeys[name]) + globalCell + "</div>";
     }).join("") +
     '<p class="settings-hint">' + (en ? "“Anywhere” shortcuts need Ctrl or Alt so they do not break typing in other apps." : "Сочетания «Везде» должны содержать Ctrl или Alt, чтобы не мешать печатать в других программах.") + "</p>" +
     '<div class="settings-choice-row"><button type="button" class="settings-choice" data-hk-reset="1">' + (en ? "Reset to default" : "Сбросить по умолчанию") + "</button></div>";
 }
 window.addEventListener("keydown", event => {
-  if (!vlfCapture) return;
+  if (!vlCapture) return;
   event.preventDefault();
   event.stopPropagation();
-  const isGlobal = vlfCapture.indexOf("g:") === 0;
-  const name = isGlobal ? vlfCapture.slice(2) : vlfCapture;
-  const store = isGlobal ? vlfGlobal : vlfKeys;
-  const save = () => { fxWrite(isGlobal ? "vlf_hotkeys_g" : "vlf_hotkeys", store); if (isGlobal) vlfSyncGlobalKeys(); };
+  const isGlobal = vlCapture.indexOf("g:") === 0;
+  const name = isGlobal ? vlCapture.slice(2) : vlCapture;
+  const store = isGlobal ? vlGlobal : vlKeys;
+  const save = () => { fxWrite(isGlobal ? "vl_hotkeys_g" : "vl_hotkeys", store); if (isGlobal) vlSyncGlobalKeys(); };
   if (event.key === "Escape") {
-    vlfCapture = null;
+    vlCapture = null;
   } else if (event.key === "Backspace" || event.key === "Delete") {
     store[name] = "";
     save();
-    vlfCapture = null;
+    vlCapture = null;
   } else {
-    const combo = vlfCombo(event);
+    const combo = vlCombo(event);
     if (!combo) return;
     if (isGlobal && !(event.ctrlKey || event.altKey)) {
       toast(lang === "en" ? "Add Ctrl or Alt for a shortcut that works anywhere" : "Для «Везде» добавь Ctrl или Alt", "info", 2200);
@@ -6793,20 +6783,20 @@ window.addEventListener("keydown", event => {
     Object.keys(store).forEach(key => { if (store[key] === combo) store[key] = ""; });
     store[name] = combo;
     save();
-    vlfCapture = null;
+    vlCapture = null;
   }
   renderHotkeys();
 }, true);
 
-function vlfHandleHotkey(event) {
-  const combo = vlfCombo(event);
+function vlHandleHotkey(event) {
+  const combo = vlCombo(event);
   if (!combo) return;
-  const action = Object.keys(vlfKeys).find(name => vlfKeys[name] === combo) || Object.keys(vlfGlobal).find(name => vlfGlobal[name] === combo && vlfGet("global_keys") === "on");
+  const action = Object.keys(vlKeys).find(name => vlKeys[name] === combo) || Object.keys(vlGlobal).find(name => vlGlobal[name] === combo && vlGet("global_keys") === "on");
   if (!action) return;
   event.preventDefault();
-  vlfRunAction(action);
+  vlRunAction(action);
 }
-function vlfRunAction(action) {
+function vlRunAction(action) {
   const hasTrack = qIndex >= 0 && queue[qIndex];
   switch (action) {
     case "play": togglePlay(); break;
@@ -6829,20 +6819,19 @@ function vlfRunAction(action) {
   }
 }
 
-/* --- запоминание сессии --- */
 function saveSession() {
-  const mode = vlfGet("restore");
+  const mode = vlGet("restore");
   if (mode === "none" || qIndex < 0 || !queue[qIndex]) return;
   try {
     const from = mode === "queue" ? Math.max(0, qIndex - 5) : qIndex;
     const to = mode === "queue" ? qIndex + 50 : qIndex + 1;
-    fxWrite("vlf_session", { queue: queue.slice(from, to), index: qIndex - from, time: Math.floor(audio.currentTime || 0) });
+    fxWrite("vl_session", { queue: queue.slice(from, to), index: qIndex - from, time: Math.floor(audio.currentTime || 0) });
   } catch (error) {}
 }
 function restoreSession() {
-  const mode = vlfGet("restore");
+  const mode = vlGet("restore");
   if (mode === "none" || qIndex >= 0) return;
-  const data = fxRead("vlf_session", null);
+  const data = fxRead("vl_session", null);
   if (!data || !Array.isArray(data.queue) || !data.queue.length) return;
   const list = data.queue.filter(track => track && typeof track === "object");
   const index = Math.min(list.length - 1, Math.max(0, Number(data.index) || 0));
@@ -6867,9 +6856,9 @@ function initSettingsExtras() {
     activateSettingsTab(item.dataset.settingsTab);
     updateSettingsSearch();
   });
-  vlfApplyAll();
+  vlApplyAll();
   fillOutputDevices();
-  vlfSyncGlobalKeys();
+  vlSyncGlobalKeys();
 }
 
 bindAudioEvents(audio);
@@ -6879,21 +6868,20 @@ setupSidebarResize();
 setupMediaSession();
 initFxUi();
 
-/* ===== Обновление приложения (Windows) ===== */
-const VLF_REPO = "whatawhere/villife";
-let vlfUpd = null; // { tag, version, url, page, state: "ready" | "loading" | "error", percent }
-function vlfVerNum(text) {
+const VL_REPO = "whatawhere/villife";
+let vlUpd = null; // { tag, version, url, page, state: "ready" | "loading" | "error", percent }
+function vlVerNum(text) {
   const m = /(\d+)\.(\d+)\.(\d+)/.exec(String(text || ""));
   return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
 }
-function vlfVerNewer(a, b) {
+function vlVerNewer(a, b) {
   for (let i = 0; i < 3; i++) { if (a[i] !== b[i]) return a[i] > b[i]; }
   return false;
 }
-function vlfUpdateText(key) {
+function vlUpdateText(key) {
   const en = lang === "en";
   const map = {
-    title: en ? "Version " + (vlfUpd && vlfUpd.version) + " is out" : "Вышла версия " + (vlfUpd && vlfUpd.version),
+    title: en ? "Version " + (vlUpd && vlUpd.version) + " is out" : "Вышла версия " + (vlUpd && vlUpd.version),
     update: en ? "Update" : "Обновить", later: en ? "Later" : "Позже", open: en ? "Open release" : "Открыть релиз",
     loading: en ? "Downloading…" : "Загрузка…", installing: en ? "Installing, Villife will restart…" : "Установка, Villife перезапустится…",
     error: en ? "Update failed" : "Не удалось обновиться", retry: en ? "Try again" : "Повторить",
@@ -6901,127 +6889,127 @@ function vlfUpdateText(key) {
   };
   return map[key];
 }
-function vlfUpdateRender() {
-  let el = document.getElementById("vlf-update");
-  if (!vlfUpd || vlfUpd.hidden) { if (el) el.remove(); return; }
+function vlUpdateRender() {
+  let el = document.getElementById("vl-update");
+  if (!vlUpd || vlUpd.hidden) { if (el) el.remove(); return; }
   if (!el) {
     el = document.createElement("div");
-    el.id = "vlf-update";
+    el.id = "vl-update";
     el.setAttribute("role", "status");
     el.addEventListener("click", event => {
       const act = event.target.closest("[data-upd]");
       if (!act) return;
-      if (act.dataset.upd === "later") { vlfUpd.hidden = true; vlfUpdateRender(); }
-      else if (act.dataset.upd === "go") vlfUpdateStart();
-      else if (act.dataset.upd === "open") window.open(vlfUpd.page, "_blank");
+      if (act.dataset.upd === "later") { vlUpd.hidden = true; vlUpdateRender(); }
+      else if (act.dataset.upd === "go") vlUpdateStart();
+      else if (act.dataset.upd === "open") window.open(vlUpd.page, "_blank");
     });
     document.body.appendChild(el);
   }
-  const canInstall = !!(window.VLF_APP && window.VLF_APP.installed && vlfUpd.url);
+  const canInstall = !!(window.VL_APP && window.VL_APP.installed && vlUpd.url);
   let body;
-  if (vlfUpd.state === "loading") {
-    body = '<span class="vlf-upd-spin" aria-hidden="true"></span><div class="vlf-upd-copy"><strong>' + esc(vlfUpdateText(vlfUpd.percent >= 100 ? "installing" : "loading")) + '</strong><div class="vlf-upd-bar"><i style="width:' + Math.max(3, vlfUpd.percent || 0) + '%"></i></div></div>';
+  if (vlUpd.state === "loading") {
+    body = '<span class="vl-upd-spin" aria-hidden="true"></span><div class="vl-upd-copy"><strong>' + esc(vlUpdateText(vlUpd.percent >= 100 ? "installing" : "loading")) + '</strong><div class="vl-upd-bar"><i style="width:' + Math.max(3, vlUpd.percent || 0) + '%"></i></div></div>';
   } else {
-    body = '<div class="vlf-upd-copy"><strong>' + esc(vlfUpd.state === "error" ? vlfUpdateText("error") : vlfUpdateText("title")) + "</strong>" +
-      (vlfUpd.error ? "<small>" + esc(vlfUpd.error) + "</small>" : "<small>" + esc(vlfUpd.tag) + "</small>") + "</div>" +
-      '<div class="vlf-upd-actions"><button type="button" class="btn btn-ghost" data-upd="later">' + esc(vlfUpdateText("later")) + "</button>" +
-      '<button type="button" class="btn vlf-upd-main" data-upd="' + (canInstall ? "go" : "open") + '">' + esc(vlfUpdateText(vlfUpd.state === "error" ? "retry" : canInstall ? "update" : "open")) + "</button></div>";
+    body = '<div class="vl-upd-copy"><strong>' + esc(vlUpd.state === "error" ? vlUpdateText("error") : vlUpdateText("title")) + "</strong>" +
+      (vlUpd.error ? "<small>" + esc(vlUpd.error) + "</small>" : "<small>" + esc(vlUpd.tag) + "</small>") + "</div>" +
+      '<div class="vl-upd-actions"><button type="button" class="btn btn-ghost" data-upd="later">' + esc(vlUpdateText("later")) + "</button>" +
+      '<button type="button" class="btn vl-upd-main" data-upd="' + (canInstall ? "go" : "open") + '">' + esc(vlUpdateText(vlUpd.state === "error" ? "retry" : canInstall ? "update" : "open")) + "</button></div>";
   }
   el.innerHTML = body;
 }
-async function vlfUpdateCheck(manual) {
-  const current = window.VLF_APP && vlfVerNum(window.VLF_APP.version);
+async function vlUpdateCheck(manual) {
+  const current = window.VL_APP && vlVerNum(window.VL_APP.version);
   if (!current || (current[0] === 0 && current[1] === 0 && current[2] === 0)) {
     if (manual) toast(lang === "en" ? "Updates are available in the Windows app" : "Обновления доступны в приложении для Windows", "info", 2400);
     return;
   }
   try {
-    const response = await fetch("https://api.github.com/repos/" + VLF_REPO + "/releases?per_page=8", { headers: { Accept: "application/vnd.github+json" } });
+    const response = await fetch("https://api.github.com/repos/" + VL_REPO + "/releases?per_page=8", { headers: { Accept: "application/vnd.github+json" } });
     if (!response.ok) throw new Error("http " + response.status);
     const list = await response.json();
-    const release = (Array.isArray(list) ? list : []).find(item => item && !item.draft && !item.prerelease && vlfVerNum(item.tag_name));
-    const latest = release && vlfVerNum(release.tag_name);
-    if (!latest || !vlfVerNewer(latest, current)) {
-      if (manual) toast(vlfUpdateText("none"), "success", 2200);
+    const release = (Array.isArray(list) ? list : []).find(item => item && !item.draft && !item.prerelease && vlVerNum(item.tag_name));
+    const latest = release && vlVerNum(release.tag_name);
+    if (!latest || !vlVerNewer(latest, current)) {
+      if (manual) toast(vlUpdateText("none"), "success", 2200);
       return;
     }
     const asset = (release.assets || []).find(item => item && item.name === "VillifeSetup.exe");
-    vlfUpd = { tag: release.tag_name, version: latest.join("."), url: asset ? asset.browser_download_url : "", page: release.html_url, state: "ready", percent: 0, hidden: false };
-    vlfUpdateRender();
+    vlUpd = { tag: release.tag_name, version: latest.join("."), url: asset ? asset.browser_download_url : "", page: release.html_url, state: "ready", percent: 0, hidden: false };
+    vlUpdateRender();
   } catch (error) {
-    if (manual) toast(vlfUpdateText("fail"), "error", 2400);
+    if (manual) toast(vlUpdateText("fail"), "error", 2400);
   }
 }
-function vlfUpdateStart() {
-  if (!vlfUpd || !vlfUpd.url) return;
-  vlfUpd.state = "loading";
-  vlfUpd.percent = 0;
-  vlfUpd.error = "";
-  vlfUpdateRender();
-  sendWindowCommand("update-install:" + vlfUpd.url);
+function vlUpdateStart() {
+  if (!vlUpd || !vlUpd.url) return;
+  vlUpd.state = "loading";
+  vlUpd.percent = 0;
+  vlUpd.error = "";
+  vlUpdateRender();
+  sendWindowCommand("update-install:" + vlUpd.url);
 }
-function vlfUpdateMessage(data) {
-  if (!vlfUpd) return;
+function vlUpdateMessage(data) {
+  if (!vlUpd) return;
   if (data.indexOf("progress:") === 0) {
-    vlfUpd.state = "loading";
-    vlfUpd.percent = Number(data.slice(9)) || 0;
+    vlUpd.state = "loading";
+    vlUpd.percent = Number(data.slice(9)) || 0;
   } else if (data.indexOf("error:") === 0) {
-    vlfUpd.state = "error";
-    vlfUpd.error = data.slice(6);
-    vlfUpd.hidden = false;
+    vlUpd.state = "error";
+    vlUpd.error = data.slice(6);
+    vlUpd.hidden = false;
   }
-  vlfUpdateRender();
+  vlUpdateRender();
 }
-function vlfUpdateInit() {
-  if (vlfGet("auto_update") !== "on") return;
-  setTimeout(() => vlfUpdateCheck(false), 6000);
+function vlUpdateInit() {
+  if (vlGet("auto_update") !== "on") return;
+  setTimeout(() => vlUpdateCheck(false), 6000);
 }
 
 initSettingsExtras();
-vlfUpdateInit();
+vlUpdateInit();
 window.__vlfSettingsReady = true;
 
-const VLF_SYNC_API = window.VLF_API || "https://api.villife.org";
-let vlfSyncUser = null;
-let vlfCsrfTokenValue = null;
-var vlfSyncTimer = null;
+const VL_SYNC_API = window.VL_API || "https://api.villife.org";
+let vlSyncUser = null;
+let vlCsrfTokenValue = null;
+var vlSyncTimer = null;
 
-async function vlfSyncSession() {
-  if (!VLF_SYNC_API || vlfSyncUser) return vlfSyncUser;
+async function vlSyncSession() {
+  if (!VL_SYNC_API || vlSyncUser) return vlSyncUser;
   try {
-    const response = await fetch(VLF_SYNC_API + "/auth/me", { credentials: "include" });
+    const response = await fetch(VL_SYNC_API + "/auth/me", { credentials: "include" });
     if (!response.ok) return null;
-    vlfSyncUser = await response.json();
+    vlSyncUser = await response.json();
   } catch (error) {
     return null;
   }
-  return vlfSyncUser;
+  return vlSyncUser;
 }
 
-async function vlfSyncCsrf() {
-  if (vlfCsrfTokenValue) return vlfCsrfTokenValue;
-  const response = await fetch(VLF_SYNC_API + "/auth/csrf", { credentials: "include" });
+async function vlSyncCsrf() {
+  if (vlCsrfTokenValue) return vlCsrfTokenValue;
+  const response = await fetch(VL_SYNC_API + "/auth/csrf", { credentials: "include" });
   const result = await response.json();
-  vlfCsrfTokenValue = result.token;
-  return vlfCsrfTokenValue;
+  vlCsrfTokenValue = result.token;
+  return vlCsrfTokenValue;
 }
 
 async function villifeSignOut() {
-  if (vlfSyncTimer) {
-    clearInterval(vlfSyncTimer);
-    vlfSyncTimer = null;
+  if (vlSyncTimer) {
+    clearInterval(vlSyncTimer);
+    vlSyncTimer = null;
   }
   try {
-    await fetch(VLF_SYNC_API + "/auth/logout", {
+    await fetch(VL_SYNC_API + "/auth/logout", {
       method: "POST",
       credentials: "include",
-      headers: { "X-CSRF-Token": await vlfSyncCsrf() }
+      headers: { "X-CSRF-Token": await vlSyncCsrf() }
     });
   } catch (error) {
   }
-  vlfSyncUser = null;
-  vlfCsrfTokenValue = "";
-  localStorage.removeItem("velo_account");
+  vlSyncUser = null;
+  vlCsrfTokenValue = "";
+  localStorage.removeItem("villife_account");
   localStorage.setItem("session", "inactive");
   localStorage.removeItem("social");
   localStorage.removeItem("sync");
@@ -7031,70 +7019,70 @@ async function villifeSignOut() {
 }
 window.villifeSignOut = villifeSignOut;
 
-function vlfSyncData() {
+function vlSyncData() {
   return {
     favorites: favorites,
     playlists: savedPlaylists,
     history: historyTracks,
-    account: JSON.parse(localStorage.getItem("velo_account") || "null")
+    account: JSON.parse(localStorage.getItem("villife_account") || "null")
   };
 }
 
-function vlfApplyData(data) {
-  if (data.favorites) localStorage.setItem("velo_favorites", JSON.stringify(data.favorites));
-  if (data.playlists) localStorage.setItem("velo_playlists", JSON.stringify(data.playlists));
-  if (data.history) localStorage.setItem("velo_history", JSON.stringify(data.history));
-  if (data.account) localStorage.setItem("velo_account", JSON.stringify(data.account));
+function vlApplyData(data) {
+  if (data.favorites) localStorage.setItem("villife_favorites", JSON.stringify(data.favorites));
+  if (data.playlists) localStorage.setItem("villife_playlists", JSON.stringify(data.playlists));
+  if (data.history) localStorage.setItem("villife_history", JSON.stringify(data.history));
+  if (data.account) localStorage.setItem("villife_account", JSON.stringify(data.account));
 }
 
-async function vlfSyncPull() {
-  if (vlfGet("sync") === "off") return false;
-  const user = await vlfSyncSession();
+async function vlSyncPull() {
+  if (vlGet("sync") === "off") return false;
+  const user = await vlSyncSession();
   if (!user) return false;
-  const response = await fetch(VLF_SYNC_API + "/sync/" + encodeURIComponent(user.id), { credentials: "include" });
+  const response = await fetch(VL_SYNC_API + "/sync/" + encodeURIComponent(user.id), { credentials: "include" });
   if (!response.ok) return false;
   const result = await response.json();
   if (!result || !result.data) return false;
   if (result.updatedAt === (localStorage.getItem("sync") || "")) return false;
-  vlfApplyData(result.data);
+  vlApplyData(result.data);
   localStorage.setItem("sync", result.updatedAt);
   return true;
 }
 
-let vlfSyncFailures = 0;
-function vlfSyncError(error) {
-  vlfSyncFailures += 1;
+let vlSyncFailures = 0;
+function vlSyncError(error) {
+  vlSyncFailures += 1;
   console.error("Villife sync failed", error);
-  if (vlfSyncFailures === 3) toast("Синхронизация недоступна — данные остались на устройстве");
+  if (vlSyncFailures === 3) toast("Синхронизация недоступна — данные остались на устройстве");
 }
 
-async function vlfSyncPush() {
-  if (vlfGet("sync") === "off") return;
-  const user = await vlfSyncSession();
+async function vlSyncPush() {
+  if (vlGet("sync") === "off") return;
+  const user = await vlSyncSession();
   if (!user) return;
-  const token = await vlfSyncCsrf();
-  const response = await fetch(VLF_SYNC_API + "/sync/" + encodeURIComponent(user.id), {
+  const token = await vlSyncCsrf();
+  const response = await fetch(VL_SYNC_API + "/sync/" + encodeURIComponent(user.id), {
     method: "PUT",
     credentials: "include",
     headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
-    body: JSON.stringify({ data: vlfSyncData() })
+    body: JSON.stringify({ data: vlSyncData() })
   });
   if (!response.ok) throw new Error("HTTP " + response.status);
-  vlfSyncFailures = 0;
+  vlSyncFailures = 0;
 }
 
-function vlfSyncSchedule() {
-  clearTimeout(vlfSyncTimer);
-  vlfSyncTimer = setTimeout(() => vlfSyncPush().catch(vlfSyncError), 1200);
+function vlSyncSchedule() {
+  clearTimeout(vlSyncTimer);
+  vlSyncTimer = setTimeout(() => vlSyncPush().catch(vlSyncError), 1200);
 }
 
 (async () => {
-  if (await vlfSyncPull()) {
+  if (await vlSyncPull()) {
     location.reload();
     return;
   }
-  const user = await vlfSyncSession();
-  if (user) vlfSyncPush().catch(vlfSyncError);
+  const user = await vlSyncSession();
+  if (user) vlSyncPush().catch(vlSyncError);
 })();
 
 boot();
@@ -7124,16 +7112,15 @@ boot();
   }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 })();
 
-/* ---------- Мастерская ---------- */
 const WS_KINDS = [["all", { ru: "Все", en: "All" }], ["preset", { ru: "Пресеты", en: "Presets" }], ["background", { ru: "Фоны", en: "Backgrounds" }], ["eq", { ru: "Эквалайзер", en: "Equalizer" }]];
 const WS_SORTS = [["popular", { ru: "Популярные", en: "Popular" }], ["new", { ru: "Новые", en: "New" }], ["downloads", { ru: "Скачиваемые", en: "Most installed" }]];
 const WS_PAGE = 24;
 let wsState = { kind: "all", sort: "popular", q: "", items: [], loading: false, error: "", more: false, mine: false, trial: null, publishing: false, pubKind: "preset", built: false };
 let wsSearchTimer = null;
 
-function wsInstalled() { return fxRead("vlf_ws_installed", {}); }
+function wsInstalled() { return fxRead("vl_ws_installed", {}); }
 function wsSetInstalled(map) {
-  try { localStorage.setItem("vlf_ws_installed", JSON.stringify(map)); }
+  try { localStorage.setItem("vl_ws_installed", JSON.stringify(map)); }
   catch (error) { toast(lang === "en" ? "Not enough space to install" : "Не хватает места для установки"); return false; }
   return true;
 }
@@ -7147,69 +7134,68 @@ function wsSafeImage(value) {
   return typeof value === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value) ? value : "";
 }
 function wsRequireApi() {
-  if (VLF_SYNC_API) return true;
+  if (VL_SYNC_API) return true;
   toast(wsT("Мастерская недоступна без подключения к серверу", "Workshop needs a server connection"), "info");
   return false;
 }
 
-/* --- снимки и применение --- */
 function wsCapturePreset(withCss) {
   const prefs = {};
   Object.keys(PREF_DEFAULTS).forEach(name => { if (name !== "dock" && name !== "search") prefs[name] = readPref(name); });
   const payload = {
-    theme: localStorage.getItem("velo_theme") || "dark",
-    accent: localStorage.getItem("velo_accent") || "default",
-    tint: localStorage.getItem("velo_header_tint") || "",
-    panels: Number(localStorage.getItem("velo_bg_panels")) || null,
-    prefs, font: vlfGet("font")
+    theme: localStorage.getItem("villife_theme") || "dark",
+    accent: localStorage.getItem("villife_accent") || "default",
+    tint: localStorage.getItem("villife_header_tint") || "",
+    panels: Number(localStorage.getItem("villife_bg_panels")) || null,
+    prefs, font: vlGet("font")
   };
-  if (withCss) payload.css = vlfSanitizeCss(vlfGet("custom_css"));
+  if (withCss) payload.css = vlSanitizeCss(vlGet("custom_css"));
   return payload;
 }
 function wsApplyPreset(p) {
   if (!p || typeof p !== "object") return;
-  if (["dark", "light", "system"].includes(p.theme)) localStorage.setItem("velo_theme", p.theme);
-  if (Object.prototype.hasOwnProperty.call(themeAccentColors, p.accent)) localStorage.setItem("velo_accent", p.accent);
+  if (["dark", "light", "system"].includes(p.theme)) localStorage.setItem("villife_theme", p.theme);
+  if (Object.prototype.hasOwnProperty.call(themeAccentColors, p.accent)) localStorage.setItem("villife_accent", p.accent);
   if (typeof p.tint === "string") {
-    if (/^#[0-9a-fA-F]{6}$/.test(p.tint)) localStorage.setItem("velo_header_tint", p.tint);
-    else localStorage.removeItem("velo_header_tint");
+    if (/^#[0-9a-fA-F]{6}$/.test(p.tint)) localStorage.setItem("villife_header_tint", p.tint);
+    else localStorage.removeItem("villife_header_tint");
   }
-  if (Number.isFinite(p.panels)) localStorage.setItem("velo_bg_panels", String(Math.min(100, Math.max(0, p.panels))));
+  if (Number.isFinite(p.panels)) localStorage.setItem("villife_bg_panels", String(Math.min(100, Math.max(0, p.panels))));
   if (p.prefs && typeof p.prefs === "object") {
     Object.keys(p.prefs).forEach(name => {
       if (!(name in PREF_DEFAULTS) || name === "dock" || name === "search") return;
       const allowed = Array.from(document.querySelectorAll('[data-pref="' + name + '"]')).map(button => button.dataset.value);
-      if (allowed.includes(p.prefs[name])) localStorage.setItem("velo_pref_" + name, p.prefs[name]);
+      if (allowed.includes(p.prefs[name])) localStorage.setItem("villife_pref_" + name, p.prefs[name]);
     });
   }
-  if (["brand", "system", "serif", "mono"].includes(p.font)) localStorage.setItem("vlf_s_font", p.font);
-  if (typeof p.css === "string") localStorage.setItem("vlf_s_custom_css", vlfSanitizeCss(p.css));
+  if (["brand", "system", "serif", "mono"].includes(p.font)) localStorage.setItem("vl_s_font", p.font);
+  if (typeof p.css === "string") localStorage.setItem("vl_s_custom_css", vlSanitizeCss(p.css));
   applyTheme();
   initPrefs();
-  vlfApplyAll();
+  vlApplyAll();
   buildSettingsExtras();
 }
 function wsCaptureBackground() {
-  const read = key => Number(localStorage.getItem("velo_bg_" + key));
+  const read = key => Number(localStorage.getItem("villife_bg_" + key));
   return {
-    image: localStorage.getItem("velo_bg_image") || "",
-    dim: Number.isFinite(read("dim")) && localStorage.getItem("velo_bg_dim") !== null ? read("dim") : BG_DEFAULTS.dim,
-    blur: Number.isFinite(read("blur")) && localStorage.getItem("velo_bg_blur") !== null ? read("blur") : BG_DEFAULTS.blur,
-    panels: Number.isFinite(read("panels")) && localStorage.getItem("velo_bg_panels") !== null ? read("panels") : BG_DEFAULTS.panels
+    image: localStorage.getItem("villife_bg_image") || "",
+    dim: Number.isFinite(read("dim")) && localStorage.getItem("villife_bg_dim") !== null ? read("dim") : BG_DEFAULTS.dim,
+    blur: Number.isFinite(read("blur")) && localStorage.getItem("villife_bg_blur") !== null ? read("blur") : BG_DEFAULTS.blur,
+    panels: Number.isFinite(read("panels")) && localStorage.getItem("villife_bg_panels") !== null ? read("panels") : BG_DEFAULTS.panels
   };
 }
 function wsApplyBackground(b) {
   if (!b || typeof b !== "object") return;
   const image = wsSafeImage(b.image);
   try {
-    if (image) localStorage.setItem("velo_bg_image", image);
-    else localStorage.removeItem("velo_bg_image");
+    if (image) localStorage.setItem("villife_bg_image", image);
+    else localStorage.removeItem("villife_bg_image");
   } catch (error) {
     toast(wsT("Фон слишком большой для сохранения", "The background is too large to save"));
     return;
   }
   ["dim", "blur", "panels"].forEach(key => {
-    if (Number.isFinite(b[key])) localStorage.setItem("velo_bg_" + key, String(Math.min(100, Math.max(0, b[key]))));
+    if (Number.isFinite(b[key])) localStorage.setItem("villife_bg_" + key, String(Math.min(100, Math.max(0, b[key]))));
   });
   applyBackground();
 }
@@ -7219,7 +7205,7 @@ function wsApplyEq(item, payload) {
   const id = "ws-" + item.id;
   fxUserPresets = fxUserPresets.filter(entry => entry.id !== id);
   fxUserPresets.push({ id, name: String(item.title || "EQ").slice(0, 24), gains, pre: Math.min(12, Math.max(-12, Number(payload.pre) || 0)) });
-  fxWrite("vlf_eq_presets", fxUserPresets);
+  fxWrite("vl_eq_presets", fxUserPresets);
   fxSelectPreset(id);
 }
 function wsApply(item) {
@@ -7229,7 +7215,6 @@ function wsApply(item) {
   else if (item.kind === "eq") wsApplyEq(item, payload);
 }
 
-/* --- превью --- */
 function wsMakePreview(kind, payload) {
   const canvas = document.createElement("canvas");
   canvas.width = 320; canvas.height = 180;
@@ -7275,13 +7260,12 @@ function wsDownscale(dataUrl, maxSide, quality) {
   });
 }
 
-/* --- сеть --- */
 async function wsFetch(path, options) {
   const init = Object.assign({ credentials: "include" }, options || {});
   if (init.method && init.method !== "GET") {
-    init.headers = Object.assign({ "Content-Type": "application/json", "X-CSRF-Token": await vlfSyncCsrf() }, init.headers || {});
+    init.headers = Object.assign({ "Content-Type": "application/json", "X-CSRF-Token": await vlSyncCsrf() }, init.headers || {});
   }
-  const response = await fetch(VLF_SYNC_API + path, init);
+  const response = await fetch(VL_SYNC_API + path, init);
   let data = null;
   try { data = await response.json(); } catch (error) {}
   if (!response.ok) {
@@ -7318,7 +7302,6 @@ async function wsLoad(append) {
   wsRender();
 }
 
-/* --- действия --- */
 function wsTakeSnapshot() {
   return { preset: wsCapturePreset(true), bg: wsCaptureBackground(), fx: fxClean(fxState), presets: JSON.parse(JSON.stringify(fxUserPresets)) };
 }
@@ -7327,7 +7310,7 @@ function wsRestoreSnapshot(snap) {
   wsApplyPreset(snap.preset);
   wsApplyBackground(snap.bg);
   fxUserPresets = snap.presets;
-  fxWrite("vlf_eq_presets", fxUserPresets);
+  fxWrite("vl_eq_presets", fxUserPresets);
   fxState = fxClean(snap.fx);
   fxCommit();
 }
@@ -7382,10 +7365,10 @@ function wsRemove(id) {
   wsSetInstalled(map);
   if (item.kind === "eq") {
     fxUserPresets = fxUserPresets.filter(entry => entry.id !== "ws-" + id);
-    fxWrite("vlf_eq_presets", fxUserPresets);
+    fxWrite("vl_eq_presets", fxUserPresets);
     if (fxState.preset === "ws-" + id) { fxState.preset = "flat"; fxState.gains = [0, 0, 0, 0, 0, 0]; fxState.pre = 0; fxCommit(); }
   } else if (item.kind === "background") {
-    localStorage.removeItem("velo_bg_image");
+    localStorage.removeItem("villife_bg_image");
     applyBackground();
   } else if (item.kind === "preset" && item.previous) {
     wsApplyPreset(item.previous);
@@ -7405,7 +7388,7 @@ async function wsDelete(id) {
 }
 async function wsPublish(form) {
   if (!wsRequireApi()) return;
-  const user = await vlfSyncSession();
+  const user = await vlSyncSession();
   if (!user) { toast(wsT("Войди в аккаунт, чтобы публиковать", "Sign in to publish"), "info"); return; }
   const kind = wsState.pubKind;
   const title = form.querySelector("[name=title]").value.trim();
@@ -7442,7 +7425,6 @@ async function wsPublish(form) {
   }
 }
 
-/* --- отрисовка --- */
 function workshopOpen() {
   const root = $("workshop-root");
   if (!root) return;
@@ -7450,7 +7432,7 @@ function workshopOpen() {
     wsState.built = true;
     wsBindRoot(root);
     wsRender();
-    if (VLF_SYNC_API) wsLoad(false);
+    if (VL_SYNC_API) wsLoad(false);
   } else {
     wsRender();
   }

@@ -42,7 +42,6 @@
     <div class="w-dots" id="welcome-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
     <div class="w-steps" id="welcome-steps">
-    <!-- 1 · Язык -->
     <section class="w-step" data-step="1">
       <h1 data-w="title">Welcome to Villife!</h1>
       <p class="sub" data-w="lang_sub" id="welcome-sub">Выбери язык интерфейса</p>
@@ -52,7 +51,6 @@
       </div>
     </section>
 
-    <!-- 2 · Тема -->
     <section class="w-step" data-step="2" hidden>
       <h1 data-w="theme_title">Выбери тему</h1>
       <p class="sub" data-w="theme_sub">Это можно поменять в настройках</p>
@@ -81,7 +79,6 @@
       </div>
     </section>
 
-    <!-- 3 · Оформление -->
     <section class="w-step" data-step="3" hidden>
       <h1 data-w="look_title">Настрой под себя</h1>
       <p class="sub" data-w="look_sub">Всё это есть в настройках, так что можно не торопиться</p>
@@ -125,7 +122,6 @@
       </div>
     </section>
 
-    <!-- 4 · Вход -->
     <section class="w-step" data-step="4" hidden>
       <h1 data-w="auth_title">Как будем входить?</h1>
       <p class="sub" data-w="auth_sub">Аккаунт нужен, чтобы профиль и плейлисты были на всех устройствах</p>
@@ -503,8 +499,8 @@
                 <p data-settings-i18n="settings_search_empty_description">Попробуй другой запрос</p>
               </div>
               <section class="settings-section active" data-settings-panel="look">
-                <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><span data-vlf-title="look">Вид</span></h2>
-                <p class="settings-description" data-vlf-desc="look">Тема, цвета, шрифт и компоновка приложения.</p>
+                <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><span data-vl-title="look">Вид</span></h2>
+                <p class="settings-description" data-vl-desc="look">Тема, цвета, шрифт и компоновка приложения.</p>
                 <div class="settings-choice-row theme-mode-grid">
                   <button class="settings-choice" data-theme-choice="system"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg><span data-settings-i18n="settings_theme_system">Как в Windows</span></button>
                   <button class="settings-choice" data-theme-choice="light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><span data-settings-i18n="settings_theme_light">Светлая</span></button>
@@ -572,8 +568,8 @@
                 </label>
                             </section>
               <section class="settings-section" data-settings-panel="custom">
-                <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4a3.6 3.6 0 0 0 3.6-3.6C21 7.3 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg><span data-vlf-title="custom">Кастом</span></h2>
-                <p class="settings-description" data-vlf-desc="custom">Свой фон, прозрачность панелей и собственный CSS.</p>
+                <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4a3.6 3.6 0 0 0 3.6-3.6C21 7.3 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg><span data-vl-title="custom">Кастом</span></h2>
+                <p class="settings-description" data-vl-desc="custom">Свой фон, прозрачность панелей и собственный CSS.</p>
                 <div class="settings-block">
                   <h3 class="settings-block-title" data-settings-i18n="bg_title">Фон приложения</h3>
                   <div class="bg-preview" id="bg-preview"></div>
@@ -597,16 +593,16 @@
                 </div>
                             </section>
               <section class="settings-section" data-settings-panel="player">
-                <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span data-vlf-title="player">Плеер</span></h2>
-                <p class="settings-description" data-vlf-desc="player">Как выглядит и ведёт себя нижняя панель.</p>
+                <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg><span data-vl-title="player">Плеер</span></h2>
+                <p class="settings-description" data-vl-desc="player">Как выглядит и ведёт себя нижняя панель.</p>
                 <label class="settings-row settings-range-row" for="settings-ambient-opacity">
                   <span class="settings-row-copy"><span class="settings-row-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><strong data-settings-i18n="settings_ambient_transparency">Прозрачность заднего фона</strong></span><small data-settings-i18n="settings_ambient_transparency_description">Настрой прозрачность размытой обложки играющего трека.</small></span>
                   <span class="settings-range-control"><input id="settings-background-transparency" type="range" class="slider settings-volume" min="0" max="100" step="1" value="38"><output id="settings-background-transparency-value" for="settings-background-transparency">38%</output></span>
                 </label>
               </section>
               <section class="settings-section" data-settings-panel="audio">
-                <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/></svg><span data-vlf-title="audio">Аудио</span></h2>
-                <p class="settings-description" data-vlf-desc="audio">Громкость, переходы и обработка звука.</p>
+                <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/></svg><span data-vl-title="audio">Аудио</span></h2>
+                <p class="settings-description" data-vl-desc="audio">Громкость, переходы и обработка звука.</p>
                 <label class="settings-row settings-range-row" for="settings-volume">
                   <span class="settings-row-copy"><span class="settings-row-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/></svg><strong data-settings-i18n="settings_volume">Громкость</strong></span><small data-settings-i18n="settings_volume_description">Настрой уровень звука плеера.</small></span>
                   <span class="settings-range-control"><input id="settings-volume" type="range" class="slider settings-volume" min="0" max="1" step="0.01" value="0.8"><output id="settings-volume-value" for="settings-volume">80%</output></span>
@@ -633,8 +629,8 @@
                 <p id="settings-sleep-status" class="settings-inline-status" aria-live="polite"></p>
                             </section>
               <section class="settings-section" data-settings-panel="general">
-                <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span data-vlf-title="general">Общее</span></h2>
-                <p class="settings-description" data-vlf-desc="general">Язык, библиотека и поведение приложения.</p>
+                <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span data-vl-title="general">Общее</span></h2>
+                <p class="settings-description" data-vl-desc="general">Язык, библиотека и поведение приложения.</p>
                 <div class="settings-choice-row language-choice-row">
                   <button class="settings-choice" data-language-choice="ru"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20m-10-10a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10"/></svg>Русский</button>
                   <button class="settings-choice" data-language-choice="en"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20m-10-10a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10"/></svg>English</button>
@@ -988,7 +984,7 @@
   <section class="confirm-dialog" role="dialog" aria-modal="true" aria-label="Вход в аккаунт">
     <h2 id="login-title">Вход в Villife</h2>
     <p id="login-text">Нажмите «Открыть сайт», войдите через Microsoft, подтвердите подключение и скопируйте код. Затем вставьте код сюда.</p>
-    <input class="input" id="login-code" type="text" autocomplete="off" placeholder="VLF1-...">
+    <input class="input" id="login-code" type="text" autocomplete="off" placeholder="VL1-...">
     <p class="login-error" id="login-error"></p>
     <div class="confirm-dialog-actions">
       <button class="confirm-dialog-button confirm-dialog-cancel" id="login-open-site" type="button">Открыть сайт</button>

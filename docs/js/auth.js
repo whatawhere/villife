@@ -38,7 +38,7 @@ let VILLIFE_AUTHORITY = "";
 async function villifeLoadConfig() {
   if (VILLIFE_CLIENT_ID && VILLIFE_TENANT) return;
   try {
-    const response = await fetch((window.VLF_API || "") + "/auth/config");
+    const response = await fetch((window.VL_API || "") + "/auth/config");
     const config = await response.json();
     VILLIFE_CLIENT_ID = config.clientId || "";
     VILLIFE_TENANT = config.tenant || "";
@@ -90,7 +90,7 @@ async function villifeMicrosoftSignIn() {
 }
 
 async function villifeServerSession(idToken) {
-  const base = window.VLF_API || "";
+  const base = window.VL_API || "";
   if (!base || !idToken) return null;
   try {
     const csrfResponse = await fetch(base + "/auth/csrf", { credentials: "include" });
@@ -183,10 +183,10 @@ async function villifeMicrosoftCallback() {
   }
 }
 
-const VLF_API = window.VLF_API;
-let vlfCsrf = null;
+const VL_API = window.VL_API;
+let vlCsrf = null;
 
-function vlfDeviceName() {
+function vlDeviceName() {
   const agent = navigator.userAgent;
   if (/Windows NT 10/.test(agent)) return "Windows 11";
   if (/Windows/.test(agent)) return "Windows";
@@ -197,136 +197,136 @@ function vlfDeviceName() {
   return "Browser";
 }
 
-function vlfMessage(id, text) {
+function vlMessage(id, text) {
   const element = document.getElementById(id);
   if (element) element.textContent = text;
 }
 
-async function vlfCsrfToken() {
-  if (vlfCsrf) return vlfCsrf;
-  const response = await fetch(VLF_API + "/auth/csrf", { credentials: "include" });
+async function vlCsrfToken() {
+  if (vlCsrf) return vlCsrf;
+  const response = await fetch(VL_API + "/auth/csrf", { credentials: "include" });
   const data = await response.json();
-  vlfCsrf = data.token;
-  return vlfCsrf;
+  vlCsrf = data.token;
+  return vlCsrf;
 }
 
-async function vlfJson(path, options) {
+async function vlJson(path, options) {
   const method = options && options.method ? options.method.toUpperCase() : "GET";
   const headers = Object.assign({ "Content-Type": "application/json" }, options && options.headers);
-  if (method !== "GET" && method !== "HEAD") headers["X-CSRF-Token"] = await vlfCsrfToken();
-  const response = await fetch(VLF_API + path, Object.assign({ credentials: "include", headers }, options, { headers }));
+  if (method !== "GET" && method !== "HEAD") headers["X-CSRF-Token"] = await vlCsrfToken();
+  const response = await fetch(VL_API + path, Object.assign({ credentials: "include", headers }, options, { headers }));
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || ("HTTP " + response.status));
   return data;
 }
 
-function vlfInitEmail() {
-  const toggle = document.getElementById("vlf-email-toggle");
-  const form = document.getElementById("vlf-email-form");
+function vlInitEmail() {
+  const toggle = document.getElementById("vl-email-toggle");
+  const form = document.getElementById("vl-email-form");
   if (!toggle || !form) return;
   toggle.addEventListener("click", () => {
     form.hidden = !form.hidden;
   });
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    const email = document.getElementById("vlf-email-address").value.trim();
-    const code = document.getElementById("vlf-email-code").value.trim();
+    const email = document.getElementById("vl-email-address").value.trim();
+    const code = document.getElementById("vl-email-code").value.trim();
     const button = form.querySelector("button[type=submit]");
     button.disabled = true;
     try {
       if (!code) {
-        await vlfJson("/auth/email/request", {
+        await vlJson("/auth/email/request", {
           method: "POST",
           body: JSON.stringify({ email })
         });
-        vlfMessage("vlf-email-status", "Код отправлен на " + email);
-        document.getElementById("vlf-email-code").focus();
+        vlMessage("vl-email-status", "Код отправлен на " + email);
+        document.getElementById("vl-email-code").focus();
       } else {
-        await vlfJson("/auth/email/verify", {
+        await vlJson("/auth/email/verify", {
           method: "POST",
           body: JSON.stringify({ email, code })
         });
-        vlfMessage("vlf-email-status", "Вход выполнен");
+        vlMessage("vl-email-status", "Вход выполнен");
         location.href = "/profile/";
       }
     } catch (error) {
-      vlfMessage("vlf-email-status", "Ошибка: " + error.message);
+      vlMessage("vl-email-status", "Ошибка: " + error.message);
     } finally {
       button.disabled = false;
     }
   });
 }
 
-function vlfInitQr() {
-  const toggle = document.getElementById("vlf-qr-toggle");
-  const panel = document.getElementById("vlf-qr-panel");
+function vlInitQr() {
+  const toggle = document.getElementById("vl-qr-toggle");
+  const panel = document.getElementById("vl-qr-panel");
   if (!toggle || !panel) return;
   let timer = null;
   toggle.addEventListener("click", async () => {
     panel.hidden = !panel.hidden;
     if (panel.hidden || timer) return;
     try {
-      const session = await vlfJson("/auth/qr/create", {
+      const session = await vlJson("/auth/qr/create", {
         method: "POST",
-        body: JSON.stringify({ device: vlfDeviceName() })
+        body: JSON.stringify({ device: vlDeviceName() })
       });
       const target = "https://villife.org/qr/?session=" + encodeURIComponent(session.session) + "&device=" + encodeURIComponent(session.device);
-      const image = document.getElementById("vlf-qr-image");
+      const image = document.getElementById("vl-qr-image");
       const link = document.createElement("img");
       link.src = "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=" + encodeURIComponent(target);
       link.alt = "QR code";
       image.innerHTML = "";
       image.appendChild(link);
-      vlfMessage("vlf-qr-status", "Отсканируй QR в приложении Villife на телефоне");
+      vlMessage("vl-qr-status", "Отсканируй QR в приложении Villife на телефоне");
       timer = setInterval(async () => {
         try {
-          const state = await vlfJson("/auth/qr/status?session=" + encodeURIComponent(session.session));
+          const state = await vlJson("/auth/qr/status?session=" + encodeURIComponent(session.session));
           if (state.status === "approved") {
             clearInterval(timer);
-            vlfMessage("vlf-qr-status", "Вход подтверждён");
+            vlMessage("vl-qr-status", "Вход подтверждён");
             location.href = "/profile/";
           } else if (state.status === "denied") {
             clearInterval(timer);
-            vlfMessage("vlf-qr-status", "Вход отклонён");
+            vlMessage("vl-qr-status", "Вход отклонён");
           } else if (state.status === "expired") {
             clearInterval(timer);
-            vlfMessage("vlf-qr-status", "Код устарел — открой заново");
+            vlMessage("vl-qr-status", "Код устарел — открой заново");
           }
         } catch (error) {
           clearInterval(timer);
-          vlfMessage("vlf-qr-status", "Ошибка: " + error.message);
+          vlMessage("vl-qr-status", "Ошибка: " + error.message);
         }
       }, 1000);
     } catch (error) {
-      vlfMessage("vlf-qr-status", "Ошибка: " + error.message);
+      vlMessage("vl-qr-status", "Ошибка: " + error.message);
     }
   });
 }
 
-function vlfInitPassword() {
-  const toggle = document.getElementById("vlf-pass-toggle");
-  const form = document.getElementById("vlf-pass-form");
+function vlInitPassword() {
+  const toggle = document.getElementById("vl-pass-toggle");
+  const form = document.getElementById("vl-pass-form");
   if (!toggle || !form) return;
   toggle.addEventListener("click", () => {
     form.hidden = !form.hidden;
   });
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    const email = document.getElementById("vlf-pass-email").value.trim();
-    const password = document.getElementById("vlf-pass-password").value;
+    const email = document.getElementById("vl-pass-email").value.trim();
+    const password = document.getElementById("vl-pass-password").value;
     try {
-      await vlfJson("/auth/login", {
+      await vlJson("/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password })
       });
-      vlfMessage("vlf-pass-status", "Вход выполнен");
+      vlMessage("vl-pass-status", "Вход выполнен");
       location.href = "/profile/";
     } catch (error) {
-      vlfMessage("vlf-pass-status", "Ошибка: " + error.message);
+      vlMessage("vl-pass-status", "Ошибка: " + error.message);
     }
   });
 }
 
-vlfInitEmail();
-vlfInitPassword();
-vlfInitQr();
+vlInitEmail();
+vlInitPassword();
+vlInitQr();

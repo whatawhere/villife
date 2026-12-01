@@ -103,7 +103,6 @@ function json(value, status, request) {
 
 let clientIdRefresh = null;
 
-// SoundCloud больше не кладёт client_id в HTML главной страницы: он лежит в скриптах a-v2.sndcdn.com.
 async function discoverClientId() {
   const headers = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", "Accept-Language": "en-US,en;q=0.9" };
   const page = await fetch("https://soundcloud.com/", { headers });

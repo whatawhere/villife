@@ -78,7 +78,6 @@
   --ring: 240 4.9% 83.9%;
   --favorite: 350 82% 68%;
 }
-* { box-sizing: border-box; margin: 0; padding: 0; }
 ::selection { color: hsl(var(--background)); background: hsl(var(--foreground) / 0.86); }
 img { -webkit-user-drag: none; -webkit-user-select: none; user-select: none; }
 html, body { height: 100%; }
@@ -2408,7 +2407,6 @@ body.fullscreen-on.np-open .search-wrap {
 .about-account-copy { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 0.15rem; }
 .about-account-copy strong { font-size: 0.85rem; font-weight: 650; }
 .about-account-copy small { overflow: hidden; color: hsl(var(--muted-foreground)); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
-* { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 .main.profile-open .content-inner { max-width: none; }

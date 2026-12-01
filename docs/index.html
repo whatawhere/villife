@@ -812,7 +812,7 @@
   <section class="confirm-dialog" role="dialog" aria-modal="true" aria-label="Вход в аккаунт">
     <h2 id="login-title">Вход в Villife</h2>
     <p id="login-text">Нажмите «Открыть сайт», войдите через Microsoft, подтвердите подключение и скопируйте код. Затем вставьте код сюда.</p>
-    <input class="input" id="login-code" type="text" autocomplete="off" placeholder="VLF1-...">
+    <input class="input" id="login-code" type="text" autocomplete="off" placeholder="VL1-...">
     <p class="login-error" id="login-error"></p>
     <div class="confirm-dialog-actions">
       <button class="confirm-dialog-button confirm-dialog-cancel" id="login-open-site" type="button">Открыть сайт</button>
@@ -865,7 +865,7 @@
     let profile = null;
     try { profile = raw ? JSON.parse(raw) : null; } catch (error) { profile = null; }
     const signedIn = !!(profile && profile.name);
-    if (signedIn && !localStorage.getItem("velo_lang")) localStorage.setItem("velo_lang", "ru");
+    if (signedIn && !localStorage.getItem("villife_lang")) localStorage.setItem("villife_lang", "ru");
     document.getElementById("web-login-overlay").hidden = signedIn;
   })();
 </script>

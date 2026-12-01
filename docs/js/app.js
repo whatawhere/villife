@@ -116,7 +116,7 @@ const dict = (() => {
 })();
 
 const SEARCH_WORKER = localStorage.getItem("search") || "https://source.villife.org";
-let lang = localStorage.getItem("velo_lang") || "";
+let lang = localStorage.getItem("villife_lang") || "";
 if (lang && !dict[lang]) lang = "ru";
 let view = "search";
 let results = [];
@@ -133,11 +133,11 @@ let historyTracks = loadHistory();
 let waveFeedback = loadWaveFeedback();
 let queue = [];
 let qIndex = -1;
-let shuffleEnabled = localStorage.getItem("velo_shuffle") === "true";
-let repeatMode = ["off", "all", "one"].includes(localStorage.getItem("velo_repeat"))
-  ? localStorage.getItem("velo_repeat")
+let shuffleEnabled = localStorage.getItem("villife_shuffle") === "true";
+let repeatMode = ["off", "all", "one"].includes(localStorage.getItem("villife_repeat"))
+  ? localStorage.getItem("villife_repeat")
   : "off";
-const PLAYBACK_METRICS_KEY = "velo_playback_metrics";
+const PLAYBACK_METRICS_KEY = "villife_playback_metrics";
 let playbackStartedAt = 0;
 let playbackMetricPending = false;
 
@@ -237,7 +237,7 @@ let ambientImage = "b";
 let ambientArtwork = "";
 
 const $ = id => document.getElementById(id);
-const storedVolumeValue = localStorage.getItem("velo_volume");
+const storedVolumeValue = localStorage.getItem("villife_volume");
 const storedVolume = storedVolumeValue === null ? NaN : Number(storedVolumeValue);
 audio.volume = Number.isFinite(storedVolume) ? Math.min(1, Math.max(0, storedVolume)) : 0.8;
 syncVolumeUi();
@@ -396,7 +396,7 @@ function setPlaybackVolume(value) {
   const nextVolume = clampVolume(value);
   audio.volume = nextVolume;
   standbyAudio.volume = nextVolume;
-  localStorage.setItem("velo_volume", String(nextVolume));
+  localStorage.setItem("villife_volume", String(nextVolume));
   syncVolumeUi();
 }
 
@@ -638,11 +638,11 @@ function seekAudio(time) {
  $("pl-vol").value = String(audio.volume);
  $("settings-volume").value = String(audio.volume);
  $("settings-volume-value").value = Math.round(audio.volume * 100) + "%";
- $("settings-autoplay").checked = localStorage.getItem("velo_autoplay_next") !== "false";
- $("settings-crossfade").checked = localStorage.getItem("velo_crossfade") !== "false";
- $("settings-reduced-motion").checked = localStorage.getItem("velo_reduced_motion") === "true";
+ $("settings-autoplay").checked = localStorage.getItem("villife_autoplay_next") !== "false";
+ $("settings-crossfade").checked = localStorage.getItem("villife_crossfade") !== "false";
+ $("settings-reduced-motion").checked = localStorage.getItem("villife_reduced_motion") === "true";
  document.documentElement.classList.toggle("reduced-motion", $("settings-reduced-motion").checked);
- const savedAmbientTransparencyValue = localStorage.getItem("velo_ambient_transparency");
+ const savedAmbientTransparencyValue = localStorage.getItem("villife_ambient_transparency");
  const savedAmbientTransparency = savedAmbientTransparencyValue === null ? 38 : Number(savedAmbientTransparencyValue);
  const ambientTransparency = Number.isFinite(savedAmbientTransparency)
    ? Math.min(100, Math.max(0, savedAmbientTransparency))
@@ -663,11 +663,11 @@ function setSidebarWidth(width, persist) {
   sidebar.classList.toggle("collapsed", collapsed);
   sidebarResize.setAttribute("aria-valuenow", nextWidth);
   sidebarResize.setAttribute("aria-valuetext", collapsed ? "Иконки" : nextWidth + " px");
-  if (persist) localStorage.setItem("velo_sidebar_width", String(nextWidth));
+  if (persist) localStorage.setItem("villife_sidebar_width", String(nextWidth));
 }
 
 function setupSidebarResize() {
-  const savedWidth = parseInt(localStorage.getItem("velo_sidebar_width"), 10);
+  const savedWidth = parseInt(localStorage.getItem("villife_sidebar_width"), 10);
   setSidebarWidth(Number.isFinite(savedWidth) ? savedWidth : 240, false);
 
   sidebarResize.addEventListener("pointerdown", e => {
@@ -708,7 +708,7 @@ function setupSidebarResize() {
 
 function loadLibrary() {
   try {
-    const stored = localStorage.getItem("velo_library");
+    const stored = localStorage.getItem("villife_library");
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks : [];
   } catch (error) {
@@ -719,12 +719,12 @@ function loadLibrary() {
 
 function loadFavorites() {
   try {
-    const stored = localStorage.getItem("velo_favorites");
+    const stored = localStorage.getItem("villife_favorites");
     const tracks = stored ? JSON.parse(stored) : lib.slice();
     if (!Array.isArray(tracks)) return [];
     if (stored === null && tracks.length)
-      localStorage.setItem("velo_favorites", JSON.stringify(tracks));
-      vlfSyncSchedule();
+      localStorage.setItem("villife_favorites", JSON.stringify(tracks));
+      vlSyncSchedule();
     return tracks;
   } catch (error) {
     console.error("Could not read the saved favorites.", error);
@@ -734,7 +734,7 @@ function loadFavorites() {
 
 function loadPlaylists() {
   try {
-    const stored = localStorage.getItem("velo_playlists");
+    const stored = localStorage.getItem("villife_playlists");
     const playlists = stored ? JSON.parse(stored) : [];
     return Array.isArray(playlists) ? playlists : [];
   } catch (error) {
@@ -745,7 +745,7 @@ function loadPlaylists() {
 
 function loadHistory() {
   try {
-    const stored = localStorage.getItem("velo_history");
+    const stored = localStorage.getItem("villife_history");
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks.slice(0, 100) : [];
   } catch (error) {
@@ -756,7 +756,7 @@ function loadHistory() {
 
 function loadWaveFeedback() {
   try {
-    const stored = localStorage.getItem("velo_wave_feedback");
+    const stored = localStorage.getItem("villife_wave_feedback");
     const data = stored ? JSON.parse(stored) : {};
     return data && typeof data === "object" && !Array.isArray(data) ? data : {};
   } catch (error) {
@@ -767,7 +767,7 @@ function loadWaveFeedback() {
 
 function saveWaveFeedback() {
   try {
-    localStorage.setItem("velo_wave_feedback", JSON.stringify(waveFeedback));
+    localStorage.setItem("villife_wave_feedback", JSON.stringify(waveFeedback));
   } catch (error) {
     console.error("Could not save wave feedback.", error);
   }
@@ -798,7 +798,7 @@ function recordWaveSkip(track) {
 
 function loadNotInterestedTracks() {
   try {
-    const stored = localStorage.getItem("velo_not_interested");
+    const stored = localStorage.getItem("villife_not_interested");
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks : [];
   } catch (error) {
@@ -897,14 +897,14 @@ function openAppConfirm(message) {
 }
 
 function applyTheme() {
-  const saved = localStorage.getItem("velo_theme");
+  const saved = localStorage.getItem("villife_theme");
   const dark = saved === "dark" || (saved !== "light" && saved !== "system") ||
     (saved === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
   document.querySelectorAll("[data-theme-choice]").forEach(button => {
     button.classList.toggle("selected", button.dataset.themeChoice === (saved || "dark"));
   });
-  const savedAccent = localStorage.getItem("velo_accent") || "default";
+  const savedAccent = localStorage.getItem("villife_accent") || "default";
   const accent = Object.prototype.hasOwnProperty.call(themeAccentColors, savedAccent) ? savedAccent : "default";
   if (themeAccentColors[accent]) document.documentElement.style.setProperty("--ring", themeAccentColors[accent]);
   else document.documentElement.style.removeProperty("--ring");
@@ -1433,7 +1433,7 @@ function toggleNotInterested(track) {
     notInterestedTracks.unshift(track);
     toast(ht("track_not_interested_saved"));
   }
-  localStorage.setItem("velo_not_interested", JSON.stringify(notInterestedTracks));
+  localStorage.setItem("villife_not_interested", JSON.stringify(notInterestedTracks));
   renderForYouHome();
   if (results.length) renderResults();
   if (view === "wave") {
@@ -1868,13 +1868,13 @@ function applyPlaybackModeLabels() {
 
 function toggleShuffle() {
   shuffleEnabled = !shuffleEnabled;
-  localStorage.setItem("velo_shuffle", String(shuffleEnabled));
+  localStorage.setItem("villife_shuffle", String(shuffleEnabled));
   applyPlaybackModeLabels();
 }
 
 function cycleRepeatMode() {
   repeatMode = repeatMode === "off" ? "all" : repeatMode === "all" ? "one" : "off";
-  localStorage.setItem("velo_repeat", repeatMode);
+  localStorage.setItem("villife_repeat", repeatMode);
   applyPlaybackModeLabels();
 }
 
@@ -1939,8 +1939,8 @@ function recordHistory(track) {
   if (historyTracks.length && sameTrack(historyTracks[0], track)) return;
   historyTracks = [track].concat(historyTracks.filter(item => !sameTrack(item, track))).slice(0, 100);
   try {
-    localStorage.setItem("velo_history", JSON.stringify(historyTracks));
-    vlfSyncSchedule();
+    localStorage.setItem("villife_history", JSON.stringify(historyTracks));
+    vlSyncSchedule();
   } catch (error) {
     console.error("Could not save playback history.", error);
     toast(lang === "en" ? "Could not save playback history" : "Не удалось сохранить историю прослушивания");
@@ -2257,7 +2257,7 @@ function showSkeleton() {
   ).join("");
 }
 
-const SEARCH_CACHE_KEY = "velo_search_cache";
+const SEARCH_CACHE_KEY = "villife_search_cache";
 const SEARCH_CACHE_TTL = 300000;
 const SEARCH_CACHE_LIMIT = 20;
 
@@ -3212,7 +3212,7 @@ function refreshViews() {
 }
 
 function saveLib() {
-  localStorage.setItem("velo_library", JSON.stringify(lib));
+  localStorage.setItem("villife_library", JSON.stringify(lib));
   const badge = $("lib-count");
   const total = lib.length + savedPlaylists.length;
   badge.style.display = total ? "" : "none";
@@ -3222,8 +3222,8 @@ function saveLib() {
 }
 
 function saveFavorites() {
-  localStorage.setItem("velo_favorites", JSON.stringify(favorites));
-  vlfSyncSchedule();
+  localStorage.setItem("villife_favorites", JSON.stringify(favorites));
+  vlSyncSchedule();
   renderForYouHome();
   if (view === "profile") renderUserProfile();
   if (view === "favorites") {
@@ -3237,8 +3237,8 @@ function saveFavorites() {
 }
 
 function savePlaylists() {
-  localStorage.setItem("velo_playlists", JSON.stringify(savedPlaylists));
-  vlfSyncSchedule();
+  localStorage.setItem("villife_playlists", JSON.stringify(savedPlaylists));
+  vlSyncSchedule();
   updateSettingsStats();
   if (view === "profile") renderUserProfile();
 }
@@ -3561,7 +3561,7 @@ function enterApp() {
 document.querySelectorAll(".lang-card").forEach(card => {
   card.addEventListener("click", () => {
     lang = card.dataset.lang;
-    localStorage.setItem("velo_lang", lang);
+    localStorage.setItem("villife_lang", lang);
     applyI18n();
     renderResults();
     const row = document.querySelector(".lang-row");
@@ -3574,7 +3574,7 @@ let welcomeStage = "identity";
 let welcomeEmail = "";
 let welcomeCsrf = null;
 
-function welcomeApiBase() { return window.VLF_API || ""; }
+function welcomeApiBase() { return window.VL_API || ""; }
 
 async function welcomeCsrfToken() {
   if (welcomeCsrf) return welcomeCsrf;
@@ -3854,7 +3854,7 @@ function activateSettingsTab(tabId) {
 
 function loadAccount() {
   try {
-    const raw = localStorage.getItem("velo_account");
+    const raw = localStorage.getItem("villife_account");
     const value = raw ? JSON.parse(raw) : null;
     return value && typeof value === "object" ? value : null;
   } catch (error) {
@@ -4021,7 +4021,7 @@ $("profile-avatar-file").addEventListener("change", async event => {
     bitmap.close();
     const account = loadAccount() || {};
     account.photo = canvas.toDataURL("image/jpeg", 0.86);
-    localStorage.setItem("velo_account", JSON.stringify(account));
+    localStorage.setItem("villife_account", JSON.stringify(account));
     renderAccount();
   } catch (error) {
     toast(lang === "en" ? "Could not open this image" : "Не удалось открыть это изображение");
@@ -4071,13 +4071,13 @@ $("account-save").addEventListener("click", () => {
     toast(st("account_empty"));
     return;
   }
-  localStorage.setItem("velo_account", JSON.stringify(account));
+  localStorage.setItem("villife_account", JSON.stringify(account));
   renderAccount();
   toast(st("account_saved"));
 });
 
 $("account-clear").addEventListener("click", () => {
-  localStorage.removeItem("velo_account");
+  localStorage.removeItem("villife_account");
   $("account-name").value = "";
   $("account-username").value = "";
   $("account-birth").value = "";
@@ -4155,7 +4155,7 @@ $("settings-search-input").addEventListener("keydown", event => {
 document.querySelectorAll("[data-language-choice]").forEach(button => {
   button.addEventListener("click", () => {
     lang = button.dataset.languageChoice;
-    localStorage.setItem("velo_lang", lang);
+    localStorage.setItem("villife_lang", lang);
     applyI18n();
     if ($("playlist-detail").style.display !== "none" && activePlaylist)
       renderPlaylistDetail(activePlaylist, activePlaylistTracks);
@@ -4166,14 +4166,14 @@ document.querySelectorAll("[data-language-choice]").forEach(button => {
 
 document.querySelectorAll("[data-theme-choice]").forEach(button => {
   button.addEventListener("click", () => {
-    localStorage.setItem("velo_theme", button.dataset.themeChoice);
+    localStorage.setItem("villife_theme", button.dataset.themeChoice);
     applyTheme();
   });
 });
 
 document.querySelectorAll("[data-theme-accent-choice]").forEach(button => {
   button.addEventListener("click", () => {
-    localStorage.setItem("velo_accent", button.dataset.themeAccentChoice);
+    localStorage.setItem("villife_accent", button.dataset.themeAccentChoice);
     applyTheme();
   });
 });
@@ -4193,7 +4193,7 @@ $("login-cancel").addEventListener("click", () => {
 $("login-open-site").addEventListener("click", () => sendWindowCommand("open-activate"));
 $("login-submit").addEventListener("click", () => {
   const value = $("login-code").value.trim();
-  if (!value.startsWith("VLF1-")) {
+  if (!value.startsWith("VL1-")) {
     $("login-error").textContent = "Неверный код. Скопируйте код с сайта.";
     return;
   }
@@ -4203,7 +4203,7 @@ $("login-submit").addEventListener("click", () => {
     const json = decodeURIComponent(escape(atob(padded)));
     const profile = JSON.parse(json);
     if (!profile.name) throw new Error("empty");
-    localStorage.setItem("velo_account", JSON.stringify(profile));
+    localStorage.setItem("villife_account", JSON.stringify(profile));
     $("login-dialog").hidden = true;
     $("login-code").value = "";
     $("login-error").textContent = "";
@@ -4218,8 +4218,8 @@ renderAccount();
 
 $("settings-open-storage").addEventListener("click", () => sendWindowCommand("open-storage"));
 $("settings-website").addEventListener("click", () => sendWindowCommand("website"));
-$("settings-cloud-push").addEventListener("click", () => vlfSyncPush().then(() => toast("Синхронизировано")).catch(error => toast("Ошибка: " + error.message)));
-$("settings-cloud-pull").addEventListener("click", () => vlfSyncPull().then(updated => { if (!updated) toast("Нет новых данных в облаке"); }).catch(error => toast("Ошибка: " + error.message)));
+$("settings-cloud-push").addEventListener("click", () => vlSyncPush().then(() => toast("Синхронизировано")).catch(error => toast("Ошибка: " + error.message)));
+$("settings-cloud-pull").addEventListener("click", () => vlSyncPull().then(updated => { if (!updated) toast("Нет новых данных в облаке"); }).catch(error => toast("Ошибка: " + error.message)));
 $("settings-clear-cache").addEventListener("click", async () => {
   await clearVillifeCache();
   toast("Кэш очищен");
@@ -4248,13 +4248,13 @@ $("settings-volume").addEventListener("input", e => {
   $("pl-vol").value = String(audio.volume);
   $("settings-volume").style.setProperty("--value", Math.round(audio.volume * 100) + "%");
   $("pl-vol").style.setProperty("--value", Math.round(audio.volume * 100) + "%");
-  localStorage.setItem("velo_volume", String(audio.volume));
+  localStorage.setItem("villife_volume", String(audio.volume));
   setPlaybackMuted(false);
   updateMuteIcon();
 });
 
 $("settings-crossfade").addEventListener("change", e => {
-  localStorage.setItem("velo_crossfade", String(e.target.checked));
+  localStorage.setItem("villife_crossfade", String(e.target.checked));
   if (!e.target.checked) cancelCrossfade();
   else if (qIndex >= 0 && !audio.paused) {
     ensureAudioGraph().catch(error => {
@@ -4265,7 +4265,7 @@ $("settings-crossfade").addEventListener("change", e => {
 });
 
 $("settings-autoplay").addEventListener("change", e => {
-  localStorage.setItem("velo_autoplay_next", String(e.target.checked));
+  localStorage.setItem("villife_autoplay_next", String(e.target.checked));
 });
 
 $("settings-sleep-timer").addEventListener("change", e => {
@@ -4277,11 +4277,11 @@ $("settings-background-transparency").addEventListener("input", e => {
   $("settings-background-transparency-value").value = transparency + "%";
   $("settings-background-transparency").style.setProperty("--value", transparency + "%");
   document.documentElement.style.setProperty("--ambient-artwork-opacity", String(1 - transparency / 100));
-  localStorage.setItem("velo_ambient_transparency", String(transparency));
+  localStorage.setItem("villife_ambient_transparency", String(transparency));
 });
 
 $("settings-reduced-motion").addEventListener("change", e => {
-  localStorage.setItem("velo_reduced_motion", String(e.target.checked));
+  localStorage.setItem("villife_reduced_motion", String(e.target.checked));
   document.documentElement.classList.toggle("reduced-motion", e.target.checked);
 });
 
@@ -4849,7 +4849,7 @@ $("pl-vol").addEventListener("input", e => {
   $("settings-volume").value = String(audio.volume);
   $("settings-volume-value").value = Math.round(audio.volume * 100) + "%";
   $("pl-volume-value").textContent = Math.round(audio.volume * 100) + "%";
-  localStorage.setItem("velo_volume", String(audio.volume));
+  localStorage.setItem("villife_volume", String(audio.volume));
   setPlaybackMuted(false);
   updateMuteIcon();
 });
@@ -5295,93 +5295,93 @@ bindAudioEvents(standbyAudio);
 setupSidebarResize();
 setupMediaSession();
 
-const VLF_SYNC_API = window.VLF_API || "";
-let vlfSyncUser = null;
-let vlfCsrfTokenValue = null;
-var vlfSyncTimer = null;
+const VL_SYNC_API = window.VL_API || "";
+let vlSyncUser = null;
+let vlCsrfTokenValue = null;
+var vlSyncTimer = null;
 
-async function vlfSyncSession() {
-  if (!VLF_SYNC_API || vlfSyncUser) return vlfSyncUser;
+async function vlSyncSession() {
+  if (!VL_SYNC_API || vlSyncUser) return vlSyncUser;
   try {
-    const response = await fetch(VLF_SYNC_API + "/auth/me", { credentials: "include" });
+    const response = await fetch(VL_SYNC_API + "/auth/me", { credentials: "include" });
     if (!response.ok) return null;
-    vlfSyncUser = await response.json();
+    vlSyncUser = await response.json();
   } catch (error) {
     return null;
   }
-  return vlfSyncUser;
+  return vlSyncUser;
 }
 
-async function vlfSyncCsrf() {
-  if (vlfCsrfTokenValue) return vlfCsrfTokenValue;
-  const response = await fetch(VLF_SYNC_API + "/auth/csrf", { credentials: "include" });
+async function vlSyncCsrf() {
+  if (vlCsrfTokenValue) return vlCsrfTokenValue;
+  const response = await fetch(VL_SYNC_API + "/auth/csrf", { credentials: "include" });
   const result = await response.json();
-  vlfCsrfTokenValue = result.token;
-  return vlfCsrfTokenValue;
+  vlCsrfTokenValue = result.token;
+  return vlCsrfTokenValue;
 }
 
-function vlfSyncData() {
+function vlSyncData() {
   return {
     favorites: favorites,
     playlists: savedPlaylists,
     history: historyTracks,
-    account: JSON.parse(localStorage.getItem("velo_account") || "null")
+    account: JSON.parse(localStorage.getItem("villife_account") || "null")
   };
 }
 
-function vlfApplyData(data) {
-  if (data.favorites) localStorage.setItem("velo_favorites", JSON.stringify(data.favorites));
-  if (data.playlists) localStorage.setItem("velo_playlists", JSON.stringify(data.playlists));
-  if (data.history) localStorage.setItem("velo_history", JSON.stringify(data.history));
-  if (data.account) localStorage.setItem("velo_account", JSON.stringify(data.account));
+function vlApplyData(data) {
+  if (data.favorites) localStorage.setItem("villife_favorites", JSON.stringify(data.favorites));
+  if (data.playlists) localStorage.setItem("villife_playlists", JSON.stringify(data.playlists));
+  if (data.history) localStorage.setItem("villife_history", JSON.stringify(data.history));
+  if (data.account) localStorage.setItem("villife_account", JSON.stringify(data.account));
 }
 
-async function vlfSyncPull() {
-  const user = await vlfSyncSession();
+async function vlSyncPull() {
+  const user = await vlSyncSession();
   if (!user) return false;
-  const response = await fetch(VLF_SYNC_API + "/sync/" + encodeURIComponent(user.id), { credentials: "include" });
+  const response = await fetch(VL_SYNC_API + "/sync/" + encodeURIComponent(user.id), { credentials: "include" });
   if (!response.ok) return false;
   const result = await response.json();
   if (!result || !result.data) return false;
   if (result.updatedAt === (localStorage.getItem("sync") || "")) return false;
-  vlfApplyData(result.data);
+  vlApplyData(result.data);
   localStorage.setItem("sync", result.updatedAt);
   return true;
 }
 
-let vlfSyncFailures = 0;
-function vlfSyncError(error) {
-  vlfSyncFailures += 1;
+let vlSyncFailures = 0;
+function vlSyncError(error) {
+  vlSyncFailures += 1;
   console.error("Villife sync failed", error);
-  if (vlfSyncFailures === 3) toast("Синхронизация недоступна — данные остались на устройстве");
+  if (vlSyncFailures === 3) toast("Синхронизация недоступна — данные остались на устройстве");
 }
 
-async function vlfSyncPush() {
-  const user = await vlfSyncSession();
+async function vlSyncPush() {
+  const user = await vlSyncSession();
   if (!user) return;
-  const token = await vlfSyncCsrf();
-  const response = await fetch(VLF_SYNC_API + "/sync/" + encodeURIComponent(user.id), {
+  const token = await vlSyncCsrf();
+  const response = await fetch(VL_SYNC_API + "/sync/" + encodeURIComponent(user.id), {
     method: "PUT",
     credentials: "include",
     headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
-    body: JSON.stringify({ data: vlfSyncData() })
+    body: JSON.stringify({ data: vlSyncData() })
   });
   if (!response.ok) throw new Error("HTTP " + response.status);
-  vlfSyncFailures = 0;
+  vlSyncFailures = 0;
 }
 
-function vlfSyncSchedule() {
-  clearTimeout(vlfSyncTimer);
-  vlfSyncTimer = setTimeout(() => vlfSyncPush().catch(vlfSyncError), 1200);
+function vlSyncSchedule() {
+  clearTimeout(vlSyncTimer);
+  vlSyncTimer = setTimeout(() => vlSyncPush().catch(vlSyncError), 1200);
 }
 
 (async () => {
-  if (await vlfSyncPull()) {
+  if (await vlSyncPull()) {
     location.reload();
     return;
   }
-  const user = await vlfSyncSession();
-  if (user) vlfSyncPush().catch(vlfSyncError);
+  const user = await vlSyncSession();
+  if (user) vlSyncPush().catch(vlSyncError);
 })();
 
 boot();
