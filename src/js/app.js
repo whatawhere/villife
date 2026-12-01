@@ -4501,7 +4501,7 @@ let welcomeEmail = "";
 let welcomeCsrf = null;
 let welcomeGmail = false;
 
-function welcomeApiBase() { return window.VLF_API || ""; }
+function welcomeApiBase() { return window.VLF_API || "https://api.villife.org"; }
 
 async function welcomeCsrfToken() {
   if (welcomeCsrf) return welcomeCsrf;
@@ -6262,7 +6262,7 @@ const VLF_DEFAULTS = {
   normalize: "off", mono: "off", output: "", add_to_playlist: "end", power_save: "off", font: "brand",
   history: "on", sync: "on", profile_top: "on", profile_playlists: "on", toasts: "on", track_toast: "off",
   discord: "on", title_track: "off", pl_bar: "normal", pl_time: "on", pl_cover: "m", restore: "none",
-  mini_opacity: "100", mini_size: "normal", mini_nav: "on", custom_css: ""
+  mini_opacity: "100", mini_size: "normal", mini_nav: "on", custom_css: "", global_keys: "on", auto_update: "on"
 };
 const L = value => (value && typeof value === "object") ? (value[lang === "en" ? "en" : "ru"] || value.ru) : value;
 
@@ -6338,6 +6338,9 @@ const VLF_NAV = [
 const VLF_ROWS = {
   general: [
     { t: "choice", key: "add_to_playlist", icon: "music", title: { ru: "Добавление в плейлист", en: "Adding to a playlist" }, desc: { ru: "Куда встаёт трек, добавленный в плейлист.", en: "Where a track lands when added to a playlist." }, opts: [["start", { ru: "В начало", en: "To the top" }], ["end", { ru: "В конец", en: "To the end" }]] },
+    { t: "switch", key: "auto_update", icon: "sync", title: { ru: "Проверять обновления", en: "Check for updates" }, desc: { ru: "При запуске Villife смотрит, не вышла ли новая версия, и предлагает обновиться.", en: "On launch Villife looks for a newer version and offers to update." } },
+    { t: "button", icon: "sync", title: { ru: "Обновления", en: "Updates" }, desc: { ru: "Проверить, есть ли версия новее установленной.", en: "Check whether a newer version is available." }, label: { ru: "Проверить", en: "Check" }, run: () => vlfUpdateCheck(true) },
+    { t: "switch", key: "global_keys", icon: "keyboard", title: { ru: "Клавиши вне окна", en: "Keys outside the window" }, desc: { ru: "Горячие клавиши из колонки «Везде» работают, даже когда окно Villife не в фокусе или свёрнуто.", en: "Shortcuts from the “Anywhere” column work even when Villife is not focused or is minimized." } },
     { t: "choice", key: "power_save", icon: "clock", title: { ru: "Экономия ресурсов", en: "Power saving" }, desc: { ru: "Когда отключать анимации и размытие.", en: "When to turn off animations and blur." }, opts: [["off", { ru: "Выключено", en: "Off" }], ["minimized", { ru: "При сворачивании", en: "When minimized" }], ["background", { ru: "В фоне", en: "In background" }]] },
     { t: "button", icon: "sync", title: { ru: "Синхронизировать", en: "Sync now" }, desc: { ru: "Подтянуть медиатеку с других устройств.", en: "Pull your library from other devices." }, label: { ru: "Синхронизировать", en: "Sync" }, run: () => vlfSyncNow() }
   ],
@@ -6497,6 +6500,7 @@ function vlfApply(key) {
     case "mono": applyFxNodes(); break;
     case "output": applyAudioOutput(); break;
     case "power_save": updatePowerSave(); break;
+    case "global_keys": vlfSyncGlobalKeys(); break;
     case "font": root.dataset.font = value; break;
     case "pl_bar": root.dataset.bar = value; break;
     case "pl_time": root.dataset.plTime = value; break;
@@ -6698,6 +6702,23 @@ const VLF_HOTKEYS = [
   ["mini", { ru: "Мини-плеер", en: "Mini player" }, "KeyI"],
   ["lyrics", { ru: "Текст песни", en: "Lyrics" }, "KeyT"]
 ];
+const VLF_GLOBAL_DEFAULTS = { play: "Ctrl+Alt+Space", next: "Ctrl+Alt+ArrowRight", prev: "Ctrl+Alt+ArrowLeft", volup: "Ctrl+Alt+ArrowUp", voldown: "Ctrl+Alt+ArrowDown", mute: "Ctrl+Alt+KeyM", like: "Ctrl+Alt+KeyL" };
+let vlfGlobal = Object.assign({}, VLF_GLOBAL_DEFAULTS, fxRead("vlf_hotkeys_g", {}));
+function vlfSyncGlobalKeys() {
+  try {
+    const map = vlfGet("global_keys") === "on" ? vlfGlobal : {};
+    const clean = {};
+    Object.keys(map).forEach(name => { if (map[name] && /(^|\+)(Ctrl|Alt)\+/.test(map[name])) clean[name] = map[name]; });
+    sendWindowCommand("hotkeys:" + JSON.stringify(clean));
+  } catch (error) {}
+}
+if (window.chrome && window.chrome.webview) {
+  window.chrome.webview.addEventListener("message", event => {
+    const data = typeof event.data === "string" ? event.data : "";
+    if (data.indexOf("villife-hotkey:") === 0) vlfRunAction(data.slice(15));
+    else if (data.indexOf("villife-update:") === 0) vlfUpdateMessage(data.slice(15));
+  });
+}
 let vlfKeys = Object.assign({}, ...VLF_HOTKEYS.map(item => ({ [item[0]]: item[2] })), fxRead("vlf_hotkeys", {}));
 let vlfCapture = null;
 
@@ -6718,7 +6739,10 @@ function vlfHotkeysBlock() {
     const reset = event.target.closest("[data-hk-reset]");
     if (reset) {
       vlfKeys = Object.assign({}, ...VLF_HOTKEYS.map(item => ({ [item[0]]: item[2] })));
+      vlfGlobal = Object.assign({}, VLF_GLOBAL_DEFAULTS);
       fxWrite("vlf_hotkeys", vlfKeys);
+      fxWrite("vlf_hotkeys_g", vlfGlobal);
+      vlfSyncGlobalKeys();
       vlfCapture = null;
       renderHotkeys();
       return;
@@ -6733,27 +6757,42 @@ function vlfHotkeysBlock() {
 function renderHotkeys() {
   const host = document.querySelector("[data-vlf-hotkeys]");
   if (!host) return;
-  host.innerHTML = VLF_HOTKEYS.map(item =>
-    '<div class="vlf-hk"><span>' + esc(L(item[1])) + '</span><button type="button" class="vlf-hk-btn' + (vlfCapture === item[0] ? " is-capturing" : "") + '" data-hk="' + item[0] + '">' +
-    (vlfCapture === item[0] ? (lang === "en" ? "Press keys…" : "Нажми клавиши…") : esc(vlfComboLabel(vlfKeys[item[0]]))) + "</button></div>").join("") +
-    '<div class="settings-choice-row"><button type="button" class="settings-choice" data-hk-reset="1">' + (lang === "en" ? "Reset to default" : "Сбросить по умолчанию") + "</button></div>";
+  const en = lang === "en";
+  const cell = (id, combo) => '<button type="button" class="vlf-hk-btn' + (vlfCapture === id ? " is-capturing" : "") + '" data-hk="' + id + '">' +
+    (vlfCapture === id ? (en ? "Press keys…" : "Нажми клавиши…") : esc(vlfComboLabel(combo))) + "</button>";
+  host.innerHTML = '<div class="vlf-hk vlf-hk-head"><span></span><b>' + (en ? "In window" : "В окне") + "</b><b>" + (en ? "Anywhere" : "Везде") + "</b></div>" +
+    VLF_HOTKEYS.map(item => {
+      const name = item[0];
+      const globalCell = name in VLF_GLOBAL_DEFAULTS ? cell("g:" + name, vlfGlobal[name]) : '<span class="vlf-hk-none">—</span>';
+      return '<div class="vlf-hk"><span>' + esc(L(item[1])) + "</span>" + cell(name, vlfKeys[name]) + globalCell + "</div>";
+    }).join("") +
+    '<p class="settings-hint">' + (en ? "“Anywhere” shortcuts need Ctrl or Alt so they do not break typing in other apps." : "Сочетания «Везде» должны содержать Ctrl или Alt, чтобы не мешать печатать в других программах.") + "</p>" +
+    '<div class="settings-choice-row"><button type="button" class="settings-choice" data-hk-reset="1">' + (en ? "Reset to default" : "Сбросить по умолчанию") + "</button></div>";
 }
 window.addEventListener("keydown", event => {
   if (!vlfCapture) return;
   event.preventDefault();
   event.stopPropagation();
+  const isGlobal = vlfCapture.indexOf("g:") === 0;
+  const name = isGlobal ? vlfCapture.slice(2) : vlfCapture;
+  const store = isGlobal ? vlfGlobal : vlfKeys;
+  const save = () => { fxWrite(isGlobal ? "vlf_hotkeys_g" : "vlf_hotkeys", store); if (isGlobal) vlfSyncGlobalKeys(); };
   if (event.key === "Escape") {
     vlfCapture = null;
   } else if (event.key === "Backspace" || event.key === "Delete") {
-    vlfKeys[vlfCapture] = "";
-    fxWrite("vlf_hotkeys", vlfKeys);
+    store[name] = "";
+    save();
     vlfCapture = null;
   } else {
     const combo = vlfCombo(event);
     if (!combo) return;
-    Object.keys(vlfKeys).forEach(name => { if (vlfKeys[name] === combo) vlfKeys[name] = ""; });
-    vlfKeys[vlfCapture] = combo;
-    fxWrite("vlf_hotkeys", vlfKeys);
+    if (isGlobal && !(event.ctrlKey || event.altKey)) {
+      toast(lang === "en" ? "Add Ctrl or Alt for a shortcut that works anywhere" : "Для «Везде» добавь Ctrl или Alt", "info", 2200);
+      return;
+    }
+    Object.keys(store).forEach(key => { if (store[key] === combo) store[key] = ""; });
+    store[name] = combo;
+    save();
     vlfCapture = null;
   }
   renderHotkeys();
@@ -6762,10 +6801,13 @@ window.addEventListener("keydown", event => {
 function vlfHandleHotkey(event) {
   const combo = vlfCombo(event);
   if (!combo) return;
-  const action = Object.keys(vlfKeys).find(name => vlfKeys[name] === combo);
+  const action = Object.keys(vlfKeys).find(name => vlfKeys[name] === combo) || Object.keys(vlfGlobal).find(name => vlfGlobal[name] === combo && vlfGet("global_keys") === "on");
   if (!action) return;
-  const hasTrack = qIndex >= 0 && queue[qIndex];
   event.preventDefault();
+  vlfRunAction(action);
+}
+function vlfRunAction(action) {
+  const hasTrack = qIndex >= 0 && queue[qIndex];
   switch (action) {
     case "play": togglePlay(); break;
     case "next": step(1); break;
@@ -6827,6 +6869,7 @@ function initSettingsExtras() {
   });
   vlfApplyAll();
   fillOutputDevices();
+  vlfSyncGlobalKeys();
 }
 
 bindAudioEvents(audio);
@@ -6835,10 +6878,110 @@ bindAudioEvents(standbyAudio);
 setupSidebarResize();
 setupMediaSession();
 initFxUi();
+
+/* ===== Обновление приложения (Windows) ===== */
+const VLF_REPO = "whatawhere/villife";
+let vlfUpd = null; // { tag, version, url, page, state: "ready" | "loading" | "error", percent }
+function vlfVerNum(text) {
+  const m = /(\d+)\.(\d+)\.(\d+)/.exec(String(text || ""));
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+function vlfVerNewer(a, b) {
+  for (let i = 0; i < 3; i++) { if (a[i] !== b[i]) return a[i] > b[i]; }
+  return false;
+}
+function vlfUpdateText(key) {
+  const en = lang === "en";
+  const map = {
+    title: en ? "Version " + (vlfUpd && vlfUpd.version) + " is out" : "Вышла версия " + (vlfUpd && vlfUpd.version),
+    update: en ? "Update" : "Обновить", later: en ? "Later" : "Позже", open: en ? "Open release" : "Открыть релиз",
+    loading: en ? "Downloading…" : "Загрузка…", installing: en ? "Installing, Villife will restart…" : "Установка, Villife перезапустится…",
+    error: en ? "Update failed" : "Не удалось обновиться", retry: en ? "Try again" : "Повторить",
+    none: en ? "You have the latest version" : "У тебя последняя версия", fail: en ? "Could not check for updates" : "Не удалось проверить обновления"
+  };
+  return map[key];
+}
+function vlfUpdateRender() {
+  let el = document.getElementById("vlf-update");
+  if (!vlfUpd || vlfUpd.hidden) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "vlf-update";
+    el.setAttribute("role", "status");
+    el.addEventListener("click", event => {
+      const act = event.target.closest("[data-upd]");
+      if (!act) return;
+      if (act.dataset.upd === "later") { vlfUpd.hidden = true; vlfUpdateRender(); }
+      else if (act.dataset.upd === "go") vlfUpdateStart();
+      else if (act.dataset.upd === "open") window.open(vlfUpd.page, "_blank");
+    });
+    document.body.appendChild(el);
+  }
+  const canInstall = !!(window.VLF_APP && window.VLF_APP.installed && vlfUpd.url);
+  let body;
+  if (vlfUpd.state === "loading") {
+    body = '<span class="vlf-upd-spin" aria-hidden="true"></span><div class="vlf-upd-copy"><strong>' + esc(vlfUpdateText(vlfUpd.percent >= 100 ? "installing" : "loading")) + '</strong><div class="vlf-upd-bar"><i style="width:' + Math.max(3, vlfUpd.percent || 0) + '%"></i></div></div>';
+  } else {
+    body = '<div class="vlf-upd-copy"><strong>' + esc(vlfUpd.state === "error" ? vlfUpdateText("error") : vlfUpdateText("title")) + "</strong>" +
+      (vlfUpd.error ? "<small>" + esc(vlfUpd.error) + "</small>" : "<small>" + esc(vlfUpd.tag) + "</small>") + "</div>" +
+      '<div class="vlf-upd-actions"><button type="button" class="btn btn-ghost" data-upd="later">' + esc(vlfUpdateText("later")) + "</button>" +
+      '<button type="button" class="btn vlf-upd-main" data-upd="' + (canInstall ? "go" : "open") + '">' + esc(vlfUpdateText(vlfUpd.state === "error" ? "retry" : canInstall ? "update" : "open")) + "</button></div>";
+  }
+  el.innerHTML = body;
+}
+async function vlfUpdateCheck(manual) {
+  const current = window.VLF_APP && vlfVerNum(window.VLF_APP.version);
+  if (!current || (current[0] === 0 && current[1] === 0 && current[2] === 0)) {
+    if (manual) toast(lang === "en" ? "Updates are available in the Windows app" : "Обновления доступны в приложении для Windows", "info", 2400);
+    return;
+  }
+  try {
+    const response = await fetch("https://api.github.com/repos/" + VLF_REPO + "/releases?per_page=8", { headers: { Accept: "application/vnd.github+json" } });
+    if (!response.ok) throw new Error("http " + response.status);
+    const list = await response.json();
+    const release = (Array.isArray(list) ? list : []).find(item => item && !item.draft && !item.prerelease && vlfVerNum(item.tag_name));
+    const latest = release && vlfVerNum(release.tag_name);
+    if (!latest || !vlfVerNewer(latest, current)) {
+      if (manual) toast(vlfUpdateText("none"), "success", 2200);
+      return;
+    }
+    const asset = (release.assets || []).find(item => item && item.name === "VillifeSetup.exe");
+    vlfUpd = { tag: release.tag_name, version: latest.join("."), url: asset ? asset.browser_download_url : "", page: release.html_url, state: "ready", percent: 0, hidden: false };
+    vlfUpdateRender();
+  } catch (error) {
+    if (manual) toast(vlfUpdateText("fail"), "error", 2400);
+  }
+}
+function vlfUpdateStart() {
+  if (!vlfUpd || !vlfUpd.url) return;
+  vlfUpd.state = "loading";
+  vlfUpd.percent = 0;
+  vlfUpd.error = "";
+  vlfUpdateRender();
+  sendWindowCommand("update-install:" + vlfUpd.url);
+}
+function vlfUpdateMessage(data) {
+  if (!vlfUpd) return;
+  if (data.indexOf("progress:") === 0) {
+    vlfUpd.state = "loading";
+    vlfUpd.percent = Number(data.slice(9)) || 0;
+  } else if (data.indexOf("error:") === 0) {
+    vlfUpd.state = "error";
+    vlfUpd.error = data.slice(6);
+    vlfUpd.hidden = false;
+  }
+  vlfUpdateRender();
+}
+function vlfUpdateInit() {
+  if (vlfGet("auto_update") !== "on") return;
+  setTimeout(() => vlfUpdateCheck(false), 6000);
+}
+
 initSettingsExtras();
+vlfUpdateInit();
 window.__vlfSettingsReady = true;
 
-const VLF_SYNC_API = window.VLF_API || "";
+const VLF_SYNC_API = window.VLF_API || "https://api.villife.org";
 let vlfSyncUser = null;
 let vlfCsrfTokenValue = null;
 var vlfSyncTimer = null;
