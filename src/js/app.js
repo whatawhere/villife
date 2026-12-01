@@ -359,18 +359,515 @@ const settingsText = {
 };
 const st = key => (settingsText[lang] && settingsText[lang][key]) || settingsText.ru[key] || key;
 
+/* ---------- Звук: эквалайзер, скорость, пространство ---------- */
+const FX_FREQS = [60, 150, 400, 1000, 2400, 15000];
+const FX_LABELS = ["60", "150", "400", "1k", "2.4k", "15k"];
+const FX_BUILTIN = [
+  { id: "flat", name: { ru: "Нейтральный", en: "Neutral" }, gains: [0, 0, 0, 0, 0, 0], pre: 0 },
+  { id: "bass", name: { ru: "Бас", en: "Bass" }, gains: [6, 4, 1, 0, 0, 0], pre: -3 },
+  { id: "vocal", name: { ru: "Вокал", en: "Vocal" }, gains: [-2, -1, 1, 3, 3, 1], pre: 0 },
+  { id: "bright", name: { ru: "Яркий", en: "Bright" }, gains: [-1, 0, 0, 2, 4, 6], pre: -2 },
+  { id: "night", name: { ru: "Ночной", en: "Night" }, gains: [3, 2, 0, -1, -2, -3], pre: 0 }
+];
+const FX_SPEEDS = { slowed: 0.85, default: 1, speed: 1.25 };
+const FX_SPATIAL = [0, 0.0625, 0.125, 0.25];
+const FX_ECHO = [{ wet: 0, fb: 0 }, { wet: 0.22, fb: 0.28 }, { wet: 0.4, fb: 0.48 }];
+const FX_LEVEL_NAMES = {
+  ru: [["Нет", "Медленно", "Средне", "Быстро"], ["Нет", "Лёгкое", "Сильное"]],
+  en: [["Off", "Slow", "Medium", "Fast"], ["Off", "Light", "Strong"]]
+};
+
+function fxRead(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return value === null || value === undefined ? fallback : value;
+  } catch (error) {
+    return fallback;
+  }
+}
+function fxWrite(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) {}
+}
+function fxDefault() {
+  return { mode: "default", rate: 1, preset: "flat", gains: [0, 0, 0, 0, 0, 0], pre: 0, spatial: 0, echo: 0 };
+}
+function fxClean(raw) {
+  const base = fxDefault();
+  if (!raw || typeof raw !== "object") return base;
+  const num = (value, min, max, fallback) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+  };
+  base.mode = ["slowed", "default", "speed", "custom"].includes(raw.mode) ? raw.mode : "default";
+  base.rate = num(raw.rate, 0.5, 2, 1);
+  base.preset = typeof raw.preset === "string" ? raw.preset : null;
+  if (Array.isArray(raw.gains) && raw.gains.length === 6) base.gains = raw.gains.map(value => num(value, -12, 12, 0));
+  base.pre = num(raw.pre, -12, 12, 0);
+  base.spatial = Math.round(num(raw.spatial, 0, FX_SPATIAL.length - 1, 0));
+  base.echo = Math.round(num(raw.echo, 0, FX_ECHO.length - 1, 0));
+  return base;
+}
+
+let fxGlobal = fxClean(fxRead("vlf_fx", null));
+let fxState = fxClean(fxGlobal);
+let fxUserPresets = fxRead("vlf_eq_presets", []).filter(item => item && typeof item.id === "string" && Array.isArray(item.gains));
+let fxStars = fxRead("vlf_eq_stars", []);
+let fxTrackMemory = fxRead("vlf_track_fx", {});
+let fxNodes = null;
+let fxNaming = false;
+
+function fxTrackKey(track) {
+  return track ? String(track.source || "") + ":" + String(track.id || "") : "";
+}
+function fxCurrentKey() {
+  return qIndex >= 0 && queue[qIndex] ? fxTrackKey(queue[qIndex]) : "";
+}
+function fxRate() {
+  return fxState.mode === "custom" ? fxState.rate : (FX_SPEEDS[fxState.mode] || 1);
+}
+function fxIsActive() {
+  return fxState.gains.some(value => value !== 0) || fxState.pre !== 0 || fxState.spatial > 0 || fxState.echo > 0 ||
+    vlfGet("normalize") === "on";
+}
+function fxAllPresets() {
+  const builtin = FX_BUILTIN.map(item => ({ id: item.id, name: item.name[lang === "en" ? "en" : "ru"], gains: item.gains, pre: item.pre, builtin: true }));
+  const user = fxUserPresets.map(item => ({ id: item.id, name: item.name, gains: item.gains, pre: item.pre || 0, builtin: false }));
+  return user.concat(builtin).map(item => Object.assign(item, { star: fxStars.includes(item.id) }))
+    .sort((a, b) => Number(b.star) - Number(a.star));
+}
+
+function buildFxChain(ctx) {
+  const input = ctx.createGain();
+  const filters = FX_FREQS.map((freq, index) => {
+    const filter = ctx.createBiquadFilter();
+    filter.type = index === 0 ? "lowshelf" : index === FX_FREQS.length - 1 ? "highshelf" : "peaking";
+    filter.frequency.value = freq;
+    filter.Q.value = 1.05;
+    filter.gain.value = 0;
+    return filter;
+  });
+  const pre = ctx.createGain();
+  const panner = ctx.createStereoPanner();
+  const lfo = ctx.createOscillator();
+  const lfoGain = ctx.createGain();
+  lfo.type = "sine";
+  lfo.frequency.value = 0.1;
+  lfoGain.gain.value = 0;
+  lfo.connect(lfoGain);
+  lfoGain.connect(panner.pan);
+  lfo.start();
+  const delay = ctx.createDelay(1);
+  delay.delayTime.value = 0.3;
+  const feedback = ctx.createGain();
+  feedback.gain.value = 0;
+  const wet = ctx.createGain();
+  wet.gain.value = 0;
+  const dry = ctx.createGain();
+  const comp = ctx.createDynamicsCompressor();
+  let node = input;
+  filters.forEach(filter => { node.connect(filter); node = filter; });
+  node.connect(pre);
+  pre.connect(panner);
+  panner.connect(dry);
+  panner.connect(delay);
+  delay.connect(feedback);
+  feedback.connect(delay);
+  delay.connect(wet);
+  dry.connect(comp);
+  wet.connect(comp);
+  comp.connect(ctx.destination);
+  return { input, filters, pre, panner, lfo, lfoGain, delay, feedback, wet, dry, comp };
+}
+
+function applyFxNodes() {
+  if (!fxNodes || !audioContext) return;
+  const now = audioContext.currentTime;
+  fxState.gains.forEach((value, index) => fxNodes.filters[index].gain.setTargetAtTime(value, now, 0.02));
+  fxNodes.pre.gain.setTargetAtTime(Math.pow(10, fxState.pre / 20), now, 0.02);
+  const speed = FX_SPATIAL[fxState.spatial] || 0;
+  if (speed) fxNodes.lfo.frequency.setTargetAtTime(speed, now, 0.05);
+  fxNodes.lfoGain.gain.setTargetAtTime(speed ? 0.9 : 0, now, 0.15);
+  const echo = FX_ECHO[fxState.echo] || FX_ECHO[0];
+  fxNodes.wet.gain.setTargetAtTime(echo.wet, now, 0.05);
+  fxNodes.feedback.gain.setTargetAtTime(echo.fb, now, 0.05);
+  const mono = vlfGet("mono") === "on";
+  fxNodes.input.channelCountMode = mono ? "explicit" : "max";
+  fxNodes.input.channelCount = mono ? 1 : 2;
+  fxNodes.input.channelInterpretation = "speakers";
+  const normalize = vlfGet("normalize") === "on";
+  const comp = fxNodes.comp;
+  comp.threshold.setTargetAtTime(normalize ? -26 : -1, now, 0.05);
+  comp.knee.setTargetAtTime(normalize ? 24 : 0, now, 0.05);
+  comp.ratio.setTargetAtTime(normalize ? 4 : 20, now, 0.05);
+  comp.attack.setTargetAtTime(normalize ? 0.012 : 0.003, now, 0.05);
+  comp.release.setTargetAtTime(normalize ? 0.25 : 0.1, now, 0.05);
+}
+
+function applyFxRate() {
+  const rate = fxRate();
+  [audio, standbyAudio].forEach(element => {
+    if (!element) return;
+    try {
+      element.defaultPlaybackRate = rate;
+      element.playbackRate = rate;
+      const keepPitch = fxState.mode === "default" || fxState.mode === "custom";
+      element.preservesPitch = keepPitch;
+      element.webkitPreservesPitch = keepPitch;
+    } catch (error) {}
+  });
+}
+
+async function applyFx() {
+  applyFxRate();
+  const gesture = !navigator.userActivation || navigator.userActivation.hasBeenActive;
+  if (fxIsActive() && (audioContext || gesture)) {
+    try { await ensureAudioGraph(); } catch (error) { console.error("Equalizer could not start.", error); }
+  }
+  applyFxNodes();
+  renderFxPopover();
+  const toggle = $("pl-fx-toggle");
+  if (toggle) toggle.classList.toggle("is-active", fxIsActive() || fxRate() !== 1);
+}
+
+function fxCommit() {
+  const key = fxCurrentKey();
+  if (key && fxTrackMemory[key]) {
+    fxTrackMemory[key] = fxClean(fxState);
+    fxWrite("vlf_track_fx", fxTrackMemory);
+  } else {
+    fxGlobal = fxClean(fxState);
+    fxWrite("vlf_fx", fxGlobal);
+  }
+  applyFx();
+}
+
+function fxOnTrackChange(track) {
+  const key = fxTrackKey(track);
+  fxState = fxClean(key && fxTrackMemory[key] ? fxTrackMemory[key] : fxGlobal);
+  applyFx();
+}
+
+function fxSetBand(index, value) {
+  fxState.gains[index] = Math.min(12, Math.max(-12, Math.round(value * 2) / 2));
+  const user = fxUserPresets.find(item => item.id === fxState.preset);
+  if (user) {
+    user.gains = fxState.gains.slice();
+    user.pre = fxState.pre;
+    fxWrite("vlf_eq_presets", fxUserPresets);
+  } else {
+    fxState.preset = null;
+  }
+}
+
+function fxSelectPreset(id) {
+  const preset = fxAllPresets().find(item => item.id === id);
+  if (!preset) return;
+  fxState.preset = preset.id;
+  fxState.gains = preset.gains.slice();
+  fxState.pre = preset.pre || 0;
+  fxCommit();
+}
+
+function fxAddPreset(name, source) {
+  const base = source || { gains: fxState.gains, pre: fxState.pre };
+  const preset = {
+    id: "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+    name: String(name || "").trim().slice(0, 24) || (lang === "en" ? "My preset" : "Мой пресет"),
+    gains: base.gains.map(Number).slice(0, 6),
+    pre: Number(base.pre) || 0
+  };
+  fxUserPresets.push(preset);
+  fxWrite("vlf_eq_presets", fxUserPresets);
+  fxState.preset = preset.id;
+  fxState.gains = preset.gains.slice();
+  fxState.pre = preset.pre;
+  return preset;
+}
+
+const fxIcons = {
+  slowed: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/></svg>',
+  speed: '<svg viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 8-12h-6z"/></svg>',
+  custom: '<svg viewBox="0 0 24 24"><path d="M4 8h9m5 0h2M4 16h2m5 0h9"/><circle cx="15.5" cy="8" r="2.3"/><circle cx="8.5" cy="16" r="2.3"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.2 6L12 16.8 6.5 19.6l1.2-6L3.2 9.4l6.1-.8z"/></svg>',
+  neutral: '<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>',
+  copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  bookmark: '<svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg>'
+};
+
+function fxText() {
+  return lang === "en" ? {
+    speed: "Speed", slowed: "Slowed", normal: "Default", fast: "Speed", custom: "Custom", eq: "Equalizer",
+    gain: "Gain", unit: "dB", space: "Space", circle: "Around you", echo: "Echo", remember: "Remember for this track",
+    forget: "Remembered · forget", copy: "Duplicate", del: "Delete", add: "Save as preset", name: "Preset name", ok: "Save",
+    rate: "Speed", noTrack: "Play a track first"
+  } : {
+    speed: "Скорость", slowed: "Slowed", normal: "Default", fast: "Speed", custom: "Своя", eq: "Эквалайзер",
+    gain: "Усиление", unit: "дБ", space: "Пространство", circle: "Звук по кругу", echo: "Эхо", remember: "Запомнить",
+    forget: "Запомнено · забыть", copy: "Дублировать", del: "Удалить", add: "Сохранить как пресет", name: "Название пресета", ok: "Сохранить",
+    rate: "Скорость", noTrack: "Сначала включи трек"
+  };
+}
+
+function fxDb(value) {
+  const n = Math.round(value * 2) / 2;
+  return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toString().replace(".", ",");
+}
+
+function renderFxPopover() {
+  const box = $("fx-popover");
+  if (!box || box.hidden) return;
+  const tx = fxText();
+  const levels = FX_LEVEL_NAMES[lang === "en" ? "en" : "ru"];
+  const presets = fxAllPresets();
+  const selected = presets.find(item => item.id === fxState.preset);
+  const key = fxCurrentKey();
+  const remembered = !!(key && fxTrackMemory[key]);
+  const mode = (id, label, icon) => '<button type="button" class="fx-chip' + (fxState.mode === id ? " is-on" : "") + '" data-fx-mode="' + id + '">' + (icon || "") + "<span>" + label + "</span></button>";
+  const active = box.contains(document.activeElement) ? document.activeElement.getAttribute("data-fx-focus") : null;
+  box.innerHTML =
+    '<div class="fx-title">' + tx.speed + "</div>" +
+    '<div class="fx-chips">' + mode("slowed", tx.slowed, fxIcons.slowed) + mode("default", tx.normal) + mode("speed", tx.fast, fxIcons.speed) + mode("custom", tx.custom, fxIcons.custom) + "</div>" +
+    (fxState.mode === "custom"
+      ? '<div class="fx-custom"><input type="range" class="slider fx-rate" min="0.5" max="2" step="0.05" value="' + fxState.rate + '" data-fx-focus="rate" aria-label="' + tx.rate + '"><b>' + fxState.rate.toFixed(2).replace(/\.?0+$/, "") + "×</b></div>"
+      : "") +
+    '<div class="fx-head"><div class="fx-title">' + tx.eq + '</div><div class="fx-tools">' +
+      '<button type="button" class="fx-tool" data-fx-act="copy" title="' + tx.copy + '" aria-label="' + tx.copy + '">' + fxIcons.copy + "</button>" +
+      '<button type="button" class="fx-tool" data-fx-act="delete" title="' + tx.del + '" aria-label="' + tx.del + '"' + (selected && !selected.builtin ? "" : " disabled") + ">" + fxIcons.trash + "</button>" +
+      '<button type="button" class="fx-tool" data-fx-act="add" title="' + tx.add + '" aria-label="' + tx.add + '">' + fxIcons.plus + "</button>" +
+    "</div></div>" +
+    (fxNaming
+      ? '<form class="fx-name" data-fx-name><input type="text" maxlength="24" placeholder="' + tx.name + '" data-fx-focus="name" autocomplete="off"><button type="submit" class="fx-chip is-on">' + tx.ok + "</button></form>"
+      : "") +
+    '<div class="fx-chips fx-presets">' + presets.map(item =>
+      '<span class="fx-chip fx-preset' + (fxState.preset === item.id ? " is-on" : "") + '" data-fx-preset="' + esc(item.id) + '" role="button" tabindex="0">' +
+        '<i class="fx-star' + (item.star ? " is-on" : "") + '" data-fx-star="' + esc(item.id) + '" role="button" aria-label="★">' + (item.id === "flat" && !item.star ? fxIcons.neutral : fxIcons.star) + "</i>" +
+        "<span>" + esc(item.name) + "</span></span>").join("") + "</div>" +
+    '<div class="fx-bands">' + FX_LABELS.map((label, index) =>
+      '<div class="fx-band"><div class="fx-v" data-fx-band="' + index + '" role="slider" tabindex="0" aria-orientation="vertical" aria-label="' + label + ' Hz" aria-valuemin="-12" aria-valuemax="12" aria-valuenow="' + fxState.gains[index] + '" aria-valuetext="' + fxDb(fxState.gains[index]) + " " + tx.unit + '">' +
+        '<div class="fx-v-in"><i class="fx-v-fill" style="' + fxFillStyle(fxState.gains[index]) + '"></i><b class="fx-v-thumb" style="top:' + fxThumbTop(fxState.gains[index]) + '%"></b></div></div><span>' + label + "</span></div>").join("") + "</div>" +
+    '<label class="fx-row fx-gain" style="--p:' + Math.round((fxState.pre + 12) / 24 * 100) + '%"><span>' + tx.gain + "</span><b>" + fxDb(fxState.pre) + " " + tx.unit + '</b><input type="range" min="-12" max="12" step="0.5" value="' + fxState.pre + '" data-fx-focus="pre" aria-label="' + tx.gain + '"></label>' +
+    '<div class="fx-title">' + tx.space + "</div>" +
+    '<button type="button" class="fx-row" data-fx-cycle="spatial"><span>' + tx.circle + "</span><b>" + levels[0][fxState.spatial] + "</b></button>" +
+    '<button type="button" class="fx-row" data-fx-cycle="echo"><span>' + tx.echo + "</span><b>" + levels[1][fxState.echo] + "</b></button>" +
+    '<button type="button" class="fx-remember' + (remembered ? " is-on" : "") + '" data-fx-act="remember"' + (key ? "" : " disabled") + ">" + fxIcons.bookmark + "<span>" + (key ? (remembered ? tx.forget : tx.remember) : tx.noTrack) + "</span></button>";
+  if (active) {
+    const again = box.querySelector('[data-fx-focus="' + active + '"]');
+    if (again) again.focus();
+  }
+  if (fxNaming) {
+    const input = box.querySelector("[data-fx-name] input");
+    if (input && !active) input.focus();
+  }
+}
+
+function fxThumbTop(value) {
+  return Math.round((1 - (value + 12) / 24) * 1000) / 10;
+}
+function fxFillStyle(value) {
+  const mid = 50;
+  const top = fxThumbTop(value);
+  return "top:calc(" + Math.min(mid, top) + "% - 0.75rem);height:calc(" + Math.abs(top - mid) + "% + 1.5rem)";
+}
+
+function fxPopoverOpen() {
+  const box = $("fx-popover");
+  return !!box && !box.hidden;
+}
+
+let fxPopoverTimer = null;
+function setFxPopover(open, returnFocus) {
+  const box = $("fx-popover");
+  clearTimeout(fxPopoverTimer);
+  $("pl-fx-toggle").setAttribute("aria-expanded", String(open));
+  if (open) {
+    box.hidden = false;
+    fxNaming = false;
+    renderFxPopover();
+    void box.offsetWidth;
+    box.classList.add("is-open");
+    return;
+  }
+  box.classList.remove("is-open");
+  fxPopoverTimer = setTimeout(() => { box.hidden = true; }, 220);
+  if (returnFocus) $("pl-fx-toggle").focus();
+}
+
+function initFxUi() {
+  const box = $("fx-popover");
+  $("pl-fx-toggle").addEventListener("click", () => setFxPopover(box.hidden));
+  document.addEventListener("pointerdown", event => {
+    if (!box.hidden && !event.target.closest(".pl-right")) setFxPopover(false);
+  });
+
+  box.addEventListener("click", event => {
+    const star = event.target.closest("[data-fx-star]");
+    if (star) {
+      event.stopPropagation();
+      const id = star.dataset.fxStar;
+      fxStars = fxStars.includes(id) ? fxStars.filter(item => item !== id) : fxStars.concat(id);
+      fxWrite("vlf_eq_stars", fxStars);
+      renderFxPopover();
+      return;
+    }
+    const preset = event.target.closest("[data-fx-preset]");
+    if (preset) { fxSelectPreset(preset.dataset.fxPreset); return; }
+    const modeButton = event.target.closest("[data-fx-mode]");
+    if (modeButton) {
+      fxState.mode = modeButton.dataset.fxMode;
+      fxCommit();
+      return;
+    }
+    const cycle = event.target.closest("[data-fx-cycle]");
+    if (cycle) {
+      const name = cycle.dataset.fxCycle;
+      const max = name === "spatial" ? FX_SPATIAL.length : FX_ECHO.length;
+      fxState[name] = (fxState[name] + 1) % max;
+      fxCommit();
+      return;
+    }
+    const act = event.target.closest("[data-fx-act]");
+    if (!act || act.disabled) return;
+    const kind = act.dataset.fxAct;
+    if (kind === "add") {
+      fxNaming = !fxNaming;
+      renderFxPopover();
+    } else if (kind === "copy") {
+      const current = fxAllPresets().find(item => item.id === fxState.preset);
+      fxAddPreset(current ? current.name + " 2" : "", null);
+      fxCommit();
+    } else if (kind === "delete") {
+      const id = fxState.preset;
+      fxUserPresets = fxUserPresets.filter(item => item.id !== id);
+      fxStars = fxStars.filter(item => item !== id);
+      fxWrite("vlf_eq_presets", fxUserPresets);
+      fxWrite("vlf_eq_stars", fxStars);
+      fxState.preset = null;
+      fxCommit();
+    } else if (kind === "remember") {
+      const key = fxCurrentKey();
+      if (!key) return;
+      if (fxTrackMemory[key]) delete fxTrackMemory[key];
+      else fxTrackMemory[key] = fxClean(fxState);
+      fxWrite("vlf_track_fx", fxTrackMemory);
+      renderFxPopover();
+      toast(fxTrackMemory[key] ? (lang === "en" ? "Sound saved for this track" : "Звук запомнен для этого трека") : (lang === "en" ? "Track settings cleared" : "Настройки трека сброшены"));
+    }
+  });
+  box.addEventListener("keydown", event => {
+    const preset = event.target.closest && event.target.closest("[data-fx-preset]");
+    if (preset && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      fxSelectPreset(preset.dataset.fxPreset);
+    }
+  });
+  box.addEventListener("submit", event => {
+    event.preventDefault();
+    const input = box.querySelector("[data-fx-name] input");
+    fxAddPreset(input ? input.value : "", null);
+    fxNaming = false;
+    fxCommit();
+  });
+  box.addEventListener("input", event => {
+    const target = event.target;
+    if (target.matches(".fx-rate")) {
+      fxState.rate = Number(target.value);
+      applyFxRate();
+      const label = target.nextElementSibling;
+      if (label) label.textContent = fxState.rate.toFixed(2).replace(/\.?0+$/, "") + "×";
+    } else if (target.matches('[data-fx-focus="pre"]')) {
+      fxState.pre = Number(target.value);
+      const user = fxUserPresets.find(item => item.id === fxState.preset);
+      if (user) { user.pre = fxState.pre; fxWrite("vlf_eq_presets", fxUserPresets); }
+      const row = target.closest(".fx-gain");
+      row.style.setProperty("--p", Math.round((fxState.pre + 12) / 24 * 100) + "%");
+      row.querySelector("b").textContent = fxDb(fxState.pre) + " " + fxText().unit;
+      applyFxNodes();
+    }
+  });
+  box.addEventListener("change", event => {
+    if (event.target.matches(".fx-rate, [data-fx-focus='pre']")) fxCommit();
+  });
+
+  let dragBand = null;
+  const bandValue = (element, clientY) => {
+    const rect = (element.querySelector(".fx-v-in") || element).getBoundingClientRect();
+    return Math.max(-12, Math.min(12, (0.5 - (clientY - rect.top) / rect.height) * 24));
+  };
+  const paintBand = element => {
+    const index = Number(element.dataset.fxBand);
+    const value = fxState.gains[index];
+    element.querySelector(".fx-v-thumb").style.top = fxThumbTop(value) + "%";
+    element.querySelector(".fx-v-fill").setAttribute("style", fxFillStyle(value));
+    element.setAttribute("aria-valuenow", String(value));
+    element.setAttribute("aria-valuetext", fxDb(value) + " " + fxText().unit);
+  };
+  box.addEventListener("pointerdown", event => {
+    const band = event.target.closest("[data-fx-band]");
+    if (!band) return;
+    dragBand = band;
+    band.setPointerCapture(event.pointerId);
+    fxSetBand(Number(band.dataset.fxBand), bandValue(band, event.clientY));
+    paintBand(band);
+    ensureAudioGraph().then(applyFxNodes).catch(() => {});
+    applyFxNodes();
+    event.preventDefault();
+  });
+  box.addEventListener("pointermove", event => {
+    if (!dragBand) return;
+    fxSetBand(Number(dragBand.dataset.fxBand), bandValue(dragBand, event.clientY));
+    paintBand(dragBand);
+    applyFxNodes();
+  });
+  const endDrag = () => {
+    if (!dragBand) return;
+    dragBand = null;
+    fxCommit();
+  };
+  box.addEventListener("pointerup", endDrag);
+  box.addEventListener("pointercancel", endDrag);
+  box.addEventListener("dblclick", event => {
+    const band = event.target.closest("[data-fx-band]");
+    if (!band) return;
+    fxSetBand(Number(band.dataset.fxBand), 0);
+    fxCommit();
+  });
+  box.addEventListener("keydown", event => {
+    const band = event.target.closest && event.target.closest("[data-fx-band]");
+    if (!band) return;
+    const step = event.key === "ArrowUp" || event.key === "ArrowRight" ? 0.5 : event.key === "ArrowDown" || event.key === "ArrowLeft" ? -0.5 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const index = Number(band.dataset.fxBand);
+    fxSetBand(index, fxState.gains[index] + step);
+    paintBand(band);
+    applyFxNodes();
+    clearTimeout(box._fxKeyTimer);
+    box._fxKeyTimer = setTimeout(fxCommit, 350);
+  });
+  applyFxRate();
+  [audio, standbyAudio].forEach(element => element.addEventListener("play", () => {
+    if (audioContext && audioContext.state === "suspended") audioContext.resume().catch(() => {});
+  }));
+  $("pl-fx-toggle").classList.toggle("is-active", fxIsActive() || fxRate() !== 1);
+}
+
 async function ensureAudioGraph() {
   if (!audioContext) {
     const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextConstructor) throw new Error("Web Audio is not supported.");
     audioContext = new AudioContextConstructor();
+    fxNodes = buildFxChain(audioContext);
     [audioDeck, standbyDeck].forEach((deck, index) => {
       deck.source = audioContext.createMediaElementSource(deck.element);
       deck.gain = audioContext.createGain();
       deck.gain.gain.value = index === 0 ? 1 : 0;
       deck.source.connect(deck.gain);
-      deck.gain.connect(audioContext.destination);
+      deck.gain.connect(fxNodes.input);
     });
+    applyFxNodes();
+    if (typeof applyAudioOutput === "function") applyAudioOutput();
   }
   if (audioContext.state === "closed") throw new Error("The audio context is closed.");
   if (audioContext.state !== "running") await audioContext.resume();
@@ -800,7 +1297,9 @@ function shortId(id) {
   return (parts.length > 1 ? parts[0] + ":" : "") + bare.slice(0, 6) + "…";
 }
 
+const TOAST_ERRORS = ["playback_error", "spotify_full_track_unavailable", "search_error", "artist_error", "import_fail"];
 function toast(msg, type = "success", duration = 1800) {
+  if (type !== "info" && vlfGet("toasts") === "off" && !TOAST_ERRORS.some(key => msg === t(key))) return;
   const el = $("toast");
   el.querySelector(".toast-message").textContent = msg;
   el.classList.toggle("toast-info", type === "info");
@@ -1024,6 +1523,7 @@ function applyI18n() {
     el.setAttribute("aria-label", st(el.dataset.settingsPlaceholder));
   });
   document.querySelector(".settings-nav").setAttribute("aria-label", st("settings_sections_label"));
+  if (window.__vlfSettingsReady) buildSettingsExtras();
   document.querySelectorAll("[data-settings-accent-group]").forEach(el => {
     el.setAttribute("aria-label", st(el.dataset.settingsAccentGroup));
   });
@@ -2185,8 +2685,9 @@ function addToQueue(track) {
 }
 
 function recordHistory(track) {
-  if (!track) return;
+  if (!track || vlfGet("history") === "off") return;
   if (historyTracks.length && sameTrack(historyTracks[0], track)) return;
+  vlfStatsRecord(track);
   historyTracks = [track].concat(historyTracks.filter(item => !sameTrack(item, track))).slice(0, 100);
   try {
     localStorage.setItem("velo_history", JSON.stringify(historyTracks));
@@ -2694,7 +3195,7 @@ async function startTrack(list, index, requestId) {
     if (tr.source === "spotify") toast(t("spotify_full_track_unavailable"));
     return;
   }
-  if ($("settings-crossfade").checked) {
+  if ($("settings-crossfade").checked || fxIsActive()) {
     try {
       await ensureAudioGraph();
     } catch (error) {
@@ -2964,6 +3465,7 @@ function renderPlayer() {
   if (qIndex < 0 || !queue[qIndex]) {
     syncTrayStatus(null);
     pl.classList.add("off");
+    updateWindowTitle();
     if (!$("mini-player").hidden) toggleMiniPlayer(false);
     updateMediaMetadata(null);
     updateDiscordPresence();
@@ -2975,7 +3477,11 @@ function renderPlayer() {
   if (tr.id !== lastRenderedTrackId) {
     if (lastRenderedTrackId !== null) crossFade(["pl-art", "pl-title", "pl-artist", "mini-player-art", "mini-player-title"]);
     lastRenderedTrackId = tr.id;
+    fxOnTrackChange(tr);
+    saveSession();
+    if (vlfGet("track_toast") === "on" && !audio.paused) toast((tr.title || "") + (tr.artist ? " — " + tr.artist : ""), "info", 2600);
   }
+  updateWindowTitle();
   syncTrayStatus(tr);
   if (view === "wave") renderWave(tr);
   $("mini-player-art").innerHTML = artHtml(tr);
@@ -3358,7 +3864,7 @@ function updateMediaMetadata(track) {
 
 function updateDiscordPresence() {
   if (!window.chrome || !window.chrome.webview) return;
-  const track = qIndex >= 0 ? queue[qIndex] : null;
+  const track = qIndex >= 0 && vlfGet("discord") !== "off" ? queue[qIndex] : null;
   const message = track ? {
     active: true,
     trackId: String(track.id || ""),
@@ -3970,6 +4476,7 @@ function enterApp() {
   welcome.classList.add("leaving");
   setTimeout(() => { welcome.style.display = "none"; }, 750);
   setTimeout(() => $("search-input").focus(), 350);
+  restoreSession();
 }
 
 document.querySelectorAll("#welcome .lang-card").forEach(card => {
@@ -4281,20 +4788,7 @@ document.addEventListener("keydown", event => {
   const target = event.target;
   if (target && (target.isContentEditable || target.closest &&
       target.closest("input, textarea, select, button, a, [role='button']"))) return;
-  if (event.code === "Space") {
-    event.preventDefault();
-    togglePlay();
-  } else if (event.key === "ArrowLeft" && qIndex >= 0) {
-    event.preventDefault();
-    seekAudio(Math.max(0, audio.currentTime - 5));
-  } else if (event.key === "ArrowRight" && qIndex >= 0 && Number.isFinite(audio.duration)) {
-    event.preventDefault();
-    seekAudio(Math.min(audio.duration, audio.currentTime + 5));
-  } else if (event.key.toLowerCase() === "n") {
-    step(1);
-  } else if (event.key.toLowerCase() === "p") {
-    previousTrack();
-  }
+  vlfHandleHotkey(event);
 });
 
 function normalizeSettingsSearch(value) {
@@ -4308,6 +4802,7 @@ function activateSettingsTab(tabId) {
   document.querySelectorAll(".settings-section").forEach(section => {
     section.classList.toggle("active", section.dataset.settingsPanel === tabId);
   });
+  if (typeof vlfOnTab === "function" && window.__vlfSettingsReady) vlfOnTab(tabId);
 }
 
 function loadAccount() {
@@ -4581,7 +5076,7 @@ function updateSettingsSearch() {
     const navTitle = navItem?.innerText || "";
     const heading = section.querySelector("h2")?.innerText || "";
     const description = section.querySelector(":scope > .settings-description")?.innerText || "";
-    const candidates = [...section.querySelectorAll(":scope > .settings-choice-row, :scope > .theme-accent-section, :scope > .settings-actions, :scope > .settings-stats, :scope > .settings-row, :scope > .account-card, :scope > .account-field, :scope > .about-hero, :scope > .about-title, :scope > .about-intro, :scope > .about-details, :scope > .about-account")];
+    const candidates = [...section.querySelectorAll(":scope > .settings-choice-row, :scope > .settings-block, :scope > .workshop, :scope > .theme-accent-section, :scope > .settings-actions, :scope > .settings-stats, :scope > .settings-row, :scope > .account-card, :scope > .account-field, :scope > .about-hero, :scope > .about-title, :scope > .about-intro, :scope > .about-details, :scope > .about-account")];
     const titleMatches = !query || normalizeSettingsSearch(`${navTitle} ${heading} ${description}`).includes(query);
     const matchingCandidates = candidates.filter(candidate => normalizeSettingsSearch(candidate.innerText).includes(query));
     candidatesBySection.set(section, candidates);
@@ -4615,12 +5110,6 @@ function updateSettingsSearch() {
   $("settings-search-empty").hidden = !query || visibleTabs.length > 0;
 }
 
-document.querySelectorAll(".settings-nav-item").forEach(item => {
-  item.addEventListener("click", () => {
-    activateSettingsTab(item.dataset.settingsTab);
-    updateSettingsSearch();
-  });
-});
 
 $("settings-search-input").addEventListener("input", updateSettingsSearch);
 $("settings-search-input").addEventListener("keydown", event => {
@@ -5356,38 +5845,17 @@ $("pl-vol").addEventListener("input", e => {
 });
 
 $("pl-volume-toggle").addEventListener("click", () => {
-  setVolumePopoverOpen($("pl-volume-popover").hidden);
-});
-
-function setVolumePopoverOpen(open, returnFocus) {
-  const popover = $("pl-volume-popover");
-  clearTimeout(volumePopoverTimer);
-  $("pl-volume-toggle").setAttribute("aria-expanded", String(open));
-  if (open) {
-    popover.hidden = false;
-    void popover.offsetWidth;
-    popover.classList.add("is-open");
-    $("pl-vol").focus();
-    return;
-  }
-  popover.classList.remove("is-open");
-  volumePopoverTimer = setTimeout(() => {
-    popover.hidden = true;
-    volumePopoverTimer = null;
-  }, 240);
-  if (returnFocus) $("pl-volume-toggle").focus();
-}
-
-$("pl-mute").addEventListener("click", () => {
+  if (audio.volume === 0) setPlaybackVolume(0.5);
   setPlaybackMuted(!audio.muted);
   updateMuteIcon();
 });
 
-document.addEventListener("pointerdown", e => {
-  if (!e.target.closest(".pl-right")) {
-    if (!$("pl-volume-popover").hidden) setVolumePopoverOpen(false);
-  }
-});
+$("pl-vol-group").addEventListener("wheel", e => {
+  e.preventDefault();
+  setPlaybackMuted(false);
+  setPlaybackVolume(audio.volume + (e.deltaY < 0 ? 0.05 : -0.05));
+  updateMuteIcon();
+}, { passive: false });
 
 document.addEventListener("keydown", e => {
   if (!$("confirm-overlay").hidden) {
@@ -5417,15 +5885,13 @@ document.addEventListener("keydown", e => {
     setNowPlayingOpen(false);
     return;
   }
-  if (e.key === "Escape" && !$("pl-volume-popover").hidden) {
-    setVolumePopoverOpen(false, true);
+  if (e.key === "Escape" && typeof fxPopoverOpen === "function" && fxPopoverOpen()) {
+    setFxPopover(false, true);
   }
 });
 
 function updateMuteIcon() {
   const muted = audio.muted || audio.volume === 0;
-  document.querySelector(".i-vol").style.display = muted ? "none" : "";
-  document.querySelector(".i-mute").style.display = muted ? "" : "none";
   document.querySelector(".i-vol-trigger").style.display = muted ? "none" : "";
   document.querySelector(".i-mute-trigger").style.display = muted ? "" : "none";
   $("pl-volume-value").textContent = Math.round(audio.volume * 100) + "%";
@@ -5656,7 +6122,8 @@ function addTrackToPlaylist(playlist, track) {
     toast(ht("menu_playlist_exists"));
     return;
   }
-  playlist.tracks.push(track);
+  if (vlfGet("add_to_playlist") === "start") playlist.tracks.unshift(track);
+  else playlist.tracks.push(track);
   savePlaylists();
   toast(ht("menu_playlist_added"));
   if (activePlaylist && samePlaylistIdentity(activePlaylist, playlist)) {
@@ -5790,11 +6257,586 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape" && !$("track-info-overlay").classList.contains("off")) closeTrackInfo();
 });
 
+/* ---------- Настройки: схема, горячие клавиши, статистика ---------- */
+const VLF_DEFAULTS = {
+  normalize: "off", mono: "off", output: "", add_to_playlist: "end", power_save: "off", font: "brand",
+  history: "on", sync: "on", profile_top: "on", profile_playlists: "on", toasts: "on", track_toast: "off",
+  discord: "on", title_track: "off", pl_bar: "normal", pl_time: "on", pl_cover: "m", restore: "none",
+  mini_opacity: "100", mini_size: "normal", mini_nav: "on", custom_css: ""
+};
+const L = value => (value && typeof value === "object") ? (value[lang === "en" ? "en" : "ru"] || value.ru) : value;
+
+function vlfGet(key) {
+  try {
+    const value = localStorage.getItem("vlf_s_" + key);
+    return value === null ? VLF_DEFAULTS[key] : value;
+  } catch (error) {
+    return undefined;
+  }
+}
+function vlfPut(key, value) {
+  try { localStorage.setItem("vlf_s_" + key, String(value)); } catch (error) {}
+  vlfApply(key);
+}
+
+const VLF_ICONS = {
+  dot: '<circle cx="12" cy="12" r="3"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  shield: '<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
+  chart: '<path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/>',
+  bell: '<path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
+  audio: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/>',
+  storage: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/>',
+  plug: '<path d="M9 3v5m6-5v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5"/>',
+  keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7 14h10"/>',
+  import: '<path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 11v5m0-8h.01"/>',
+  look: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
+  player: '<rect x="3.5" y="3.5" width="17" height="17" rx="5.5"/><path d="M10.2 8.8v6.4l5-3.2z" fill="currentColor"/>',
+  mini: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><rect x="12" y="11.2" width="6" height="4.3" rx="1.1"/>',
+  brush: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4a3.6 3.6 0 0 0 3.6-3.6C21 7.3 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
+  workshop: '<path d="M12 3 4 7.4v9.2L12 21l8-4.4V7.4z"/><path d="m4 7.4 8 4.4 8-4.4M12 11.8V21"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  sliders: '<path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  trash: '<path d="M3 6h18m-2 0-.9 14H5.9L5 6m4 0V4h6v2m-5 4v6m4-6v6"/>',
+  sync: '<path d="M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5M4 13a8 8 0 0 0 14 4l2-2m0 5v-5h-5"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  text: '<path d="M4 7V5h16v2M9 20h6M12 5v15"/>',
+  code: '<path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-10-2 12"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/>'
+};
+function vlfIcon(name) {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (VLF_ICONS[name] || VLF_ICONS.dot) + "</svg>";
+}
+
+const VLF_TABS = {
+  account: { icon: "person", title: { ru: "Профиль", en: "Profile" } },
+  privacy: { icon: "shield", title: { ru: "Приватность", en: "Privacy" }, desc: { ru: "Что приложение запоминает и показывает в профиле.", en: "What the app remembers and shows on your profile." } },
+  stats: { icon: "chart", title: { ru: "Статистика", en: "Statistics" }, desc: { ru: "Твоё прослушивание — считается только на этом устройстве.", en: "Your listening, counted on this device only." } },
+  notifications: { icon: "bell", title: { ru: "Уведомления", en: "Notifications" }, desc: { ru: "Подсказки и сообщения внутри приложения.", en: "In-app hints and messages." } },
+  general: { icon: "gear", title: { ru: "Общее", en: "General" }, desc: { ru: "Язык, библиотека и поведение приложения.", en: "Language, library and app behaviour." } },
+  audio: { icon: "audio", title: { ru: "Аудио", en: "Audio" }, desc: { ru: "Громкость, переходы и обработка звука.", en: "Volume, transitions and sound processing." } },
+  storage: { icon: "storage", title: { ru: "Хранилище", en: "Storage" }, desc: { ru: "Треки и настройки хранятся локально в этом приложении.", en: "Tracks and settings are stored locally in this app." } },
+  integrations: { icon: "plug", title: { ru: "Интеграции", en: "Integrations" }, desc: { ru: "Связь с другими приложениями.", en: "Connections with other apps." } },
+  hotkeys: { icon: "keyboard", title: { ru: "Клавиши", en: "Hotkeys" }, desc: { ru: "Нажми на сочетание, чтобы назначить новое. Backspace — убрать, Esc — отмена.", en: "Click a shortcut to rebind it. Backspace clears it, Esc cancels." } },
+  collection: { icon: "import", title: { ru: "Импорт и экспорт", en: "Import & export" } },
+  about: { icon: "info", title: { ru: "Об приложении", en: "About" } },
+  look: { icon: "look", title: { ru: "Вид", en: "Look" }, desc: { ru: "Тема, цвета, шрифт и компоновка приложения.", en: "Theme, colours, font and layout." } },
+  player: { icon: "player", title: { ru: "Плеер", en: "Player" }, desc: { ru: "Как выглядит и ведёт себя нижняя панель.", en: "How the bottom bar looks and behaves." } },
+  miniplayer: { icon: "mini", title: { ru: "Мини плеер", en: "Mini player" }, desc: { ru: "Компактное окно с управлением.", en: "The compact window with controls." } },
+  custom: { icon: "brush", title: { ru: "Кастом", en: "Custom" }, desc: { ru: "Свой фон, прозрачность панелей и собственный CSS.", en: "Your own background, panel opacity and CSS." } },
+  workshop: { icon: "workshop", title: { ru: "Мастерская", en: "Workshop" }, desc: { ru: "Темы, фоны и эквалайзеры от других пользователей.", en: "Themes, backgrounds and equalizers from other people." } }
+};
+const VLF_NAV = [
+  { title: { ru: "Аккаунт", en: "Account" }, tabs: ["account", "privacy", "stats", "notifications"] },
+  { title: { ru: "Приложение", en: "App" }, tabs: ["general", "audio", "storage", "integrations", "hotkeys", "collection", "about"] },
+  { title: { ru: "Интерфейс", en: "Interface" }, tabs: ["look", "player", "miniplayer", "custom", "workshop"] }
+];
+
+const VLF_ROWS = {
+  general: [
+    { t: "choice", key: "add_to_playlist", icon: "music", title: { ru: "Добавление в плейлист", en: "Adding to a playlist" }, desc: { ru: "Куда встаёт трек, добавленный в плейлист.", en: "Where a track lands when added to a playlist." }, opts: [["start", { ru: "В начало", en: "To the top" }], ["end", { ru: "В конец", en: "To the end" }]] },
+    { t: "choice", key: "power_save", icon: "clock", title: { ru: "Экономия ресурсов", en: "Power saving" }, desc: { ru: "Когда отключать анимации и размытие.", en: "When to turn off animations and blur." }, opts: [["off", { ru: "Выключено", en: "Off" }], ["minimized", { ru: "При сворачивании", en: "When minimized" }], ["background", { ru: "В фоне", en: "In background" }]] },
+    { t: "button", icon: "sync", title: { ru: "Синхронизировать", en: "Sync now" }, desc: { ru: "Подтянуть медиатеку с других устройств.", en: "Pull your library from other devices." }, label: { ru: "Синхронизировать", en: "Sync" }, run: () => vlfSyncNow() }
+  ],
+  audio: [
+    { t: "switch", key: "normalize", icon: "sliders", title: { ru: "Нормализация громкости", en: "Volume normalization" }, desc: { ru: "Выравнивает громкость треков, чтобы они звучали примерно одинаково.", en: "Evens out loud and quiet tracks." } },
+    { t: "switch", key: "mono", icon: "audio", title: { ru: "Моно", en: "Mono audio" }, desc: { ru: "Свести левый и правый канал в один.", en: "Mix left and right channels into one." } },
+    { t: "output" }
+  ],
+  storage: [
+    { t: "button", icon: "reset", title: { ru: "Настройки треков", en: "Track settings" }, desc: { ru: "Скорость, эквалайзер и пространство, запомненные для отдельных треков.", en: "Speed, equalizer and space remembered for single tracks." }, label: { ru: "Сбросить", en: "Reset" }, run: () => { fxTrackMemory = {}; fxWrite("vlf_track_fx", {}); fxOnTrackChange(qIndex >= 0 ? queue[qIndex] : null); toast(lang === "en" ? "Track settings reset" : "Настройки треков сброшены"); } },
+    { t: "button", icon: "trash", danger: true, title: { ru: "Сбросить все настройки", en: "Reset all settings" }, desc: { ru: "Вид, звук, клавиши и мастерская вернутся к исходным. Библиотека останется.", en: "Look, sound, hotkeys and Workshop go back to defaults. Your library stays." }, label: { ru: "Сбросить", en: "Reset" }, run: () => vlfResetAll() }
+  ],
+  look: [
+    { t: "choice", key: "font", icon: "text", title: { ru: "Шрифт", en: "Font" }, desc: { ru: "Каким шрифтом написано всё приложение.", en: "The typeface used across the app." }, opts: [["brand", { ru: "Villife", en: "Villife" }], ["system", { ru: "Система", en: "System" }], ["serif", { ru: "Засечки", en: "Serif" }], ["mono", { ru: "Моно", en: "Mono" }]] }
+  ],
+  player: [
+    { t: "choice", key: "pl_bar", icon: "sliders", title: { ru: "Полоса времени", en: "Progress bar" }, desc: { ru: "Как выглядит ползунок перемотки.", en: "How the seek bar looks." }, opts: [["normal", { ru: "Обычная", en: "Normal" }], ["thin", { ru: "Тонкая", en: "Thin" }], ["round", { ru: "С шариком", en: "With knob" }]] },
+    { t: "switch", key: "pl_time", icon: "clock", title: { ru: "Показывать время", en: "Show time" }, desc: { ru: "Текущее и общее время по краям полосы.", en: "Current and total time beside the bar." } },
+    { t: "choice", key: "pl_cover", icon: "music", title: { ru: "Размер обложки", en: "Cover size" }, desc: { ru: "Обложка трека в нижней панели.", en: "Track artwork in the bottom bar." }, opts: [["s", { ru: "Малая", en: "Small" }], ["m", { ru: "Обычная", en: "Normal" }], ["l", { ru: "Большая", en: "Large" }]] },
+    { t: "choice", key: "restore", icon: "reset", title: { ru: "При запуске", en: "On launch" }, desc: { ru: "Что восстановить при открытии приложения.", en: "What to restore when the app opens." }, opts: [["none", { ru: "Ничего", en: "Nothing" }], ["track", { ru: "Трек", en: "Track" }], ["queue", { ru: "Очередь", en: "Queue" }]] },
+    { t: "switch", key: "title_track", icon: "text", title: { ru: "Трек в заголовке окна", en: "Track in window title" }, desc: { ru: "Показывать название и исполнителя в заголовке окна.", en: "Show the title and artist in the window title." } }
+  ],
+  miniplayer: [
+    { t: "range", key: "mini_opacity", icon: "eye", min: 40, max: 100, step: 5, unit: "%", title: { ru: "Прозрачность", en: "Opacity" }, desc: { ru: "Насколько видно мини-плеер.", en: "How solid the mini player looks." } },
+    { t: "choice", key: "mini_size", icon: "mini", title: { ru: "Размер", en: "Size" }, desc: { ru: "Высота и плотность мини-плеера.", en: "Height and density of the mini player." }, opts: [["compact", { ru: "Компактный", en: "Compact" }], ["normal", { ru: "Обычный", en: "Normal" }], ["large", { ru: "Крупный", en: "Large" }]] },
+    { t: "switch", key: "mini_nav", icon: "music", title: { ru: "Кнопки переключения", en: "Skip buttons" }, desc: { ru: "Предыдущий и следующий трек.", en: "Previous and next track." } }
+  ],
+  custom: [{ t: "css" }],
+  privacy: [
+    { t: "switch", key: "history", icon: "clock", title: { ru: "Запоминать историю", en: "Keep listening history" }, desc: { ru: "Последние треки и статистика. Если выключить, новые прослушивания не записываются.", en: "Recent tracks and statistics. When off, nothing new is recorded." } },
+    { t: "switch", key: "sync", icon: "sync", title: { ru: "Синхронизация аккаунта", en: "Account sync" }, desc: { ru: "Отправлять библиотеку, избранное и историю на сервер Villife.", en: "Send your library, favourites and history to Villife." } },
+    { t: "switch", key: "profile_top", icon: "chart", title: { ru: "Топ исполнителей в профиле", en: "Top artists on profile" }, desc: { ru: "Блок с любимыми исполнителями месяца.", en: "The favourite artists block." } },
+    { t: "switch", key: "profile_playlists", icon: "music", title: { ru: "Плейлисты в профиле", en: "Playlists on profile" }, desc: { ru: "Блок с открытыми плейлистами.", en: "The public playlists block." } },
+    { t: "button", icon: "trash", danger: true, title: { ru: "Очистить историю", en: "Clear history" }, desc: { ru: "Удалить список последних треков и счётчики статистики.", en: "Delete recent tracks and statistics counters." }, label: { ru: "Очистить", en: "Clear" }, run: () => vlfClearHistory() }
+  ],
+  notifications: [
+    { t: "switch", key: "toasts", icon: "bell", title: { ru: "Всплывающие подтверждения", en: "Pop-up confirmations" }, desc: { ru: "«Добавлено в плейлист», «Скопировано» и подобные. Ошибки показываются всегда.", en: "“Added to playlist”, “Copied” and similar. Errors are always shown." } },
+    { t: "switch", key: "track_toast", icon: "music", title: { ru: "Сообщать о смене трека", en: "Announce track changes" }, desc: { ru: "Короткая подсказка с названием, когда начинается новый трек.", en: "A short note with the title when a new track starts." } }
+  ],
+  integrations: [
+    { t: "switch", key: "discord", icon: "plug", title: { ru: "Discord", en: "Discord" }, desc: { ru: "Показывать в профиле Discord, что ты слушаешь. Работает в приложении для Windows.", en: "Show what you listen to in your Discord profile. Works in the Windows app." } }
+  ],
+  hotkeys: [{ t: "hotkeys" }],
+  stats: [{ t: "stats" }],
+  workshop: [{ t: "workshop" }]
+};
+
+function vlfMakeRow(def) {
+  const copy = () => '<span class="settings-row-copy"><span class="settings-row-title">' + vlfIcon(def.icon) + "<strong>" + esc(L(def.title)) + "</strong></span>" +
+    (def.desc ? "<small>" + esc(L(def.desc)) + "</small>" : "") + "</span>";
+  let el;
+  switch (def.t) {
+    case "switch": {
+      el = document.createElement("label");
+      el.className = "settings-row";
+      el.innerHTML = copy() + '<input type="checkbox" class="settings-switch">';
+      const box = el.querySelector("input");
+      box.checked = vlfGet(def.key) === "on";
+      box.addEventListener("change", () => vlfPut(def.key, box.checked ? "on" : "off"));
+      break;
+    }
+    case "range": {
+      el = document.createElement("label");
+      el.className = "settings-row settings-range-row";
+      el.innerHTML = copy() + '<span class="settings-range-control"><input type="range" class="slider settings-volume" min="' + def.min + '" max="' + def.max + '" step="' + def.step + '"><output></output></span>';
+      const input = el.querySelector("input");
+      const out = el.querySelector("output");
+      const paint = () => {
+        out.textContent = input.value + def.unit;
+        input.style.setProperty("--value", Math.round((input.value - def.min) / (def.max - def.min) * 100) + "%");
+      };
+      input.value = vlfGet(def.key);
+      paint();
+      input.addEventListener("input", () => { paint(); vlfPut(def.key, input.value); });
+      break;
+    }
+    case "choice": {
+      el = document.createElement("div");
+      el.className = "settings-block";
+      el.innerHTML = '<h3 class="settings-block-title">' + esc(L(def.title)) + "</h3>" +
+        (def.desc ? '<p class="settings-hint">' + esc(L(def.desc)) + "</p>" : "") +
+        '<div class="settings-choice-row">' + def.opts.map(option => '<button type="button" class="settings-choice" data-value="' + option[0] + '">' + esc(L(option[1])) + "</button>").join("") + "</div>";
+      const paint = () => el.querySelectorAll(".settings-choice").forEach(button => button.classList.toggle("selected", button.dataset.value === vlfGet(def.key)));
+      paint();
+      el.addEventListener("click", event => {
+        const button = event.target.closest(".settings-choice");
+        if (!button) return;
+        vlfPut(def.key, button.dataset.value);
+        paint();
+      });
+      break;
+    }
+    case "button": {
+      el = document.createElement("div");
+      el.className = "settings-row";
+      el.innerHTML = copy() + '<button type="button" class="btn btn-outline' + (def.danger ? " btn-danger" : "") + '">' + esc(L(def.label)) + "</button>";
+      el.querySelector("button").addEventListener("click", () => def.run(el));
+      break;
+    }
+    case "output": el = vlfOutputRow(); break;
+    case "css": el = vlfCssBlock(); break;
+    case "hotkeys": el = vlfHotkeysBlock(); break;
+    case "stats": el = document.createElement("div"); el.className = "settings-block vlf-stats"; el.dataset.vlfStats = "1"; break;
+    case "workshop": el = document.createElement("div"); el.className = "workshop"; el.id = "workshop-root"; break;
+  }
+  el.dataset.vlfGen = "1";
+  return el;
+}
+
+function buildSettingsNav() {
+  const host = $("settings-nav-groups");
+  const current = document.querySelector(".settings-nav-item.active");
+  const active = current ? current.dataset.settingsTab : (document.querySelector(".settings-section.active") || {}).dataset?.settingsPanel || "look";
+  host.innerHTML = VLF_NAV.map(group =>
+    '<div class="settings-nav-group"><span class="settings-nav-label">' + esc(L(group.title)) + '</span><div class="settings-nav-list">' +
+    group.tabs.map(id => '<button class="settings-nav-item' + (id === active ? " active" : "") + '" type="button" data-settings-tab="' + id + '">' +
+      vlfIcon(VLF_TABS[id].icon) + "<span>" + esc(L(VLF_TABS[id].title)) + "</span></button>").join("") + "</div></div>").join("");
+}
+
+function buildSettingsExtras() {
+  const panel = document.querySelector(".settings-panel");
+  panel.querySelectorAll("[data-vlf-gen]").forEach(node => node.remove());
+  Object.keys(VLF_TABS).forEach(id => {
+    let section = panel.querySelector('[data-settings-panel="' + id + '"]');
+    if (!section) {
+      section = document.createElement("section");
+      section.className = "settings-section";
+      section.dataset.settingsPanel = id;
+      section.innerHTML = '<h2><svg viewBox="0 0 24 24" aria-hidden="true">' + (VLF_ICONS[VLF_TABS[id].icon] || "") + '</svg><span data-vlf-title="' + id + '"></span></h2>' +
+        '<p class="settings-description" data-vlf-desc="' + id + '"></p>';
+      panel.appendChild(section);
+    }
+    const title = section.querySelector("[data-vlf-title]");
+    if (title) title.textContent = L(VLF_TABS[id].title);
+    const desc = section.querySelector("[data-vlf-desc]");
+    if (desc) desc.textContent = L(VLF_TABS[id].desc || "");
+    (VLF_ROWS[id] || []).forEach(def => section.appendChild(vlfMakeRow(def)));
+  });
+  const accountHeading = document.querySelector('[data-settings-panel="account"] h2 span');
+  if (accountHeading) accountHeading.textContent = L(VLF_TABS.account.title);
+  buildSettingsNav();
+}
+
+function vlfOnTab(tab) {
+  if (tab === "stats") renderStats();
+  else if (tab === "audio") fillOutputDevices();
+  else if (tab === "workshop" && typeof workshopOpen === "function") workshopOpen();
+  else if (tab === "hotkeys") renderHotkeys();
+}
+
+/* --- применение настроек --- */
+function vlfApply(key) {
+  const root = document.documentElement;
+  const value = vlfGet(key);
+  switch (key) {
+    case "normalize": applyFxNodes(); if (value === "on") applyFx(); break;
+    case "mono": applyFxNodes(); break;
+    case "output": applyAudioOutput(); break;
+    case "power_save": updatePowerSave(); break;
+    case "font": root.dataset.font = value; break;
+    case "pl_bar": root.dataset.bar = value; break;
+    case "pl_time": root.dataset.plTime = value; break;
+    case "pl_cover": root.dataset.plCover = value; break;
+    case "mini_opacity": root.style.setProperty("--mini-opacity", String(Number(value) / 100)); break;
+    case "mini_size": root.dataset.miniSize = value; break;
+    case "mini_nav": root.dataset.miniNav = value; break;
+    case "profile_top": root.dataset.profileTop = value; break;
+    case "profile_playlists": root.dataset.profilePlaylists = value; break;
+    case "custom_css": applyCustomCss(); break;
+    case "discord": updateDiscordPresence(); break;
+    case "title_track": updateWindowTitle(); break;
+    case "restore": saveSession(); break;
+  }
+}
+function vlfApplyAll() {
+  ["font", "pl_bar", "pl_time", "pl_cover", "mini_opacity", "mini_size", "mini_nav", "profile_top", "profile_playlists", "custom_css", "power_save", "title_track"].forEach(vlfApply);
+}
+
+function updatePowerSave() {
+  const mode = vlfGet("power_save");
+  const on = (mode === "minimized" && document.hidden) || (mode === "background" && (document.hidden || !document.hasFocus()));
+  document.documentElement.classList.toggle("power-save", on);
+}
+document.addEventListener("visibilitychange", updatePowerSave);
+window.addEventListener("blur", updatePowerSave);
+window.addEventListener("focus", updatePowerSave);
+
+function updateWindowTitle() {
+  const track = qIndex >= 0 ? queue[qIndex] : null;
+  document.title = vlfGet("title_track") === "on" && track ? (track.title || "Villife") + (track.artist ? " — " + track.artist : "") : "Villife";
+}
+
+function vlfSanitizeCss(css) {
+  return String(css || "").slice(0, 20000)
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/@import[^;]*;?/gi, "")
+    .replace(/expression\s*\(/gi, "")
+    .replace(/javascript:/gi, "")
+    .replace(/behavior\s*:/gi, "")
+    .replace(/-moz-binding\s*:/gi, "")
+    .replace(/url\(\s*(['"]?)\s*(?!data:image\/)[^)]*\)/gi, "none");
+}
+function applyCustomCss() {
+  let style = document.getElementById("vlf-user-css");
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "vlf-user-css";
+    document.head.appendChild(style);
+  }
+  style.textContent = vlfSanitizeCss(vlfGet("custom_css"));
+}
+function vlfCssBlock() {
+  const el = document.createElement("div");
+  el.className = "settings-block vlf-css";
+  el.innerHTML = '<h3 class="settings-block-title">' + (lang === "en" ? "Custom CSS" : "Свой CSS") + '</h3><p class="settings-hint">' +
+    (lang === "en" ? "Tweak any part of the interface. Links to outside files are removed for safety." : "Меняй любые части интерфейса. Ссылки на внешние файлы удаляются в целях безопасности.") +
+    '</p><textarea class="vlf-css-input" spellcheck="false" placeholder=":root { --radius: 1rem; }"></textarea><div class="settings-choice-row"><button type="button" class="settings-choice" data-act="apply">' +
+    (lang === "en" ? "Apply" : "Применить") + '</button><button type="button" class="settings-choice" data-act="clear">' + (lang === "en" ? "Clear" : "Очистить") + "</button></div>";
+  const area = el.querySelector("textarea");
+  area.value = vlfGet("custom_css");
+  el.addEventListener("click", event => {
+    const button = event.target.closest("[data-act]");
+    if (!button) return;
+    if (button.dataset.act === "clear") area.value = "";
+    vlfPut("custom_css", area.value);
+    toast(lang === "en" ? "Saved" : "Сохранено");
+  });
+  return el;
+}
+
+/* --- устройство вывода --- */
+function vlfOutputRow() {
+  const el = document.createElement("label");
+  el.className = "settings-row";
+  el.innerHTML = '<span class="settings-row-copy"><span class="settings-row-title">' + vlfIcon("audio") + "<strong>" + (lang === "en" ? "Output device" : "Куда выводить звук") +
+    "</strong></span><small>" + (lang === "en" ? "Choose speakers or headphones for Villife only." : "Колонки или наушники только для Villife.") + '</small></span><select class="settings-select vlf-output"></select>';
+  const select = el.querySelector("select");
+  select.addEventListener("change", () => vlfPut("output", select.value));
+  if (!(HTMLMediaElement.prototype.setSinkId) || !navigator.mediaDevices) el.hidden = true;
+  return el;
+}
+async function fillOutputDevices() {
+  const select = document.querySelector(".vlf-output");
+  if (!select || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  try {
+    const devices = (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === "audiooutput");
+    const saved = vlfGet("output");
+    select.innerHTML = '<option value="">' + (lang === "en" ? "System default" : "По умолчанию") + "</option>" +
+      devices.filter(device => device.deviceId && device.deviceId !== "default").map((device, index) =>
+        '<option value="' + esc(device.deviceId) + '">' + esc(device.label || (lang === "en" ? "Device " : "Устройство ") + (index + 1)) + "</option>").join("");
+    select.value = devices.some(device => device.deviceId === saved) ? saved : "";
+  } catch (error) {}
+}
+async function applyAudioOutput() {
+  const id = vlfGet("output") || "";
+  [audio, standbyAudio].forEach(element => {
+    if (typeof element.setSinkId === "function") element.setSinkId(id).catch(() => {});
+  });
+  if (audioContext && typeof audioContext.setSinkId === "function") {
+    try { await audioContext.setSinkId(id); } catch (error) {}
+  }
+}
+
+/* --- синхронизация, сброс --- */
+async function vlfSyncNow() {
+  const user = await vlfSyncSession();
+  if (!user) {
+    toast(lang === "en" ? "Sign in to sync" : "Войди в аккаунт, чтобы синхронизировать", "info");
+    return;
+  }
+  try {
+    if (await vlfSyncPull()) { location.reload(); return; }
+    await vlfSyncPush();
+    toast(lang === "en" ? "Everything is up to date" : "Всё синхронизировано");
+  } catch (error) {
+    toast(lang === "en" ? "Sync is unavailable" : "Синхронизация недоступна", "info");
+  }
+}
+async function vlfClearHistory() {
+  if (!(await openAppConfirm(lang === "en" ? "Clear listening history and statistics?" : "Очистить историю прослушивания и статистику?"))) return;
+  historyTracks = [];
+  localStorage.removeItem("velo_history");
+  localStorage.removeItem("vlf_stats");
+  if (view === "history") renderHistory();
+  if (view === "search" && !lastQuery.trim()) renderRecentHome();
+  renderStats();
+  vlfSyncSchedule();
+}
+async function vlfResetAll() {
+  if (!(await openAppConfirm(lang === "en" ? "Reset all settings? Your library stays." : "Сбросить все настройки? Библиотека останется."))) return;
+  const drop = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && (/^(vlf_s_|velo_pref_|velo_bg_|vlf_fx|vlf_eq|vlf_track_fx|vlf_hotkeys|vlf_ws_)/.test(key) || key === "velo_theme" || key === "velo_accent" || key === "velo_header_tint")) drop.push(key);
+  }
+  drop.forEach(key => localStorage.removeItem(key));
+  location.reload();
+}
+
+/* --- статистика --- */
+function vlfStatsLoad() {
+  const value = fxRead("vlf_stats", null);
+  return value && typeof value === "object" ? value : { plays: 0, seconds: 0, since: Date.now(), tracks: {}, artists: {} };
+}
+function vlfStatsRecord(track) {
+  if (!track || vlfGet("history") === "off") return;
+  const stats = vlfStatsLoad();
+  stats.plays = (stats.plays || 0) + 1;
+  stats.seconds = (stats.seconds || 0) + Math.max(0, Number(track.duration) || 0);
+  const key = fxTrackKey(track);
+  const entry = stats.tracks[key] || { n: 0, title: track.title || "", artist: track.artist || "" };
+  entry.n += 1;
+  stats.tracks[key] = entry;
+  String(track.artist || "").split(",").map(name => name.trim()).filter(Boolean).forEach(name => {
+    stats.artists[name] = (stats.artists[name] || 0) + 1;
+  });
+  const keys = Object.keys(stats.tracks);
+  if (keys.length > 400) {
+    keys.sort((a, b) => stats.tracks[a].n - stats.tracks[b].n).slice(0, keys.length - 300).forEach(old => delete stats.tracks[old]);
+  }
+  fxWrite("vlf_stats", stats);
+}
+function renderStats() {
+  const host = document.querySelector("[data-vlf-stats]");
+  if (!host) return;
+  const stats = vlfStatsLoad();
+  const en = lang === "en";
+  const hours = stats.seconds / 3600;
+  const time = hours >= 1 ? hours.toFixed(1).replace(/\.0$/, "") + (en ? " h" : " ч") : Math.round(stats.seconds / 60) + (en ? " min" : " мин");
+  const top = Object.keys(stats.tracks).map(key => stats.tracks[key]).sort((a, b) => b.n - a.n).slice(0, 5);
+  const artists = Object.keys(stats.artists).map(name => ({ name, n: stats.artists[name] })).sort((a, b) => b.n - a.n).slice(0, 5);
+  const card = (value, label) => '<div class="settings-stat vlf-stat"><strong>' + esc(String(value)) + "</strong><span>" + esc(label) + "</span></div>";
+  const list = (items, title, line) => '<h3 class="settings-block-title">' + title + "</h3>" + (items.length
+    ? '<ol class="vlf-top">' + items.map((item, index) => "<li><i>" + (index + 1) + "</i>" + line(item) + "</li>").join("") + "</ol>"
+    : '<p class="settings-hint">' + (en ? "Nothing yet — play a few tracks." : "Пока пусто — послушай несколько треков.") + "</p>");
+  host.innerHTML =
+    '<div class="vlf-stat-grid">' + card(stats.plays, en ? "plays" : "прослушиваний") + card(time, en ? "listened" : "музыки") + card(lib.length, en ? "in library" : "в библиотеке") +
+    card(favorites.length, en ? "favourites" : "в избранном") + card(savedPlaylists.length, en ? "playlists" : "плейлистов") + card(Object.keys(stats.artists).length, en ? "artists" : "исполнителей") + "</div>" +
+    list(top, en ? "Top tracks" : "Топ треков", item => "<span>" + esc(item.title) + "<small>" + esc(item.artist) + "</small></span><b>" + item.n + "×</b>") +
+    list(artists, en ? "Top artists" : "Топ исполнителей", item => "<span>" + esc(item.name) + "</span><b>" + item.n + "×</b>") +
+    '<p class="settings-hint">' + (en ? "Counted from the day this feature appeared; time is estimated from track lengths." : "Считается с момента появления функции; время оценивается по длине треков.") + "</p>";
+}
+
+/* --- горячие клавиши --- */
+const VLF_HOTKEYS = [
+  ["play", { ru: "Пауза / воспроизведение", en: "Play / pause" }, "Space"],
+  ["next", { ru: "Следующий трек", en: "Next track" }, "KeyN"],
+  ["prev", { ru: "Предыдущий трек", en: "Previous track" }, "KeyP"],
+  ["back", { ru: "Назад на 5 секунд", en: "Back 5 seconds" }, "ArrowLeft"],
+  ["fwd", { ru: "Вперёд на 5 секунд", en: "Forward 5 seconds" }, "ArrowRight"],
+  ["volup", { ru: "Громче", en: "Volume up" }, "Ctrl+ArrowUp"],
+  ["voldown", { ru: "Тише", en: "Volume down" }, "Ctrl+ArrowDown"],
+  ["mute", { ru: "Выключить звук", en: "Mute" }, "KeyM"],
+  ["like", { ru: "В избранное", en: "Like" }, "KeyL"],
+  ["shuffle", { ru: "Перемешать", en: "Shuffle" }, "KeyS"],
+  ["repeat", { ru: "Повтор", en: "Repeat" }, "KeyR"],
+  ["fx", { ru: "Эквалайзер", en: "Equalizer" }, "KeyE"],
+  ["mini", { ru: "Мини-плеер", en: "Mini player" }, "KeyI"],
+  ["lyrics", { ru: "Текст песни", en: "Lyrics" }, "KeyT"]
+];
+let vlfKeys = Object.assign({}, ...VLF_HOTKEYS.map(item => ({ [item[0]]: item[2] })), fxRead("vlf_hotkeys", {}));
+let vlfCapture = null;
+
+function vlfCombo(event) {
+  if (["Control", "Shift", "Alt", "Meta"].includes(event.key)) return "";
+  return (event.ctrlKey ? "Ctrl+" : "") + (event.altKey ? "Alt+" : "") + (event.shiftKey ? "Shift+" : "") + event.code;
+}
+function vlfComboLabel(combo) {
+  if (!combo) return lang === "en" ? "—" : "—";
+  return combo.split("+").map(part => part === "Space" ? (lang === "en" ? "Space" : "Пробел") :
+    part.replace(/^Key/, "").replace(/^Digit/, "").replace("ArrowLeft", "←").replace("ArrowRight", "→").replace("ArrowUp", "↑").replace("ArrowDown", "↓")).join(" + ");
+}
+function vlfHotkeysBlock() {
+  const el = document.createElement("div");
+  el.className = "settings-block vlf-hotkeys";
+  el.dataset.vlfHotkeys = "1";
+  el.addEventListener("click", event => {
+    const reset = event.target.closest("[data-hk-reset]");
+    if (reset) {
+      vlfKeys = Object.assign({}, ...VLF_HOTKEYS.map(item => ({ [item[0]]: item[2] })));
+      fxWrite("vlf_hotkeys", vlfKeys);
+      vlfCapture = null;
+      renderHotkeys();
+      return;
+    }
+    const button = event.target.closest("[data-hk]");
+    if (!button) return;
+    vlfCapture = button.dataset.hk;
+    renderHotkeys();
+  });
+  return el;
+}
+function renderHotkeys() {
+  const host = document.querySelector("[data-vlf-hotkeys]");
+  if (!host) return;
+  host.innerHTML = VLF_HOTKEYS.map(item =>
+    '<div class="vlf-hk"><span>' + esc(L(item[1])) + '</span><button type="button" class="vlf-hk-btn' + (vlfCapture === item[0] ? " is-capturing" : "") + '" data-hk="' + item[0] + '">' +
+    (vlfCapture === item[0] ? (lang === "en" ? "Press keys…" : "Нажми клавиши…") : esc(vlfComboLabel(vlfKeys[item[0]]))) + "</button></div>").join("") +
+    '<div class="settings-choice-row"><button type="button" class="settings-choice" data-hk-reset="1">' + (lang === "en" ? "Reset to default" : "Сбросить по умолчанию") + "</button></div>";
+}
+window.addEventListener("keydown", event => {
+  if (!vlfCapture) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.key === "Escape") {
+    vlfCapture = null;
+  } else if (event.key === "Backspace" || event.key === "Delete") {
+    vlfKeys[vlfCapture] = "";
+    fxWrite("vlf_hotkeys", vlfKeys);
+    vlfCapture = null;
+  } else {
+    const combo = vlfCombo(event);
+    if (!combo) return;
+    Object.keys(vlfKeys).forEach(name => { if (vlfKeys[name] === combo) vlfKeys[name] = ""; });
+    vlfKeys[vlfCapture] = combo;
+    fxWrite("vlf_hotkeys", vlfKeys);
+    vlfCapture = null;
+  }
+  renderHotkeys();
+}, true);
+
+function vlfHandleHotkey(event) {
+  const combo = vlfCombo(event);
+  if (!combo) return;
+  const action = Object.keys(vlfKeys).find(name => vlfKeys[name] === combo);
+  if (!action) return;
+  const hasTrack = qIndex >= 0 && queue[qIndex];
+  event.preventDefault();
+  switch (action) {
+    case "play": togglePlay(); break;
+    case "next": step(1); break;
+    case "prev": previousTrack(); break;
+    case "back": if (hasTrack) seekAudio(Math.max(0, audio.currentTime - 5)); break;
+    case "fwd": if (hasTrack && Number.isFinite(audio.duration)) seekAudio(Math.min(audio.duration, audio.currentTime + 5)); break;
+    case "volup": case "voldown":
+      setPlaybackMuted(false);
+      setPlaybackVolume(audio.volume + (action === "volup" ? 0.05 : -0.05));
+      updateMuteIcon();
+      break;
+    case "mute": setPlaybackMuted(!audio.muted); updateMuteIcon(); break;
+    case "like": if (hasTrack) toggleFavorite(queue[qIndex]); break;
+    case "shuffle": toggleShuffle(); break;
+    case "repeat": cycleRepeatMode(); break;
+    case "fx": if (!$("player").classList.contains("off")) setFxPopover(!fxPopoverOpen()); break;
+    case "mini": if (hasTrack) toggleMiniPlayer(); break;
+    case "lyrics": $("pl-open-now-playing").click(); break;
+  }
+}
+
+/* --- запоминание сессии --- */
+function saveSession() {
+  const mode = vlfGet("restore");
+  if (mode === "none" || qIndex < 0 || !queue[qIndex]) return;
+  try {
+    const from = mode === "queue" ? Math.max(0, qIndex - 5) : qIndex;
+    const to = mode === "queue" ? qIndex + 50 : qIndex + 1;
+    fxWrite("vlf_session", { queue: queue.slice(from, to), index: qIndex - from, time: Math.floor(audio.currentTime || 0) });
+  } catch (error) {}
+}
+function restoreSession() {
+  const mode = vlfGet("restore");
+  if (mode === "none" || qIndex >= 0) return;
+  const data = fxRead("vlf_session", null);
+  if (!data || !Array.isArray(data.queue) || !data.queue.length) return;
+  const list = data.queue.filter(track => track && typeof track === "object");
+  const index = Math.min(list.length - 1, Math.max(0, Number(data.index) || 0));
+  const track = list[index];
+  if (!track || !trackSrc(track)) return;
+  queue = list;
+  qIndex = index;
+  loadTrack(track);
+  const time = Number(data.time) || 0;
+  if (time > 1) audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = time; } catch (error) {} }, { once: true });
+  renderPlayer();
+  refreshViews();
+}
+setInterval(saveSession, 5000);
+window.addEventListener("pagehide", saveSession);
+
+function initSettingsExtras() {
+  buildSettingsExtras();
+  $("settings-nav-groups").addEventListener("click", event => {
+    const item = event.target.closest(".settings-nav-item");
+    if (!item) return;
+    activateSettingsTab(item.dataset.settingsTab);
+    updateSettingsSearch();
+  });
+  vlfApplyAll();
+  fillOutputDevices();
+}
+
 bindAudioEvents(audio);
 bindAudioEvents(standbyAudio);
 
 setupSidebarResize();
 setupMediaSession();
+initFxUi();
+initSettingsExtras();
+window.__vlfSettingsReady = true;
 
 const VLF_SYNC_API = window.VLF_API || "";
 let vlfSyncUser = null;
@@ -5863,6 +6905,7 @@ function vlfApplyData(data) {
 }
 
 async function vlfSyncPull() {
+  if (vlfGet("sync") === "off") return false;
   const user = await vlfSyncSession();
   if (!user) return false;
   const response = await fetch(VLF_SYNC_API + "/sync/" + encodeURIComponent(user.id), { credentials: "include" });
@@ -5883,6 +6926,7 @@ function vlfSyncError(error) {
 }
 
 async function vlfSyncPush() {
+  if (vlfGet("sync") === "off") return;
   const user = await vlfSyncSession();
   if (!user) return;
   const token = await vlfSyncCsrf();
@@ -5936,3 +6980,427 @@ boot();
     if (now) wake(); else { clearTimeout(idleTimer); document.body.classList.remove("np-idle"); }
   }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 })();
+
+/* ---------- Мастерская ---------- */
+const WS_KINDS = [["all", { ru: "Все", en: "All" }], ["preset", { ru: "Пресеты", en: "Presets" }], ["background", { ru: "Фоны", en: "Backgrounds" }], ["eq", { ru: "Эквалайзер", en: "Equalizer" }]];
+const WS_SORTS = [["popular", { ru: "Популярные", en: "Popular" }], ["new", { ru: "Новые", en: "New" }], ["downloads", { ru: "Скачиваемые", en: "Most installed" }]];
+const WS_PAGE = 24;
+let wsState = { kind: "all", sort: "popular", q: "", items: [], loading: false, error: "", more: false, mine: false, trial: null, publishing: false, pubKind: "preset", built: false };
+let wsSearchTimer = null;
+
+function wsInstalled() { return fxRead("vlf_ws_installed", {}); }
+function wsSetInstalled(map) {
+  try { localStorage.setItem("vlf_ws_installed", JSON.stringify(map)); }
+  catch (error) { toast(lang === "en" ? "Not enough space to install" : "Не хватает места для установки"); return false; }
+  return true;
+}
+function wsT(ru, en) { return lang === "en" ? en : ru; }
+function wsCount(n) {
+  n = Number(n) || 0;
+  const short = n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "").replace(".", lang === "en" ? "." : ",") + (lang === "en" ? "K" : " тыс.") : String(n);
+  return short + (lang === "en" ? " installs" : " скачиваний");
+}
+function wsSafeImage(value) {
+  return typeof value === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value) ? value : "";
+}
+function wsRequireApi() {
+  if (VLF_SYNC_API) return true;
+  toast(wsT("Мастерская недоступна без подключения к серверу", "Workshop needs a server connection"), "info");
+  return false;
+}
+
+/* --- снимки и применение --- */
+function wsCapturePreset(withCss) {
+  const prefs = {};
+  Object.keys(PREF_DEFAULTS).forEach(name => { if (name !== "dock" && name !== "search") prefs[name] = readPref(name); });
+  const payload = {
+    theme: localStorage.getItem("velo_theme") || "dark",
+    accent: localStorage.getItem("velo_accent") || "default",
+    tint: localStorage.getItem("velo_header_tint") || "",
+    panels: Number(localStorage.getItem("velo_bg_panels")) || null,
+    prefs, font: vlfGet("font")
+  };
+  if (withCss) payload.css = vlfSanitizeCss(vlfGet("custom_css"));
+  return payload;
+}
+function wsApplyPreset(p) {
+  if (!p || typeof p !== "object") return;
+  if (["dark", "light", "system"].includes(p.theme)) localStorage.setItem("velo_theme", p.theme);
+  if (Object.prototype.hasOwnProperty.call(themeAccentColors, p.accent)) localStorage.setItem("velo_accent", p.accent);
+  if (typeof p.tint === "string") {
+    if (/^#[0-9a-fA-F]{6}$/.test(p.tint)) localStorage.setItem("velo_header_tint", p.tint);
+    else localStorage.removeItem("velo_header_tint");
+  }
+  if (Number.isFinite(p.panels)) localStorage.setItem("velo_bg_panels", String(Math.min(100, Math.max(0, p.panels))));
+  if (p.prefs && typeof p.prefs === "object") {
+    Object.keys(p.prefs).forEach(name => {
+      if (!(name in PREF_DEFAULTS) || name === "dock" || name === "search") return;
+      const allowed = Array.from(document.querySelectorAll('[data-pref="' + name + '"]')).map(button => button.dataset.value);
+      if (allowed.includes(p.prefs[name])) localStorage.setItem("velo_pref_" + name, p.prefs[name]);
+    });
+  }
+  if (["brand", "system", "serif", "mono"].includes(p.font)) localStorage.setItem("vlf_s_font", p.font);
+  if (typeof p.css === "string") localStorage.setItem("vlf_s_custom_css", vlfSanitizeCss(p.css));
+  applyTheme();
+  initPrefs();
+  vlfApplyAll();
+  buildSettingsExtras();
+}
+function wsCaptureBackground() {
+  const read = key => Number(localStorage.getItem("velo_bg_" + key));
+  return {
+    image: localStorage.getItem("velo_bg_image") || "",
+    dim: Number.isFinite(read("dim")) && localStorage.getItem("velo_bg_dim") !== null ? read("dim") : BG_DEFAULTS.dim,
+    blur: Number.isFinite(read("blur")) && localStorage.getItem("velo_bg_blur") !== null ? read("blur") : BG_DEFAULTS.blur,
+    panels: Number.isFinite(read("panels")) && localStorage.getItem("velo_bg_panels") !== null ? read("panels") : BG_DEFAULTS.panels
+  };
+}
+function wsApplyBackground(b) {
+  if (!b || typeof b !== "object") return;
+  const image = wsSafeImage(b.image);
+  try {
+    if (image) localStorage.setItem("velo_bg_image", image);
+    else localStorage.removeItem("velo_bg_image");
+  } catch (error) {
+    toast(wsT("Фон слишком большой для сохранения", "The background is too large to save"));
+    return;
+  }
+  ["dim", "blur", "panels"].forEach(key => {
+    if (Number.isFinite(b[key])) localStorage.setItem("velo_bg_" + key, String(Math.min(100, Math.max(0, b[key]))));
+  });
+  applyBackground();
+}
+function wsApplyEq(item, payload) {
+  const gains = Array.isArray(payload.gains) && payload.gains.length === 6 ? payload.gains.map(value => Math.min(12, Math.max(-12, Number(value) || 0))) : null;
+  if (!gains) return;
+  const id = "ws-" + item.id;
+  fxUserPresets = fxUserPresets.filter(entry => entry.id !== id);
+  fxUserPresets.push({ id, name: String(item.title || "EQ").slice(0, 24), gains, pre: Math.min(12, Math.max(-12, Number(payload.pre) || 0)) });
+  fxWrite("vlf_eq_presets", fxUserPresets);
+  fxSelectPreset(id);
+}
+function wsApply(item) {
+  const payload = item.payload;
+  if (item.kind === "preset") wsApplyPreset(payload);
+  else if (item.kind === "background") wsApplyBackground(payload);
+  else if (item.kind === "eq") wsApplyEq(item, payload);
+}
+
+/* --- превью --- */
+function wsMakePreview(kind, payload) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 320; canvas.height = 180;
+  const ctx = canvas.getContext("2d");
+  if (kind === "eq") {
+    ctx.fillStyle = "#111"; ctx.fillRect(0, 0, 320, 180);
+    const grad = ctx.createLinearGradient(0, 0, 320, 0);
+    grad.addColorStop(0, "#6aa5ff"); grad.addColorStop(1, "#c88050");
+    ctx.strokeStyle = grad; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.beginPath();
+    payload.gains.forEach((gain, index) => {
+      const x = 30 + index * 52, y = 90 - gain * 5.5;
+      if (index) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+    return canvas.toDataURL("image/jpeg", 0.7);
+  }
+  if (kind === "preset") {
+    const light = payload.theme === "light";
+    ctx.fillStyle = light ? "#f4f4f5" : "#0e0e10"; ctx.fillRect(0, 0, 320, 180);
+    ctx.fillStyle = light ? "#e4e4e7" : "#1d1d21"; ctx.fillRect(14, 14, 70, 152);
+    ctx.fillStyle = payload.tint && /^#[0-9a-f]{6}$/i.test(payload.tint) ? payload.tint : (light ? "#d4d4d8" : "#2a2a30"); ctx.fillRect(96, 14, 210, 30);
+    ctx.fillStyle = light ? "#e4e4e7" : "#1d1d21";
+    for (let i = 0; i < 3; i++) ctx.fillRect(96, 56 + i * 38, 210, 30);
+    const color = themeAccentColors[payload.accent];
+    ctx.fillStyle = color ? "hsl(" + color + ")" : (light ? "#18181b" : "#fafafa");
+    ctx.fillRect(24, 28, 50, 8); ctx.fillRect(24, 48, 40, 6);
+    return canvas.toDataURL("image/jpeg", 0.7);
+  }
+  return null;
+}
+function wsDownscale(dataUrl, maxSide, quality) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = () => resolve("");
+    img.src = dataUrl;
+  });
+}
+
+/* --- сеть --- */
+async function wsFetch(path, options) {
+  const init = Object.assign({ credentials: "include" }, options || {});
+  if (init.method && init.method !== "GET") {
+    init.headers = Object.assign({ "Content-Type": "application/json", "X-CSRF-Token": await vlfSyncCsrf() }, init.headers || {});
+  }
+  const response = await fetch(VLF_SYNC_API + path, init);
+  let data = null;
+  try { data = await response.json(); } catch (error) {}
+  if (!response.ok) {
+    const failure = new Error((data && data.error) || String(response.status));
+    failure.status = response.status;
+    throw failure;
+  }
+  return data;
+}
+async function wsLoad(append) {
+  if (wsState.loading) return;
+  wsState.loading = true;
+  wsState.error = "";
+  if (!append) wsState.items = [];
+  wsRender();
+  try {
+    let rows;
+    if (wsState.mine) {
+      rows = await wsFetch("/workshop/mine");
+    } else {
+      const params = new URLSearchParams({ sort: wsState.sort, limit: String(WS_PAGE), offset: String(append ? wsState.items.length : 0) });
+      if (wsState.kind !== "all") params.set("kind", wsState.kind);
+      if (wsState.q.trim()) params.set("q", wsState.q.trim());
+      rows = await wsFetch("/workshop?" + params.toString());
+    }
+    rows = Array.isArray(rows) ? rows : [];
+    wsState.items = append ? wsState.items.concat(rows) : rows;
+    wsState.more = !wsState.mine && rows.length === WS_PAGE;
+  } catch (error) {
+    wsState.error = error.status === 401 ? wsT("Войди в аккаунт, чтобы увидеть свои работы.", "Sign in to see your items.") : wsT("Не удалось загрузить мастерскую.", "Could not load the Workshop.");
+    if (!append) wsState.items = [];
+  }
+  wsState.loading = false;
+  wsRender();
+}
+
+/* --- действия --- */
+function wsTakeSnapshot() {
+  return { preset: wsCapturePreset(true), bg: wsCaptureBackground(), fx: fxClean(fxState), presets: JSON.parse(JSON.stringify(fxUserPresets)) };
+}
+function wsRestoreSnapshot(snap) {
+  if (!snap) return;
+  wsApplyPreset(snap.preset);
+  wsApplyBackground(snap.bg);
+  fxUserPresets = snap.presets;
+  fxWrite("vlf_eq_presets", fxUserPresets);
+  fxState = fxClean(snap.fx);
+  fxCommit();
+}
+async function wsGetItem(id) {
+  const installed = wsInstalled()[id];
+  if (installed && installed.payload) return installed;
+  return wsFetch("/workshop/" + encodeURIComponent(id));
+}
+async function wsTry(id) {
+  if (!wsRequireApi()) return;
+  try {
+    const item = await wsGetItem(id);
+    if (!wsState.trial) wsState.trial = { snapshot: wsTakeSnapshot(), item };
+    else wsState.trial.item = item;
+    wsApply(item);
+    wsRender();
+  } catch (error) {
+    toast(wsT("Не удалось открыть работу", "Could not open this item"));
+  }
+}
+function wsCancelTrial() {
+  if (!wsState.trial) return;
+  wsRestoreSnapshot(wsState.trial.snapshot);
+  wsState.trial = null;
+  wsRender();
+}
+async function wsInstall(id, fromTrial) {
+  if (!wsRequireApi()) return;
+  try {
+    const item = await wsGetItem(id);
+    const map = wsInstalled();
+    const previous = fromTrial && wsState.trial ? wsState.trial.snapshot : wsTakeSnapshot();
+    if (item.kind !== "eq") {
+      Object.keys(map).forEach(key => { if (map[key].kind === item.kind) delete map[key]; });
+    }
+    map[id] = { id, kind: item.kind, title: item.title, author: item.author, downloads: item.downloads, preview: item.preview, payload: item.payload, previous: item.kind === "preset" ? previous.preset : null };
+    if (!wsSetInstalled(map)) return;
+    if (!fromTrial) wsApply(item);
+    wsState.trial = null;
+    wsFetch("/workshop/" + encodeURIComponent(id) + "/install", { method: "POST", body: "{}" }).catch(() => {});
+    toast(wsT("Установлено", "Installed"));
+  } catch (error) {
+    toast(wsT("Не удалось установить", "Could not install"));
+  }
+  wsRender();
+}
+function wsRemove(id) {
+  const map = wsInstalled();
+  const item = map[id];
+  if (!item) return;
+  delete map[id];
+  wsSetInstalled(map);
+  if (item.kind === "eq") {
+    fxUserPresets = fxUserPresets.filter(entry => entry.id !== "ws-" + id);
+    fxWrite("vlf_eq_presets", fxUserPresets);
+    if (fxState.preset === "ws-" + id) { fxState.preset = "flat"; fxState.gains = [0, 0, 0, 0, 0, 0]; fxState.pre = 0; fxCommit(); }
+  } else if (item.kind === "background") {
+    localStorage.removeItem("velo_bg_image");
+    applyBackground();
+  } else if (item.kind === "preset" && item.previous) {
+    wsApplyPreset(item.previous);
+  }
+  wsRender();
+}
+async function wsDelete(id) {
+  if (!(await openAppConfirm(wsT("Удалить работу из мастерской?", "Delete this item from the Workshop?")))) return;
+  try {
+    await wsFetch("/workshop/" + encodeURIComponent(id), { method: "DELETE" });
+    wsState.items = wsState.items.filter(item => item.id !== id);
+    toast(wsT("Удалено", "Deleted"));
+  } catch (error) {
+    toast(wsT("Не удалось удалить", "Could not delete"));
+  }
+  wsRender();
+}
+async function wsPublish(form) {
+  if (!wsRequireApi()) return;
+  const user = await vlfSyncSession();
+  if (!user) { toast(wsT("Войди в аккаунт, чтобы публиковать", "Sign in to publish"), "info"); return; }
+  const kind = wsState.pubKind;
+  const title = form.querySelector("[name=title]").value.trim();
+  if (!title) { form.querySelector("[name=title]").focus(); return; }
+  const tags = form.querySelector("[name=tags]").value;
+  let payload, preview;
+  if (kind === "preset") {
+    payload = wsCapturePreset(form.querySelector("[name=css]").checked);
+    preview = wsMakePreview("preset", payload);
+  } else if (kind === "eq") {
+    payload = { gains: fxState.gains.slice(), pre: fxState.pre };
+    preview = wsMakePreview("eq", payload);
+  } else {
+    const bg = wsCaptureBackground();
+    if (!bg.image) { toast(wsT("Сначала выбери фон в разделе «Кастом»", "Pick a background in “Custom” first"), "info"); return; }
+    let image = await wsDownscale(bg.image, 1600, 0.72);
+    if (image.length > 700000) image = await wsDownscale(bg.image, 1280, 0.62);
+    if (!image) { toast(wsT("Не удалось подготовить фон", "Could not prepare the background")); return; }
+    payload = { image, dim: bg.dim, blur: bg.blur, panels: bg.panels };
+    preview = await wsDownscale(bg.image, 320, 0.6);
+  }
+  const submit = form.querySelector("[type=submit]");
+  submit.disabled = true;
+  try {
+    await wsFetch("/workshop", { method: "POST", body: JSON.stringify({ kind, title, tags, payload, preview }) });
+    toast(wsT("Опубликовано в мастерской", "Published to the Workshop"));
+    wsState.publishing = false;
+    wsState.mine = false;
+    wsLoad(false);
+  } catch (error) {
+    const messages = { 401: wsT("Войди в аккаунт", "Sign in first"), 413: wsT("Работа слишком большая", "That is too large"), 429: wsT("Достигнут лимит публикаций", "Publishing limit reached") };
+    toast(messages[error.status] || (error.message === "unsafe content" ? wsT("В CSS есть внешние ссылки — убери их", "Remove external links from the CSS") : wsT("Не удалось опубликовать", "Could not publish")), "info", 2800);
+    submit.disabled = false;
+  }
+}
+
+/* --- отрисовка --- */
+function workshopOpen() {
+  const root = $("workshop-root");
+  if (!root) return;
+  if (!wsState.built) {
+    wsState.built = true;
+    wsBindRoot(root);
+    wsRender();
+    if (VLF_SYNC_API) wsLoad(false);
+  } else {
+    wsRender();
+  }
+}
+function wsChips(list, current, attr) {
+  return list.map(item => '<button type="button" class="settings-choice' + (item[0] === current ? " selected" : "") + '" data-' + attr + '="' + item[0] + '">' + esc(L(item[1])) + "</button>").join("");
+}
+function wsThumb(item) {
+  const preview = wsSafeImage(item.preview);
+  if (preview) return '<div class="ws-thumb" style="background-image:url(' + preview + ')"></div>';
+  const label = { preset: wsT("Пресет", "Preset"), background: wsT("Фон", "Background"), eq: "EQ" }[item.kind] || "";
+  return '<div class="ws-thumb ws-thumb-empty"><span>' + esc(label) + "</span></div>";
+}
+function wsCard(item) {
+  const installed = !!wsInstalled()[item.id];
+  const trying = wsState.trial && wsState.trial.item && wsState.trial.item.id === item.id;
+  const actions = wsState.mine
+    ? '<button type="button" class="btn btn-outline ws-btn" data-ws-delete="' + esc(item.id) + '">' + wsT("Удалить", "Delete") + "</button>"
+    : installed
+      ? '<button type="button" class="btn ws-btn is-installed" disabled>' + wsT("Установлено", "Installed") + '</button><button type="button" class="btn btn-outline ws-btn" data-ws-remove="' + esc(item.id) + '">' + wsT("Убрать", "Remove") + "</button>"
+      : '<button type="button" class="btn btn-outline ws-btn" data-ws-try="' + esc(item.id) + '"' + (trying ? " disabled" : "") + ">" + wsT("Примерить", "Try") + '</button><button type="button" class="btn btn-primary ws-btn" data-ws-install="' + esc(item.id) + '">' + wsT("Установить", "Install") + "</button>";
+  return '<article class="ws-card">' + wsThumb(item) + '<strong title="' + esc(item.title) + '">' + esc(item.title) + "</strong><small>@" + esc(item.author || "user") + " · " + esc(wsCount(item.downloads)) + '</small><div class="ws-actions">' + actions + "</div></article>";
+}
+function wsRender() {
+  const root = $("workshop-root");
+  if (!root || !wsState.built) return;
+  const focused = document.activeElement && document.activeElement.classList.contains("ws-search-input");
+  const caret = focused ? document.activeElement.selectionStart : 0;
+  let items = wsState.items;
+  let offlineNote = "";
+  if (wsState.error && !wsState.mine) {
+    const local = Object.keys(wsInstalled()).map(key => wsInstalled()[key]);
+    items = local.filter(item => wsState.kind === "all" || item.kind === wsState.kind);
+    offlineNote = items.length ? wsT("Нет связи — показаны установленные работы.", "Offline — showing installed items.") : "";
+  }
+  const trial = wsState.trial && wsState.trial.item;
+  root.innerHTML =
+    '<div class="ws-bar"><label class="ws-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="ws-search-input" type="search" placeholder="' + wsT("Название, автор или #тег", "Title, author or #tag") + '" value="' + esc(wsState.q) + '"></label>' +
+      '<button type="button" class="btn btn-outline ws-mine' + (wsState.mine ? " is-on" : "") + '" data-ws-mine="1">' + wsT("Мои", "Mine") + '</button><button type="button" class="btn btn-outline ws-pub-toggle" data-ws-publish="1">+ ' + wsT("Опубликовать", "Publish") + "</button></div>" +
+    (trial ? '<div class="ws-trial"><span>' + wsT("Пробуешь", "Trying") + " «" + esc(trial.title) + '»</span><button type="button" class="btn btn-primary ws-btn" data-ws-keep="' + esc(trial.id) + '">' + wsT("Оставить", "Keep") + '</button><button type="button" class="btn btn-outline ws-btn" data-ws-cancel="1">' + wsT("Отменить", "Undo") + "</button></div>" : "") +
+    (wsState.publishing ? wsPublishForm() : "") +
+    (wsState.mine ? "" : '<div class="ws-filters"><h3 class="settings-block-title">' + wsT("Показать", "Show") + '</h3><div class="settings-choice-row">' + wsChips(WS_KINDS, wsState.kind, "ws-kind") + '</div><h3 class="settings-block-title">' + wsT("Сначала", "Sort by") + '</h3><div class="settings-choice-row">' + wsChips(WS_SORTS, wsState.sort, "ws-sort") + "</div></div>") +
+    (offlineNote ? '<p class="settings-hint">' + esc(offlineNote) + "</p>" : "") +
+    (wsState.error && !items.length ? '<p class="settings-hint ws-error">' + esc(wsState.error) + '</p>' : "") +
+    '<div class="ws-grid">' + items.map(wsCard).join("") + "</div>" +
+    (wsState.loading ? '<p class="settings-hint">' + wsT("Загрузка…", "Loading…") + "</p>" : "") +
+    (!wsState.loading && !wsState.error && !items.length ? '<p class="settings-hint">' + (wsState.mine ? wsT("Ты пока ничего не публиковал.", "You have not published anything yet.") : wsT("Здесь пока пусто — опубликуй первым!", "Nothing here yet — be the first to publish!")) + "</p>" : "") +
+    (wsState.more && !wsState.loading ? '<button type="button" class="btn btn-outline ws-more" data-ws-more="1">' + wsT("Показать ещё", "Show more") + "</button>" : "");
+  if (focused) {
+    const input = root.querySelector(".ws-search-input");
+    input.focus();
+    try { input.setSelectionRange(caret, caret); } catch (error) {}
+  }
+}
+function wsPublishForm() {
+  const kinds = [["preset", { ru: "Пресет вида", en: "Look preset" }], ["background", { ru: "Фон", en: "Background" }], ["eq", { ru: "Эквалайзер", en: "Equalizer" }]];
+  const hints = {
+    preset: wsT("Опубликуются тема, акцент, цвет заголовка, скругления, размер текста и шрифт.", "Publishes theme, accent, header tint, corners, text size and font."),
+    background: wsT("Опубликуется твой текущий фон из раздела «Кастом» вместе с размытием и затемнением.", "Publishes your current background from “Custom” with blur and dim."),
+    eq: wsT("Опубликуются текущие 6 полос и усиление.", "Publishes your current 6 bands and gain.")
+  };
+  return '<form class="ws-pub" data-ws-form="1"><h3 class="settings-block-title">' + wsT("Опубликовать в мастерской", "Publish to the Workshop") + '</h3><div class="settings-choice-row">' + wsChips(kinds, wsState.pubKind, "ws-pubkind") + "</div>" +
+    '<input class="ws-input" name="title" maxlength="60" placeholder="' + wsT("Название", "Title") + '" autocomplete="off"><input class="ws-input" name="tags" maxlength="60" placeholder="' + wsT("Теги через пробел", "Tags, space separated") + '" autocomplete="off">' +
+    (wsState.pubKind === "preset" ? '<label class="ws-check"><input type="checkbox" name="css"><span>' + wsT("Добавить мой CSS из «Кастом»", "Include my CSS from “Custom”") + "</span></label>" : "") +
+    '<p class="settings-hint">' + esc(hints[wsState.pubKind]) + " " + wsT("Публикуя, ты подтверждаешь, что это твоя работа.", "By publishing you confirm it is your own work.") + '</p><button type="submit" class="btn btn-primary">' + wsT("Опубликовать", "Publish") + "</button></form>";
+}
+function wsBindRoot(root) {
+  root.addEventListener("click", event => {
+    const get = attr => { const el = event.target.closest("[" + attr + "]"); return el ? el.getAttribute(attr) : null; };
+    let value;
+    if ((value = get("data-ws-kind")) !== null) { wsState.kind = value; wsLoad(false); }
+    else if ((value = get("data-ws-sort")) !== null) { wsState.sort = value; wsLoad(false); }
+    else if ((value = get("data-ws-pubkind")) !== null) { wsState.pubKind = value; wsRender(); }
+    else if ((value = get("data-ws-try")) !== null) wsTry(value);
+    else if ((value = get("data-ws-install")) !== null) wsInstall(value, false);
+    else if ((value = get("data-ws-keep")) !== null) wsInstall(value, true);
+    else if (get("data-ws-cancel") !== null) wsCancelTrial();
+    else if ((value = get("data-ws-remove")) !== null) wsRemove(value);
+    else if ((value = get("data-ws-delete")) !== null) wsDelete(value);
+    else if (get("data-ws-more") !== null) wsLoad(true);
+    else if (get("data-ws-publish") !== null) { wsState.publishing = !wsState.publishing; wsRender(); }
+    else if (get("data-ws-mine") !== null) { wsState.mine = !wsState.mine; wsLoad(false); }
+  });
+  root.addEventListener("input", event => {
+    if (!event.target.classList.contains("ws-search-input")) return;
+    wsState.q = event.target.value;
+    clearTimeout(wsSearchTimer);
+    wsSearchTimer = setTimeout(() => wsLoad(false), 350);
+  });
+  root.addEventListener("submit", event => {
+    const form = event.target.closest("[data-ws-form]");
+    if (!form) return;
+    event.preventDefault();
+    wsPublish(form);
+  });
+}
