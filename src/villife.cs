@@ -2857,7 +2857,7 @@ namespace Villife
                 Trace.TraceError("Could not read clipboard: " + error);
                 return;
             }
-            if (string.IsNullOrEmpty(text) || !text.StartsWith("VL1-", StringComparison.Ordinal) || text == lastSyncedCode) return;
+            if (string.IsNullOrEmpty(text) || !text.StartsWith("VLF1-", StringComparison.Ordinal) || text == lastSyncedCode) return;
             try
             {
                 var normalized = text.Substring(5).Replace("-", "+").Replace("_", "/");
@@ -2902,7 +2902,7 @@ namespace Villife
                 BeginInvoke(new Action(() =>
                 {
                     var payload = new JavaScriptSerializer().Serialize(json);
-                    var script = "(function(){var n=0;var t=setInterval(function(){if(location.protocol==='http:'){clearInterval(t);try{localStorage.setItem('villife_account', " + payload + "); if (typeof renderAccount === 'function') renderAccount();}catch(e){}}else if(++n>50){clearInterval(t);}},150);})()";
+                    var script = "(function(){var n=0;var t=setInterval(function(){if(location.protocol==='http:'){clearInterval(t);try{localStorage.setItem('account', " + payload + "); if (typeof renderAccount === 'function') renderAccount();}catch(e){}}else if(++n>50){clearInterval(t);}},150);})()";
                     RunScriptWhenReady(script);
                 }));
             }

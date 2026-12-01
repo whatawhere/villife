@@ -115,7 +115,7 @@ const dict = (() => {
   ]));
 })();
 
-let lang = localStorage.getItem("villife_lang") || "";
+let lang = localStorage.getItem("lang") || "";
 if (lang && !dict[lang]) lang = "ru";
 let view = "search";
 let results = [];
@@ -132,11 +132,11 @@ let historyTracks = loadHistory();
 let waveFeedback = loadWaveFeedback();
 let queue = [];
 let qIndex = -1;
-let shuffleEnabled = localStorage.getItem("villife_shuffle") === "true";
-let repeatMode = ["off", "all", "one"].includes(localStorage.getItem("villife_repeat"))
-  ? localStorage.getItem("villife_repeat")
+let shuffleEnabled = localStorage.getItem("shuffle") === "true";
+let repeatMode = ["off", "all", "one"].includes(localStorage.getItem("repeat"))
+  ? localStorage.getItem("repeat")
   : "off";
-const PLAYBACK_METRICS_KEY = "villife_playback_metrics";
+const PLAYBACK_METRICS_KEY = "playback_metrics";
 let playbackStartedAt = 0;
 let playbackMetricPending = false;
 
@@ -236,7 +236,7 @@ let ambientImage = "b";
 let ambientArtwork = "";
 
 const $ = id => document.getElementById(id);
-const storedVolumeValue = localStorage.getItem("villife_volume");
+const storedVolumeValue = localStorage.getItem("volume");
 const storedVolume = storedVolumeValue === null ? NaN : Number(storedVolumeValue);
 audio.volume = Number.isFinite(storedVolume) ? Math.min(1, Math.max(0, storedVolume)) : 0.8;
 syncVolumeUi();
@@ -897,7 +897,7 @@ function setPlaybackVolume(value) {
   const nextVolume = clampVolume(value);
   audio.volume = nextVolume;
   standbyAudio.volume = nextVolume;
-  localStorage.setItem("villife_volume", String(nextVolume));
+  localStorage.setItem("volume", String(nextVolume));
   syncVolumeUi();
 }
 
@@ -1139,11 +1139,11 @@ function seekAudio(time) {
  $("pl-vol").value = String(audio.volume);
  $("settings-volume").value = String(audio.volume);
  $("settings-volume-value").value = Math.round(audio.volume * 100) + "%";
- $("settings-autoplay").checked = localStorage.getItem("villife_autoplay_next") !== "false";
- $("settings-crossfade").checked = localStorage.getItem("villife_crossfade") !== "false";
- $("settings-reduced-motion").checked = localStorage.getItem("villife_reduced_motion") === "true";
+ $("settings-autoplay").checked = localStorage.getItem("autoplay_next") !== "false";
+ $("settings-crossfade").checked = localStorage.getItem("crossfade") !== "false";
+ $("settings-reduced-motion").checked = localStorage.getItem("reduced_motion") === "true";
  document.documentElement.classList.toggle("reduced-motion", $("settings-reduced-motion").checked);
- const savedAmbientTransparencyValue = localStorage.getItem("villife_ambient_transparency");
+ const savedAmbientTransparencyValue = localStorage.getItem("ambient_transparency");
  const savedAmbientTransparency = savedAmbientTransparencyValue === null ? 38 : Number(savedAmbientTransparencyValue);
  const ambientTransparency = Number.isFinite(savedAmbientTransparency)
    ? Math.min(100, Math.max(0, savedAmbientTransparency))
@@ -1162,7 +1162,7 @@ function setupSidebarResize() {
 
 function loadLibrary() {
   try {
-    const stored = localStorage.getItem("villife_library");
+    const stored = localStorage.getItem("library");
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks : [];
   } catch (error) {
@@ -1173,11 +1173,11 @@ function loadLibrary() {
 
 function loadFavorites() {
   try {
-    const stored = localStorage.getItem("villife_favorites");
+    const stored = localStorage.getItem("favorites");
     const tracks = stored ? JSON.parse(stored) : lib.slice();
     if (!Array.isArray(tracks)) return [];
     if (stored === null && tracks.length)
-      localStorage.setItem("villife_favorites", JSON.stringify(tracks));
+      localStorage.setItem("favorites", JSON.stringify(tracks));
       vlSyncSchedule();
     return tracks;
   } catch (error) {
@@ -1188,7 +1188,7 @@ function loadFavorites() {
 
 function loadPlaylists() {
   try {
-    const stored = localStorage.getItem("villife_playlists");
+    const stored = localStorage.getItem("playlists");
     const playlists = stored ? JSON.parse(stored) : [];
     return Array.isArray(playlists) ? playlists : [];
   } catch (error) {
@@ -1199,7 +1199,7 @@ function loadPlaylists() {
 
 function loadHistory() {
   try {
-    const stored = localStorage.getItem("villife_history");
+    const stored = localStorage.getItem("history");
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks.slice(0, 100) : [];
   } catch (error) {
@@ -1210,7 +1210,7 @@ function loadHistory() {
 
 function loadWaveFeedback() {
   try {
-    const stored = localStorage.getItem("villife_wave_feedback");
+    const stored = localStorage.getItem("wave_feedback");
     const data = stored ? JSON.parse(stored) : {};
     return data && typeof data === "object" && !Array.isArray(data) ? data : {};
   } catch (error) {
@@ -1221,7 +1221,7 @@ function loadWaveFeedback() {
 
 function saveWaveFeedback() {
   try {
-    localStorage.setItem("villife_wave_feedback", JSON.stringify(waveFeedback));
+    localStorage.setItem("wave_feedback", JSON.stringify(waveFeedback));
   } catch (error) {
     console.error("Could not save wave feedback.", error);
   }
@@ -1252,7 +1252,7 @@ function recordWaveSkip(track) {
 
 function loadNotInterestedTracks() {
   try {
-    const stored = localStorage.getItem("villife_not_interested");
+    const stored = localStorage.getItem("not_interested");
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks : [];
   } catch (error) {
@@ -1356,10 +1356,10 @@ const BG_DEFAULTS = { dim: 40, blur: 0, panels: 92 };
 
 function applyBackground() {
   const root = document.documentElement;
-  const image = localStorage.getItem("villife_bg_image");
+  const image = localStorage.getItem("bg_image");
   const read = (key, fallback) => {
-    const value = Number(localStorage.getItem("villife_bg_" + key));
-    return Number.isFinite(value) && localStorage.getItem("villife_bg_" + key) !== null ? value : fallback;
+    const value = Number(localStorage.getItem("bg_" + key));
+    return Number.isFinite(value) && localStorage.getItem("bg_" + key) !== null ? value : fallback;
   };
   const dim = read("dim", BG_DEFAULTS.dim);
   const blur = read("blur", BG_DEFAULTS.blur);
@@ -1395,7 +1395,7 @@ function loadBackgroundFile(file) {
     canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
     URL.revokeObjectURL(url);
     try {
-      localStorage.setItem("villife_bg_image", canvas.toDataURL("image/jpeg", 0.82));
+      localStorage.setItem("bg_image", canvas.toDataURL("image/jpeg", 0.82));
     } catch (error) {
       toast(lang === "en" ? "The photo is too large to save" : "Фото слишком большое, выбери поменьше");
       return;
@@ -1412,13 +1412,13 @@ $("bg-file").addEventListener("change", event => {
 });
 
 $("bg-clear").addEventListener("click", () => {
-  localStorage.removeItem("villife_bg_image");
+  localStorage.removeItem("bg_image");
   applyBackground();
 });
 
 [["bg-dim", "dim"], ["bg-blur", "blur"], ["bg-panels", "panels"]].forEach(pair => {
   $(pair[0]).addEventListener("input", event => {
-    localStorage.setItem("villife_bg_" + pair[1], event.target.value);
+    localStorage.setItem("bg_" + pair[1], event.target.value);
     applyBackground();
   });
 });
@@ -1429,7 +1429,7 @@ const PREF_DEFAULTS = { dock: "left", density: "comfort", corners: "normal", tex
 let dockMoveTimer = null;
 
 function readPref(name) {
-  const value = localStorage.getItem("villife_pref_" + name);
+  const value = localStorage.getItem("pref_" + name);
   const allowed = Array.from(document.querySelectorAll('[data-pref="' + name + '"]')).map(button => button.dataset.value);
   return allowed.includes(value) ? value : PREF_DEFAULTS[name];
 }
@@ -1474,7 +1474,7 @@ function initPrefs() {
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-pref]");
   if (!button) return;
-  localStorage.setItem("villife_pref_" + button.dataset.pref, button.dataset.value);
+  localStorage.setItem("pref_" + button.dataset.pref, button.dataset.value);
   applyPref(button.dataset.pref, button.dataset.value, true);
 });
 
@@ -1486,18 +1486,18 @@ function applyTheme() {
     themeFadeTimer = setTimeout(() => root.classList.remove("theme-fade"), 300);
   }
   root.dataset.themeReady = "1";
-  const saved = localStorage.getItem("villife_theme");
+  const saved = localStorage.getItem("theme");
   const dark = saved === "dark" || (saved !== "light" && saved !== "system") ||
     (saved === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
   document.querySelectorAll("[data-theme-choice]").forEach(button => {
     button.classList.toggle("selected", button.dataset.themeChoice === (saved || "dark"));
   });
-  const savedAccent = localStorage.getItem("villife_accent") || "default";
+  const savedAccent = localStorage.getItem("accent") || "default";
   const accent = Object.prototype.hasOwnProperty.call(themeAccentColors, savedAccent) ? savedAccent : "default";
   if (themeAccentColors[accent]) document.documentElement.style.setProperty("--ring", themeAccentColors[accent]);
   else document.documentElement.style.removeProperty("--ring");
-  const tint = localStorage.getItem("villife_header_tint");
+  const tint = localStorage.getItem("header_tint");
   if (tint && /^#[0-9a-fA-F]{6}$/.test(tint)) document.documentElement.style.setProperty("--header-tint", tint);
   else document.documentElement.style.removeProperty("--header-tint");
   const tintInput = $("settings-header-tint");
@@ -2038,7 +2038,7 @@ function toggleNotInterested(track) {
     notInterestedTracks.unshift(track);
     toast(ht("track_not_interested_saved"));
   }
-  localStorage.setItem("villife_not_interested", JSON.stringify(notInterestedTracks));
+  localStorage.setItem("not_interested", JSON.stringify(notInterestedTracks));
   renderForYouHome();
   if (results.length) renderResults();
   if (view === "wave") {
@@ -2600,13 +2600,13 @@ function applyPlaybackModeLabels() {
 
 function toggleShuffle() {
   shuffleEnabled = !shuffleEnabled;
-  localStorage.setItem("villife_shuffle", String(shuffleEnabled));
+  localStorage.setItem("shuffle", String(shuffleEnabled));
   applyPlaybackModeLabels();
 }
 
 function cycleRepeatMode() {
   repeatMode = repeatMode === "off" ? "all" : repeatMode === "all" ? "one" : "off";
-  localStorage.setItem("villife_repeat", repeatMode);
+  localStorage.setItem("repeat", repeatMode);
   applyPlaybackModeLabels();
 }
 
@@ -2689,7 +2689,7 @@ function recordHistory(track) {
   vlStatsRecord(track);
   historyTracks = [track].concat(historyTracks.filter(item => !sameTrack(item, track))).slice(0, 100);
   try {
-    localStorage.setItem("villife_history", JSON.stringify(historyTracks));
+    localStorage.setItem("history", JSON.stringify(historyTracks));
     vlSyncSchedule();
   } catch (error) {
     console.error("Could not save playback history.", error);
@@ -3007,7 +3007,7 @@ function showSkeleton() {
   ).join("");
 }
 
-const SEARCH_CACHE_KEY = "villife_search_cache";
+const SEARCH_CACHE_KEY = "search_cache";
 const SEARCH_CACHE_TTL = 300000;
 const SEARCH_CACHE_LIMIT = 20;
 
@@ -3965,7 +3965,7 @@ function refreshViews() {
 }
 
 function saveLib() {
-  localStorage.setItem("villife_library", JSON.stringify(lib));
+  localStorage.setItem("library", JSON.stringify(lib));
   const badge = $("lib-count");
   const total = lib.length + savedPlaylists.length;
   badge.style.display = total ? "" : "none";
@@ -3975,7 +3975,7 @@ function saveLib() {
 }
 
 function saveFavorites() {
-  localStorage.setItem("villife_favorites", JSON.stringify(favorites));
+  localStorage.setItem("favorites", JSON.stringify(favorites));
   vlSyncSchedule();
   renderForYouHome();
   if (view === "profile") renderUserProfile();
@@ -3990,7 +3990,7 @@ function saveFavorites() {
 }
 
 function savePlaylists() {
-  localStorage.setItem("villife_playlists", JSON.stringify(savedPlaylists));
+  localStorage.setItem("playlists", JSON.stringify(savedPlaylists));
   vlSyncSchedule();
   updateSettingsStats();
   if (view === "profile") renderUserProfile();
@@ -4436,7 +4436,7 @@ function showWelcomeStep(step, backwards) {
 
 function setLanguage(next) {
   lang = next;
-  localStorage.setItem("villife_lang", lang);
+  localStorage.setItem("lang", lang);
   applyI18n();
   renderResults();
 }
@@ -4456,7 +4456,7 @@ function boot() {
       applyWelcomeI18n();
       showWelcomeStep(WELCOME_STEPS);
     }
-    $("welcome-reduced-motion").checked = localStorage.getItem("villife_reduced_motion") === "true";
+    $("welcome-reduced-motion").checked = localStorage.getItem("reduced_motion") === "true";
     return;
   }
   applyI18n();
@@ -4480,13 +4480,13 @@ document.querySelectorAll("#welcome .lang-card").forEach(card => {
 });
 
 $("welcome-next").addEventListener("click", () => {
-  if (welcomeStep === 1 && !localStorage.getItem("villife_lang")) setLanguage(lang || detectLang());
+  if (welcomeStep === 1 && !localStorage.getItem("lang")) setLanguage(lang || detectLang());
   showWelcomeStep(welcomeStep + 1);
 });
 $("welcome-back").addEventListener("click", () => showWelcomeStep(welcomeStep - 1, true));
 
 $("welcome-reduced-motion").addEventListener("change", e => {
-  localStorage.setItem("villife_reduced_motion", String(e.target.checked));
+  localStorage.setItem("reduced_motion", String(e.target.checked));
   document.documentElement.classList.toggle("reduced-motion", e.target.checked);
   const settingsSwitch = $("settings-reduced-motion");
   if (settingsSwitch) settingsSwitch.checked = e.target.checked;
@@ -4803,7 +4803,7 @@ function activateSettingsTab(tabId) {
 
 function loadAccount() {
   try {
-    const raw = localStorage.getItem("villife_account");
+    const raw = localStorage.getItem("account");
     const value = raw ? JSON.parse(raw) : null;
     return value && typeof value === "object" ? value : null;
   } catch (error) {
@@ -4992,7 +4992,7 @@ $("profile-avatar-file").addEventListener("change", async event => {
     bitmap.close();
     const account = loadAccount() || {};
     account.photo = canvas.toDataURL("image/jpeg", 0.86);
-    localStorage.setItem("villife_account", JSON.stringify(account));
+    localStorage.setItem("account", JSON.stringify(account));
     renderAccount();
   } catch (error) {
     toast(lang === "en" ? "Could not open this image" : "Не удалось открыть это изображение");
@@ -5042,13 +5042,13 @@ $("account-save").addEventListener("click", () => {
     toast(st("account_empty"));
     return;
   }
-  localStorage.setItem("villife_account", JSON.stringify(account));
+  localStorage.setItem("account", JSON.stringify(account));
   renderAccount();
   toast(st("account_saved"));
 });
 
 $("account-clear").addEventListener("click", () => {
-  localStorage.removeItem("villife_account");
+  localStorage.removeItem("account");
   $("account-name").value = "";
   $("account-username").value = "";
   $("account-birth").value = "";
@@ -5120,7 +5120,7 @@ $("settings-search-input").addEventListener("keydown", event => {
 document.querySelectorAll("[data-language-choice]").forEach(button => {
   button.addEventListener("click", () => {
     lang = button.dataset.languageChoice;
-    localStorage.setItem("villife_lang", lang);
+    localStorage.setItem("lang", lang);
     applyI18n();
     if ($("playlist-detail").style.display !== "none" && activePlaylist)
       renderPlaylistDetail(activePlaylist, activePlaylistTracks);
@@ -5131,14 +5131,14 @@ document.querySelectorAll("[data-language-choice]").forEach(button => {
 
 document.querySelectorAll("[data-theme-choice]").forEach(button => {
   button.addEventListener("click", () => {
-    localStorage.setItem("villife_theme", button.dataset.themeChoice);
+    localStorage.setItem("theme", button.dataset.themeChoice);
     applyTheme();
   });
 });
 
 document.querySelectorAll("[data-theme-accent-choice]").forEach(button => {
   button.addEventListener("click", () => {
-    localStorage.setItem("villife_accent", button.dataset.themeAccentChoice);
+    localStorage.setItem("accent", button.dataset.themeAccentChoice);
     applyTheme();
   });
 });
@@ -5147,7 +5147,7 @@ const headerTintInput = $("settings-header-tint");
 if (headerTintInput) {
   headerTintInput.addEventListener("input", () => {
     if (!/^#[0-9a-fA-F]{6}$/.test(headerTintInput.value)) return;
-    localStorage.setItem("villife_header_tint", headerTintInput.value);
+    localStorage.setItem("header_tint", headerTintInput.value);
     document.documentElement.style.setProperty("--header-tint", headerTintInput.value);
   });
 }
@@ -5167,7 +5167,7 @@ $("login-cancel").addEventListener("click", () => {
 $("login-open-site").addEventListener("click", () => sendWindowCommand("open-activate"));
 $("login-submit").addEventListener("click", () => {
   const value = $("login-code").value.trim();
-  if (!value.startsWith("VL1-")) {
+  if (!value.startsWith("VLF1-")) {
     $("login-error").textContent = "Неверный код. Скопируйте код с сайта.";
     return;
   }
@@ -5177,7 +5177,7 @@ $("login-submit").addEventListener("click", () => {
     const json = decodeURIComponent(escape(atob(padded)));
     const profile = JSON.parse(json);
     if (!profile.name) throw new Error("empty");
-    localStorage.setItem("villife_account", JSON.stringify(profile));
+    localStorage.setItem("account", JSON.stringify(profile));
     $("login-dialog").hidden = true;
     $("login-code").value = "";
     $("login-error").textContent = "";
@@ -5220,13 +5220,13 @@ $("settings-volume").addEventListener("input", e => {
   $("pl-vol").value = String(audio.volume);
   $("settings-volume").style.setProperty("--value", Math.round(audio.volume * 100) + "%");
   $("pl-vol").style.setProperty("--value", Math.round(audio.volume * 100) + "%");
-  localStorage.setItem("villife_volume", String(audio.volume));
+  localStorage.setItem("volume", String(audio.volume));
   setPlaybackMuted(false);
   updateMuteIcon();
 });
 
 $("settings-crossfade").addEventListener("change", e => {
-  localStorage.setItem("villife_crossfade", String(e.target.checked));
+  localStorage.setItem("crossfade", String(e.target.checked));
   if (!e.target.checked) cancelCrossfade();
   else if (qIndex >= 0 && !audio.paused) {
     ensureAudioGraph().catch(error => {
@@ -5237,7 +5237,7 @@ $("settings-crossfade").addEventListener("change", e => {
 });
 
 $("settings-autoplay").addEventListener("change", e => {
-  localStorage.setItem("villife_autoplay_next", String(e.target.checked));
+  localStorage.setItem("autoplay_next", String(e.target.checked));
 });
 
 $("settings-sleep-timer").addEventListener("change", e => {
@@ -5249,11 +5249,11 @@ $("settings-background-transparency").addEventListener("input", e => {
   $("settings-background-transparency-value").value = transparency + "%";
   $("settings-background-transparency").style.setProperty("--value", transparency + "%");
   document.documentElement.style.setProperty("--ambient-artwork-opacity", String(1 - transparency / 100));
-  localStorage.setItem("villife_ambient_transparency", String(transparency));
+  localStorage.setItem("ambient_transparency", String(transparency));
 });
 
 $("settings-reduced-motion").addEventListener("change", e => {
-  localStorage.setItem("villife_reduced_motion", String(e.target.checked));
+  localStorage.setItem("reduced_motion", String(e.target.checked));
   document.documentElement.classList.toggle("reduced-motion", e.target.checked);
 });
 
@@ -5835,7 +5835,7 @@ $("pl-vol").addEventListener("input", e => {
   $("settings-volume").value = String(audio.volume);
   $("settings-volume-value").value = Math.round(audio.volume * 100) + "%";
   $("pl-volume-value").textContent = Math.round(audio.volume * 100) + "%";
-  localStorage.setItem("villife_volume", String(audio.volume));
+  localStorage.setItem("volume", String(audio.volume));
   setPlaybackMuted(false);
   updateMuteIcon();
 });
@@ -6615,7 +6615,7 @@ async function vlSyncNow() {
 async function vlClearHistory() {
   if (!(await openAppConfirm(lang === "en" ? "Clear listening history and statistics?" : "Очистить историю прослушивания и статистику?"))) return;
   historyTracks = [];
-  localStorage.removeItem("villife_history");
+  localStorage.removeItem("history");
   localStorage.removeItem("vl_stats");
   if (view === "history") renderHistory();
   if (view === "search" && !lastQuery.trim()) renderRecentHome();
@@ -6627,7 +6627,7 @@ async function vlResetAll() {
   const drop = [];
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (key && (/^(vl_s_|villife_pref_|villife_bg_|vl_fx|vl_eq|vl_track_fx|vl_hotkeys|vl_ws_)/.test(key) || key === "villife_theme" || key === "villife_accent" || key === "villife_header_tint")) drop.push(key);
+    if (key && (/^(vl_s_|pref_|bg_|vl_fx|vl_eq|vl_track_fx|vl_hotkeys|vl_ws_)/.test(key) || key === "theme" || key === "accent" || key === "header_tint")) drop.push(key);
   }
   drop.forEach(key => localStorage.removeItem(key));
   location.reload();
@@ -7009,7 +7009,7 @@ async function villifeSignOut() {
   }
   vlSyncUser = null;
   vlCsrfTokenValue = "";
-  localStorage.removeItem("villife_account");
+  localStorage.removeItem("account");
   localStorage.setItem("session", "inactive");
   localStorage.removeItem("social");
   localStorage.removeItem("sync");
@@ -7024,15 +7024,15 @@ function vlSyncData() {
     favorites: favorites,
     playlists: savedPlaylists,
     history: historyTracks,
-    account: JSON.parse(localStorage.getItem("villife_account") || "null")
+    account: JSON.parse(localStorage.getItem("account") || "null")
   };
 }
 
 function vlApplyData(data) {
-  if (data.favorites) localStorage.setItem("villife_favorites", JSON.stringify(data.favorites));
-  if (data.playlists) localStorage.setItem("villife_playlists", JSON.stringify(data.playlists));
-  if (data.history) localStorage.setItem("villife_history", JSON.stringify(data.history));
-  if (data.account) localStorage.setItem("villife_account", JSON.stringify(data.account));
+  if (data.favorites) localStorage.setItem("favorites", JSON.stringify(data.favorites));
+  if (data.playlists) localStorage.setItem("playlists", JSON.stringify(data.playlists));
+  if (data.history) localStorage.setItem("history", JSON.stringify(data.history));
+  if (data.account) localStorage.setItem("account", JSON.stringify(data.account));
 }
 
 async function vlSyncPull() {
@@ -7143,10 +7143,10 @@ function wsCapturePreset(withCss) {
   const prefs = {};
   Object.keys(PREF_DEFAULTS).forEach(name => { if (name !== "dock" && name !== "search") prefs[name] = readPref(name); });
   const payload = {
-    theme: localStorage.getItem("villife_theme") || "dark",
-    accent: localStorage.getItem("villife_accent") || "default",
-    tint: localStorage.getItem("villife_header_tint") || "",
-    panels: Number(localStorage.getItem("villife_bg_panels")) || null,
+    theme: localStorage.getItem("theme") || "dark",
+    accent: localStorage.getItem("accent") || "default",
+    tint: localStorage.getItem("header_tint") || "",
+    panels: Number(localStorage.getItem("bg_panels")) || null,
     prefs, font: vlGet("font")
   };
   if (withCss) payload.css = vlSanitizeCss(vlGet("custom_css"));
@@ -7154,18 +7154,18 @@ function wsCapturePreset(withCss) {
 }
 function wsApplyPreset(p) {
   if (!p || typeof p !== "object") return;
-  if (["dark", "light", "system"].includes(p.theme)) localStorage.setItem("villife_theme", p.theme);
-  if (Object.prototype.hasOwnProperty.call(themeAccentColors, p.accent)) localStorage.setItem("villife_accent", p.accent);
+  if (["dark", "light", "system"].includes(p.theme)) localStorage.setItem("theme", p.theme);
+  if (Object.prototype.hasOwnProperty.call(themeAccentColors, p.accent)) localStorage.setItem("accent", p.accent);
   if (typeof p.tint === "string") {
-    if (/^#[0-9a-fA-F]{6}$/.test(p.tint)) localStorage.setItem("villife_header_tint", p.tint);
-    else localStorage.removeItem("villife_header_tint");
+    if (/^#[0-9a-fA-F]{6}$/.test(p.tint)) localStorage.setItem("header_tint", p.tint);
+    else localStorage.removeItem("header_tint");
   }
-  if (Number.isFinite(p.panels)) localStorage.setItem("villife_bg_panels", String(Math.min(100, Math.max(0, p.panels))));
+  if (Number.isFinite(p.panels)) localStorage.setItem("bg_panels", String(Math.min(100, Math.max(0, p.panels))));
   if (p.prefs && typeof p.prefs === "object") {
     Object.keys(p.prefs).forEach(name => {
       if (!(name in PREF_DEFAULTS) || name === "dock" || name === "search") return;
       const allowed = Array.from(document.querySelectorAll('[data-pref="' + name + '"]')).map(button => button.dataset.value);
-      if (allowed.includes(p.prefs[name])) localStorage.setItem("villife_pref_" + name, p.prefs[name]);
+      if (allowed.includes(p.prefs[name])) localStorage.setItem("pref_" + name, p.prefs[name]);
     });
   }
   if (["brand", "system", "serif", "mono"].includes(p.font)) localStorage.setItem("vl_s_font", p.font);
@@ -7176,26 +7176,26 @@ function wsApplyPreset(p) {
   buildSettingsExtras();
 }
 function wsCaptureBackground() {
-  const read = key => Number(localStorage.getItem("villife_bg_" + key));
+  const read = key => Number(localStorage.getItem("bg_" + key));
   return {
-    image: localStorage.getItem("villife_bg_image") || "",
-    dim: Number.isFinite(read("dim")) && localStorage.getItem("villife_bg_dim") !== null ? read("dim") : BG_DEFAULTS.dim,
-    blur: Number.isFinite(read("blur")) && localStorage.getItem("villife_bg_blur") !== null ? read("blur") : BG_DEFAULTS.blur,
-    panels: Number.isFinite(read("panels")) && localStorage.getItem("villife_bg_panels") !== null ? read("panels") : BG_DEFAULTS.panels
+    image: localStorage.getItem("bg_image") || "",
+    dim: Number.isFinite(read("dim")) && localStorage.getItem("bg_dim") !== null ? read("dim") : BG_DEFAULTS.dim,
+    blur: Number.isFinite(read("blur")) && localStorage.getItem("bg_blur") !== null ? read("blur") : BG_DEFAULTS.blur,
+    panels: Number.isFinite(read("panels")) && localStorage.getItem("bg_panels") !== null ? read("panels") : BG_DEFAULTS.panels
   };
 }
 function wsApplyBackground(b) {
   if (!b || typeof b !== "object") return;
   const image = wsSafeImage(b.image);
   try {
-    if (image) localStorage.setItem("villife_bg_image", image);
-    else localStorage.removeItem("villife_bg_image");
+    if (image) localStorage.setItem("bg_image", image);
+    else localStorage.removeItem("bg_image");
   } catch (error) {
     toast(wsT("Фон слишком большой для сохранения", "The background is too large to save"));
     return;
   }
   ["dim", "blur", "panels"].forEach(key => {
-    if (Number.isFinite(b[key])) localStorage.setItem("villife_bg_" + key, String(Math.min(100, Math.max(0, b[key]))));
+    if (Number.isFinite(b[key])) localStorage.setItem("bg_" + key, String(Math.min(100, Math.max(0, b[key]))));
   });
   applyBackground();
 }
@@ -7368,7 +7368,7 @@ function wsRemove(id) {
     fxWrite("vl_eq_presets", fxUserPresets);
     if (fxState.preset === "ws-" + id) { fxState.preset = "flat"; fxState.gains = [0, 0, 0, 0, 0, 0]; fxState.pre = 0; fxCommit(); }
   } else if (item.kind === "background") {
-    localStorage.removeItem("villife_bg_image");
+    localStorage.removeItem("bg_image");
     applyBackground();
   } else if (item.kind === "preset" && item.previous) {
     wsApplyPreset(item.previous);
