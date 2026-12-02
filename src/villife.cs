@@ -3409,7 +3409,9 @@ namespace Villife
                 if (!IsHandleCreated) return;
                 if (Environment.OSVersion.Version.Build >= 22000) return;
                 if (WindowState != FormWindowState.Normal) { SetWindowRgn(Handle, IntPtr.Zero, true); return; }
-                int radius = (int)Math.Round(16 * DeviceDpi / 96.0);
+                int dpi = 96;
+                using (var g = CreateGraphics()) { dpi = (int)g.DpiX; }
+                int radius = (int)Math.Round(16 * dpi / 96.0);
                 SetWindowRgn(Handle, CreateRoundRectRgn(0, 0, Width + 1, Height + 1, radius, radius), true);
             }
             catch { }
