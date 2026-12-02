@@ -1,5 +1,0 @@
-C:\Users\plant\AppData\Local\Temp\villife-test-run-2ba8f8a234ef46d19fe21d1fe50c4990\villife-main\src\obj\Release\Villife.csproj.AssemblyReference.cache
-C:\Users\plant\AppData\Local\Temp\villife-test-run-2ba8f8a234ef46d19fe21d1fe50c4990\villife-main\src\obj\Release\Villife.csproj.CoreCompileInputs.cache
-C:\Users\plant\AppData\Local\Temp\villife-test-run-2ba8f8a234ef46d19fe21d1fe50c4990\villife-main\Villife.exe.config
-C:\Users\plant\AppData\Local\Temp\villife-test-run-2ba8f8a234ef46d19fe21d1fe50c4990\villife-main\src\obj\Release\Villife.exe
-C:\Users\plant\AppData\Local\Temp\villife-test-run-2ba8f8a234ef46d19fe21d1fe50c4990\villife-main\Villife.exe
