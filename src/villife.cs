@@ -378,20 +378,58 @@ namespace Villife
         {
             try
             {
-                var listener = new TcpListener(IPAddress.Loopback, 0);
-                listener.Start();
+                var portFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Villife", "port");
+                var previousPort = 0;
+                try
+                {
+                    if (File.Exists(portFile))
+                        int.TryParse(File.ReadAllText(portFile).Trim(), out previousPort);
+                }
+                catch (IOException error)
+                {
+                    Trace.TraceWarning("Could not read the previous Villife server port: " + error.Message);
+                }
+                catch (UnauthorizedAccessException error)
+                {
+                    Trace.TraceWarning("Could not read the previous Villife server port: " + error.Message);
+                }
+
+                TcpListener listener = null;
+                if (previousPort > 0 && previousPort <= IPEndPoint.MaxPort)
+                {
+                    var previousListener = new TcpListener(IPAddress.Loopback, previousPort);
+                    try
+                    {
+                        previousListener.Start();
+                        listener = previousListener;
+                    }
+                    catch (SocketException error)
+                    {
+                        previousListener.Stop();
+                        Trace.TraceWarning("Could not reuse the previous Villife server port: " + error.Message);
+                    }
+                }
+                if (listener == null)
+                {
+                    listener = new TcpListener(IPAddress.Loopback, 0);
+                    listener.Start();
+                }
                 serverPort = ((IPEndPoint)listener.LocalEndpoint).Port;
                 var thread = new Thread(() => AcceptLoop(listener));
                 thread.IsBackground = true;
                 thread.Start();
-                var portFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Villife", "port");
                 try
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(portFile));
                     File.WriteAllText(portFile, serverPort.ToString());
                 }
-                catch
+                catch (IOException error)
                 {
+                    Trace.TraceWarning("Could not save the Villife server port: " + error.Message);
+                }
+                catch (UnauthorizedAccessException error)
+                {
+                    Trace.TraceWarning("Could not save the Villife server port: " + error.Message);
                 }
                 return serverPort;
             }
@@ -526,6 +564,21 @@ namespace Villife
                         else
                         {
                             body = File.ReadAllBytes(hlsPath);
+                            mime = "application/javascript; charset=utf-8";
+                        }
+                    }
+                    else if (path == "/js/config.js")
+                    {
+                        var configPath = Path.Combine(wwwPath, "js", "config.js");
+                        if (!File.Exists(configPath))
+                        {
+                            status = 404;
+                            body = Encoding.UTF8.GetBytes("not found");
+                            mime = "text/plain; charset=utf-8";
+                        }
+                        else
+                        {
+                            body = File.ReadAllBytes(configPath);
                             mime = "application/javascript; charset=utf-8";
                         }
                     }
@@ -2202,6 +2255,197 @@ namespace Villife
         [DllImport("user32.dll")]
         static extern bool ReleaseCapture();
 
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint vk);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+        const int WmHotKey = 0x0312;
+        readonly Dictionary<int, string> globalHotkeys = new Dictionary<int, string>();
+
+        const string UpdateAssetPrefix = "https://github.com/whatawhere/villife/releases/download/";
+        bool updateRunning;
+
+        static string AppVersionText()
+        {
+            var version = Assembly.GetExecutingAssembly().GetName().Version;
+            return version == null ? "0.0.0" : version.Major + "." + version.Minor + "." + version.Build;
+        }
+
+        static bool IsInstalledCopy()
+        {
+            try
+            {
+                var dir = Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd('\\');
+                foreach (var root in new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86) })
+                {
+                    if (string.IsNullOrEmpty(root)) continue;
+                    if (string.Equals(dir, Path.Combine(root, "Villife"), StringComparison.OrdinalIgnoreCase)) return true;
+                }
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        void PostUpdateMessage(string text)
+        {
+            try
+            {
+                BeginInvoke((MethodInvoker)delegate
+                {
+                    try { if (web != null && web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsString("villife-update:" + text); }
+                    catch (Exception error) { Trace.TraceError("Update message failed: " + error.Message); }
+                });
+            }
+            catch
+            {
+            }
+        }
+
+        void StartUpdate(string url)
+        {
+            if (updateRunning) return;
+            if (string.IsNullOrEmpty(url) || !url.StartsWith(UpdateAssetPrefix, StringComparison.Ordinal) || !url.EndsWith("/VillifeSetup.exe", StringComparison.Ordinal))
+            {
+                PostUpdateMessage("error:bad address");
+                return;
+            }
+            updateRunning = true;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string setupPath = null;
+                try
+                {
+                    var folder = Path.Combine(Path.GetTempPath(), "VillifeUpdate");
+                    Directory.CreateDirectory(folder);
+                    setupPath = Path.Combine(folder, "VillifeSetup.exe");
+                    if (File.Exists(setupPath)) File.Delete(setupPath);
+
+                    string expected;
+                    using (var client = new WebClient())
+                    {
+                        expected = client.DownloadString(url + ".sha256").Trim().Split(' ', '\t', '\r', '\n')[0].ToLowerInvariant();
+                    }
+                    if (expected.Length != 64) throw new InvalidDataException("checksum missing");
+
+                    var lastPercent = -1;
+                    using (var client = new WebClient())
+                    {
+                        var done = new ManualResetEvent(false);
+                        Exception failure = null;
+                        client.DownloadProgressChanged += delegate(object sender, DownloadProgressChangedEventArgs e)
+                        {
+                            var percent = Math.Min(99, e.ProgressPercentage);
+                            if (percent != lastPercent)
+                            {
+                                lastPercent = percent;
+                                PostUpdateMessage("progress:" + percent);
+                            }
+                        };
+                        client.DownloadFileCompleted += delegate(object sender, System.ComponentModel.AsyncCompletedEventArgs e)
+                        {
+                            failure = e.Error;
+                            done.Set();
+                        };
+                        client.DownloadFileAsync(new Uri(url), setupPath);
+                        done.WaitOne();
+                        if (failure != null) throw failure;
+                    }
+
+                    string actual;
+                    using (var stream = File.OpenRead(setupPath))
+                    using (var sha = System.Security.Cryptography.SHA256.Create())
+                    {
+                        actual = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
+                    }
+                    if (actual != expected) throw new InvalidDataException("checksum mismatch");
+
+                    var exePath = Application.ExecutablePath;
+                    var script = Path.Combine(folder, "update.cmd");
+                    File.WriteAllText(script,
+                        "@echo off\r\nchcp 65001 >nul\r\n" +
+                        "start \"\" /wait \"" + setupPath + "\" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS\r\n" +
+                        "start \"\" \"" + exePath + "\"\r\n",
+                        new UTF8Encoding(false));
+                    PostUpdateMessage("progress:100");
+                    Thread.Sleep(400);
+                    Process.Start(new ProcessStartInfo("cmd.exe", "/c \"" + script + "\"") { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden });
+                    BeginInvoke((MethodInvoker)delegate
+                    {
+                        if (trayIcon != null) trayIcon.Visible = false;
+                        Environment.Exit(0);
+                    });
+                }
+                catch (Exception error)
+                {
+                    Trace.TraceError("Update failed: " + error.Message);
+                    try { if (setupPath != null && File.Exists(setupPath)) File.Delete(setupPath); } catch { }
+                    updateRunning = false;
+                    PostUpdateMessage("error:" + (error is InvalidDataException ? error.Message : "download failed"));
+                }
+            });
+        }
+
+        static uint HotkeyVirtualKey(string code)
+        {
+            if (string.IsNullOrEmpty(code)) return 0;
+            if (code.Length == 4 && code.StartsWith("Key", StringComparison.Ordinal) && code[3] >= 'A' && code[3] <= 'Z') return (uint)code[3];
+            if (code.Length == 6 && code.StartsWith("Digit", StringComparison.Ordinal) && code[5] >= '0' && code[5] <= '9') return (uint)code[5];
+            if (code.StartsWith("Numpad", StringComparison.Ordinal) && code.Length == 7 && code[6] >= '0' && code[6] <= '9') return (uint)(0x60 + (code[6] - '0'));
+            if (code.Length >= 2 && code[0] == 'F')
+            {
+                int number;
+                if (int.TryParse(code.Substring(1), out number) && number >= 1 && number <= 24) return (uint)(0x6F + number);
+            }
+            switch (code)
+            {
+                case "Space": return 0x20;
+                case "ArrowLeft": return 0x25;
+                case "ArrowUp": return 0x26;
+                case "ArrowRight": return 0x27;
+                case "ArrowDown": return 0x28;
+                case "Enter": return 0x0D;
+                case "Home": return 0x24;
+                case "End": return 0x23;
+                case "PageUp": return 0x21;
+                case "PageDown": return 0x22;
+                case "Minus": return 0xBD;
+                case "Equal": return 0xBB;
+                case "Comma": return 0xBC;
+                case "Period": return 0xBE;
+            }
+            return 0;
+        }
+
+        void ApplyGlobalHotkeys(string json)
+        {
+            foreach (var id in globalHotkeys.Keys) UnregisterHotKey(Handle, id);
+            globalHotkeys.Clear();
+            Dictionary<string, string> map = null;
+            try { map = new JavaScriptSerializer().Deserialize<Dictionary<string, string>>(json); }
+            catch (Exception error) { Trace.TraceError("Hotkeys parse failed: " + error.Message); }
+            if (map == null) return;
+            var nextId = 0xB100;
+            foreach (var pair in map)
+            {
+                uint modifiers = 0;
+                uint key = 0;
+                foreach (var part in (pair.Value ?? "").Split('+'))
+                {
+                    if (part == "Ctrl") modifiers |= 0x0002;
+                    else if (part == "Alt") modifiers |= 0x0001;
+                    else if (part == "Shift") modifiers |= 0x0004;
+                    else key = HotkeyVirtualKey(part);
+                }
+                if (key == 0 || (modifiers & 0x0003) == 0) continue;
+                if (RegisterHotKey(Handle, nextId, modifiers, key)) globalHotkeys[nextId] = pair.Key;
+                nextId++;
+            }
+        }
+
         [DllImport("user32.dll")]
         static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
@@ -2256,6 +2500,7 @@ namespace Villife
                 settings.AreBrowserAcceleratorKeysEnabled = false;
                 settings.AreDevToolsEnabled = false;
                 settings.IsStatusBarEnabled = false;
+                web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.VL_APP={version:\"" + AppVersionText() + "\",installed:" + (IsInstalledCopy() ? "true" : "false") + "};");
                 web.CoreWebView2.NavigationCompleted += delegate
                 {
                     pageLoaded = true;
@@ -2274,6 +2519,16 @@ namespace Villife
                     if (message != null && message.StartsWith(windowPrefix, StringComparison.Ordinal))
                     {
                         var command = message.Substring(windowPrefix.Length);
+                        if (command.StartsWith("update-install:", StringComparison.Ordinal))
+                        {
+                            StartUpdate(command.Substring(15));
+                            return;
+                        }
+                        if (command.StartsWith("hotkeys:", StringComparison.Ordinal))
+                        {
+                            ApplyGlobalHotkeys(command.Substring(8));
+                            return;
+                        }
                         if (command.StartsWith("resize-", StringComparison.Ordinal))
                         {
                             if (fullscreenActive) return;
@@ -2976,6 +3231,8 @@ namespace Villife
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
+            foreach (var id in globalHotkeys.Keys) UnregisterHotKey(Handle, id);
+            globalHotkeys.Clear();
             discordRpc.Dispose();
             if (trayIcon != null)
             {
@@ -2998,6 +3255,16 @@ namespace Villife
 
         protected override void WndProc(ref Message message)
         {
+            if (message.Msg == WmHotKey)
+            {
+                string hotkeyAction;
+                if (globalHotkeys.TryGetValue(message.WParam.ToInt32(), out hotkeyAction) && web != null && web.CoreWebView2 != null)
+                {
+                    try { web.CoreWebView2.PostWebMessageAsString("villife-hotkey:" + hotkeyAction); }
+                    catch (Exception error) { Trace.TraceError("Hotkey dispatch failed: " + error.Message); }
+                }
+                return;
+            }
             if (message.Msg == WmNcCalcSize && message.WParam != IntPtr.Zero)
             {
                 if (IsZoomed(Handle))
@@ -3119,10 +3386,39 @@ namespace Villife
                 DwmSetWindowAttribute(Handle, 35, ref captionColor, 4);
                 int textColor = 0xFFFFFF;
                 DwmSetWindowAttribute(Handle, 36, ref textColor, 4);
+                int borderNone = unchecked((int)0xFFFFFFFE);
+                DwmSetWindowAttribute(Handle, 34, ref borderNone, 4);
+                var margins = new Margins { Left = 0, Right = 0, Top = 1, Bottom = 0 };
+                DwmExtendFrameIntoClientArea(Handle, ref margins);
             }
             catch
             {
             }
+            ApplyRoundedShape();
+        }
+
+        [DllImport("gdi32.dll")]
+        static extern IntPtr CreateRoundRectRgn(int l, int t, int r, int b, int w, int h);
+        [DllImport("user32.dll")]
+        static extern int SetWindowRgn(IntPtr hwnd, IntPtr region, bool redraw);
+
+        void ApplyRoundedShape()
+        {
+            try
+            {
+                if (!IsHandleCreated) return;
+                if (Environment.OSVersion.Version.Build >= 22000) return;
+                if (WindowState != FormWindowState.Normal) { SetWindowRgn(Handle, IntPtr.Zero, true); return; }
+                int radius = (int)Math.Round(16 * DeviceDpi / 96.0);
+                SetWindowRgn(Handle, CreateRoundRectRgn(0, 0, Width + 1, Height + 1, radius, radius), true);
+            }
+            catch { }
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            ApplyRoundedShape();
         }
     }
 }

@@ -6,25 +6,6 @@ const headers = {
   "X-Villife-Cdn": "1"
 };
 
-function rangeSlice(request, size) {
-  const value = request.headers.get("Range") || "";
-  const match = /^bytes=(\d*)-(\d*)$/.exec(value.trim());
-  if (!match || (!match[1] && !match[2])) return null;
-  let start;
-  let end;
-  if (!match[1]) {
-    const length = Number(match[2]);
-    if (!Number.isFinite(length) || length <= 0) return null;
-    start = Math.max(0, size - length);
-    end = size - 1;
-  } else {
-    start = Number(match[1]);
-    end = match[2] ? Number(match[2]) : size - 1;
-  }
-  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= size || end < start) return null;
-  return { start: start, end: Math.min(end, size - 1) };
-}
-
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { headers: headers });
@@ -37,21 +18,46 @@ export default {
       return new Response("invalid key", { status: 400, headers: headers });
     }
     if (!key) return new Response("Successfully", { headers: headers });
-    const object = await env.MEDIA.get(key);
+    const wantsRange = request.headers.has("Range");
+    let object;
+    try {
+      if (request.method === "HEAD") object = await env.MEDIA.head(key);
+      else object = await env.MEDIA.get(key, wantsRange ? { range: request.headers } : undefined);
+    } catch (error) {
+      if (wantsRange) {
+        const head = await env.MEDIA.head(key).catch(() => null);
+        if (head) return new Response(null, { status: 416, headers: Object.assign({}, headers, { "Content-Range": "bytes */" + head.size }) });
+      }
+      return new Response("storage error", { status: 502, headers: headers });
+    }
     if (!object) return new Response("not found", { status: 404, headers: headers });
-    const buffer = await object.arrayBuffer();
-    const size = buffer.byteLength;
-    const slice = rangeSlice(request, size);
+    const size = object.size;
     const result = Object.assign({}, headers, {
       "Content-Type": (object.httpMetadata && object.httpMetadata.contentType) || "application/octet-stream",
       "Accept-Ranges": "bytes",
-      "Content-Length": slice ? String(slice.end - slice.start + 1) : String(size),
-      "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"
+      "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
+      "ETag": object.httpEtag
     });
-    if (slice) {
-      result["Content-Range"] = "bytes " + slice.start + "-" + slice.end + "/" + size;
-      return new Response(request.method === "HEAD" ? null : buffer.slice(slice.start, slice.end + 1), { status: 206, headers: result });
+    if (request.method === "HEAD") {
+      result["Content-Length"] = String(size);
+      return new Response(null, { status: 200, headers: result });
     }
-    return new Response(request.method === "HEAD" ? null : buffer, { status: 200, headers: result });
+    const range = wantsRange && object.range ? object.range : null;
+    if (range && (typeof range.offset === "number" || typeof range.suffix === "number")) {
+      let start;
+      let length;
+      if (typeof range.suffix === "number") {
+        length = Math.min(range.suffix, size);
+        start = size - length;
+      } else {
+        start = range.offset;
+        length = typeof range.length === "number" ? Math.min(range.length, size - start) : size - start;
+      }
+      result["Content-Length"] = String(length);
+      result["Content-Range"] = "bytes " + start + "-" + (start + length - 1) + "/" + size;
+      return new Response(object.body, { status: 206, headers: result });
+    }
+    result["Content-Length"] = String(size);
+    return new Response(object.body, { status: 200, headers: result });
   }
 };

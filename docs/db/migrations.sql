@@ -55,3 +55,25 @@ ALTER TABLE users ADD COLUMN welcome_sent INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE artists ADD COLUMN owner_id TEXT;
 UPDATE users SET email_verified = 1;
 UPDATE users SET welcome_sent = 1;
+
+CREATE TABLE IF NOT EXISTS workshop_items (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  author TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  title TEXT NOT NULL,
+  tags TEXT NOT NULL DEFAULT '',
+  payload TEXT NOT NULL,
+  preview TEXT NOT NULL DEFAULT '',
+  downloads INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'published',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS workshop_items_kind ON workshop_items (kind, status, downloads);
+CREATE INDEX IF NOT EXISTS workshop_items_user ON workshop_items (user_id);
+
+CREATE TABLE IF NOT EXISTS workshop_installs (
+  item_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  PRIMARY KEY (item_id, user_id)
+);

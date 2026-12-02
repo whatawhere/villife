@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Villife</title>
 <link rel="icon" type="image/x-icon" href="/villife.ico">
-<link rel="stylesheet" href="/css/app.css?v=202">
+<link rel="stylesheet" href="/css/app.css?v=207">
 </head>
 <body>
 <div id="user-bg" aria-hidden="true"></div>
@@ -811,7 +811,7 @@
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 5.6a1.2 1.2 0 0 1 2.4 0v12.8a1.2 1.2 0 0 1-2.4 0z"/><path d="M19.4 5.4c-.8-.7-2-.8-3-.2L8.2 10.6c-1 .7-1 2.1 0 2.8l8.2 5.4c1 .6 2.2.5 3-.2-1.4-2.4-1.4-10.8 0-13.2z"/></svg>
         </button>
         <button class="pl-play" id="pl-play">
-          <svg id="pl-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 5.4C8 4.7 9.2 4.6 10.2 5.2l8.4 5.4c1 .7 1 2.1 0 2.8l-8.4 5.4c-1 .6-2.2.5-3-.2 1.4-2.4 1.4-10.8 0-13.2z"/></svg>
+          <svg id="pl-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.5 4.8C6.5 3.6 7.8 2.9 8.8 3.5L19.2 10.7C20.1 11.3 20.1 12.7 19.2 13.3L8.8 20.5C7.8 21.1 6.5 20.4 6.5 19.2V4.8Z"/></svg>
         </button>
         <button class="btn btn-ghost btn-icon" id="pl-next" title="Next">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g transform="translate(24 0) scale(-1 1)"><path d="M4.5 5.6a1.2 1.2 0 0 1 2.4 0v12.8a1.2 1.2 0 0 1-2.4 0z"/><path d="M19.4 5.4c-.8-.7-2-.8-3-.2L8.2 10.6c-1 .7-1 2.1 0 2.8l8.2 5.4c1 .6 2.2.5 3-.2-1.4-2.4-1.4-10.8 0-13.2z"/></g></svg>
@@ -823,7 +823,7 @@
       </div>
       <div class="pl-progress">
         <span class="pl-time" id="pl-cur">0:00</span>
-        <div class="bar" id="pl-bar" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar-track"><div class="bar-fill" id="pl-fill"></div></div></div>
+        <div class="bar" id="pl-bar" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar-track"><div class="bar-fill" id="pl-fill"></div></div><div class="bar-tip" id="pl-tip" aria-hidden="true">0:00</div></div>
         <span class="pl-time r" id="pl-dur">0:00</span>
       </div>
     </div>
@@ -996,7 +996,7 @@
 
 <script src="/js/hls.min.js"></script>
 <script src="/js/config.js"></script>
-  <script src="/js/app.js?v=188" defer></script>
+  <script src="/js/app.js?v=190" defer></script>
 <script id="ht-vs" type="x-shader/x-vertex">
 attribute vec2 a_pos;
 varying vec2 v_uv;

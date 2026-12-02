@@ -21,6 +21,9 @@ const allowedOrigins = [
   "http://localhost:5173",
   "http://127.0.0.1:8080"
 ];
+const WORKSHOP_KINDS = ["preset", "background", "eq"];
+const WORKSHOP_MAX_PAYLOAD = 900000;
+const WORKSHOP_MAX_PREVIEW = 60000;
 const statuses = ["draft", "pending review", "approved", "published", "rejected"];
 
 function securityHeaders() {
@@ -1206,6 +1209,85 @@ export default {
       if (release.status !== "draft" && release.status !== "rejected") return reply({ error: "invalid status" }, 400);
       await env.DB.prepare("UPDATE releases SET status = 'pending review', updated_at = datetime('now') WHERE id = ?").bind(release.id).run();
       return reply({ id: release.id, status: "pending review" });
+    }
+
+    if (path === "/workshop" && request.method === "GET") {
+      const kind = String(url.searchParams.get("kind") || "");
+      const order = { popular: "downloads DESC, created_at DESC", new: "created_at DESC", downloads: "downloads DESC" }[url.searchParams.get("sort")] || "downloads DESC, created_at DESC";
+      const where = ["status = 'published'"];
+      const params = [];
+      if (WORKSHOP_KINDS.includes(kind)) { where.push("kind = ?"); params.push(kind); }
+      const needle = q.replace(/^#/, "").trim();
+      if (needle) { where.push("(title LIKE ? OR author LIKE ? OR tags LIKE ?)"); params.push(phrase(needle), phrase(needle), phrase(needle)); }
+      params.push(page.limit, page.offset);
+      const rows = await all(env, "SELECT id, kind, title, author, tags, preview, downloads, created_at FROM workshop_items WHERE " + where.join(" AND ") + " ORDER BY " + order + " LIMIT ? OFFSET ?", params);
+      return reply(rows);
+    }
+
+    if (path === "/workshop" && request.method === "POST") {
+      const user = await currentUser(request, env);
+      if (!user) return reply({ error: "unauthorized" }, 401);
+      let body;
+      try {
+        body = await request.json();
+      } catch (error) {
+        return reply({ error: "invalid json" }, 400);
+      }
+      const kind = String(body && body.kind || "");
+      const title = String(body && body.title || "").trim().slice(0, 60);
+      if (!WORKSHOP_KINDS.includes(kind) || !title) return reply({ error: "missing fields" }, 400);
+      const payload = JSON.stringify(body.payload || null);
+      const preview = String(body.preview || "");
+      if (!body.payload || typeof body.payload !== "object") return reply({ error: "missing payload" }, 400);
+      if (payload.length > WORKSHOP_MAX_PAYLOAD) return reply({ error: "payload too large" }, 413);
+      if (preview && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(preview) || preview.length > WORKSHOP_MAX_PREVIEW)) return reply({ error: "bad preview" }, 400);
+      if (/@import|javascript:|expression\s*\(|url\(\s*["']?\s*(https?:|\/\/)/i.test(payload)) return reply({ error: "unsafe content" }, 400);
+      const mine = await one(env, "SELECT COUNT(*) AS n FROM workshop_items WHERE user_id = ?", [user.id]);
+      if (mine && Number(mine.n) >= 50) return reply({ error: "limit reached" }, 429);
+      const tags = String(body.tags || "").split(/[\s,#]+/).filter(Boolean).slice(0, 5).map(tag => tag.slice(0, 20)).join(" ");
+      const author = String(user.display_name || String(user.email || "").split("@")[0] || "user").slice(0, 40);
+      const id = "ws-" + crypto.randomUUID();
+      await env.DB.prepare("INSERT INTO workshop_items (id, user_id, author, kind, title, tags, payload, preview) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, user.id, author, kind, title, tags, payload, preview).run();
+      return reply({ id, kind, title, author });
+    }
+
+    const workshopMatch = path.match(/^\/workshop\/([A-Za-z0-9-]+)(\/install)?$/);
+    if (workshopMatch) {
+      const id = workshopMatch[1];
+      if (workshopMatch[2] && request.method === "POST") {
+        const item = await one(env, "SELECT id FROM workshop_items WHERE id = ? AND status = 'published'", [id]);
+        if (!item) return reply({ error: "not found" }, 404);
+        const user = await currentUser(request, env);
+        if (user) {
+          const seen = await one(env, "SELECT 1 AS x FROM workshop_installs WHERE item_id = ? AND user_id = ?", [id, user.id]);
+          if (seen) return reply({ counted: false });
+          await env.DB.prepare("INSERT INTO workshop_installs (item_id, user_id) VALUES (?, ?)").bind(id, user.id).run();
+        }
+        await env.DB.prepare("UPDATE workshop_items SET downloads = downloads + 1 WHERE id = ?").bind(id).run();
+        return reply({ counted: true });
+      }
+      if (!workshopMatch[2] && request.method === "GET") {
+        const row = await one(env, "SELECT id, kind, title, author, tags, payload, preview, downloads, created_at FROM workshop_items WHERE id = ? AND status = 'published'", [id]);
+        if (!row) return reply({ error: "not found" }, 404);
+        try { row.payload = JSON.parse(row.payload); } catch (error) { row.payload = null; }
+        return reply(row);
+      }
+      if (!workshopMatch[2] && request.method === "DELETE") {
+        const user = await currentUser(request, env);
+        if (!user) return reply({ error: "unauthorized" }, 401);
+        const row = await one(env, "SELECT user_id FROM workshop_items WHERE id = ?", [id]);
+        if (!row) return reply({ error: "not found" }, 404);
+        if (row.user_id !== user.id && user.role !== "admin") return reply({ error: "forbidden" }, 403);
+        await env.DB.prepare("DELETE FROM workshop_items WHERE id = ?").bind(id).run();
+        await env.DB.prepare("DELETE FROM workshop_installs WHERE item_id = ?").bind(id).run();
+        return reply({ deleted: true });
+      }
+    }
+
+    if (path === "/workshop/mine" && request.method === "GET") {
+      const user = await currentUser(request, env);
+      if (!user) return reply({ error: "unauthorized" }, 401);
+      return reply(await all(env, "SELECT id, kind, title, author, tags, preview, downloads, created_at FROM workshop_items WHERE user_id = ? ORDER BY created_at DESC LIMIT 50", [user.id]));
     }
 
     return reply({ error: "not found" }, 404);

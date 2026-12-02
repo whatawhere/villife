@@ -136,7 +136,7 @@ async function refreshClientId() {
 }
 
 async function soundcloud(path, options) {
-  if (!clientId) await refreshClientId();       // раньше без SC_CLIENT_ID поиск отвечал 503 навсегда
+  if (!clientId) await refreshClientId();
   if (!clientId) return new Response(JSON.stringify({ error: "search unavailable" }), { status: 503 });
   const build = () => "https://api-v2.soundcloud.com/" + path + (path.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
   let response = await fetch(build(), options);
@@ -208,6 +208,26 @@ function allowedHost(host, suffixes) {
   return suffixes.some(suffix => value === suffix || value.endsWith("." + suffix));
 }
 
+async function safeFetch(url, init, suffixes) {
+  let current = new URL(url);
+  for (let hop = 0; hop <= 4; hop++) {
+    if (current.protocol !== "https:" || !allowedHost(current.hostname, suffixes)) {
+      return new Response(null, { status: 403, statusText: "redirect target not allowed" });
+    }
+    const response = await fetch(current.toString(), Object.assign({}, init, { redirect: "manual" }));
+    if (response.status >= 300 && response.status < 400 && response.headers.get("Location")) {
+      try {
+        current = new URL(response.headers.get("Location"), current);
+      } catch (error) {
+        return new Response(null, { status: 502 });
+      }
+      continue;
+    }
+    return response;
+  }
+  return new Response(null, { status: 502, statusText: "too many redirects" });
+}
+
 function rangeSlice(request, size) {
   const value = request && request.headers ? request.headers.get("Range") : "";
   const match = /^bytes=(\d*)-(\d*)$/.exec(String(value || "").trim());
@@ -277,7 +297,7 @@ async function proxyHls(targetUrl, base, depth, env, request) {
   const hit = await cachedResponse(env, key, request);
   if (hit) return hit;
   const range = request && request.headers ? request.headers.get("Range") : null;
-  const response = await fetch(targetUrl.toString(), { redirect: "follow", headers: range ? { Range: range } : {} });
+  const response = await safeFetch(targetUrl.toString(), { headers: range ? { Range: range } : {} }, ["soundcloud.com", "sndcdn.com", "soundcloud.cloud"]);
   if (response.status === 206) return passthrough(response, request);
   if (!response.ok) {
     console.error("hls upstream failed", host, response.status);
@@ -287,8 +307,9 @@ async function proxyHls(targetUrl, base, depth, env, request) {
   const textual = /mpegurl|json|text\//i.test(type);
   let text = "";
   let trimmed = "";
+  const raw = await response.arrayBuffer();
   if (textual) {
-    text = await response.text();
+    text = new TextDecoder().decode(raw);
     trimmed = text.trim();
   }
   if (textual && trimmed.startsWith("#EXTM3U")) {
@@ -328,7 +349,7 @@ async function proxyHls(targetUrl, base, depth, env, request) {
       }
     } catch (error) {}
   }
-  const buffer = await response.arrayBuffer();
+  const buffer = raw;
   await storeResponse(env, key, buffer, type || "application/octet-stream");
   return serveBytes(buffer, type || "application/octet-stream", request, { "X-Villife-Cache": "MISS" });
 }
@@ -441,7 +462,7 @@ export default {
       const hit = await cachedResponse(env, key, request);
       if (hit) return hit;
       const range = request.headers.get("Range");
-      const response = await fetch(targetUrl.toString(), { redirect: "follow", headers: range ? { Range: range } : {} });
+      const response = await safeFetch(targetUrl.toString(), { headers: range ? { Range: range } : {} }, ["soundcloud.com", "sndcdn.com"]);
       if (response.status === 206) return passthrough(response, request);
       if (!response.ok) {
         console.error("image upstream failed", host, response.status);

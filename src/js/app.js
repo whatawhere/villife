@@ -207,6 +207,7 @@ let settingsReturnFocus = null;
 let settingsCloseTimer = null;
 let miniPlayerTransitionTimer = null;
 let volumePopoverTimer = null;
+let volumeSliderAnimationFrame = 0;
 let playbackRequestId = 0;
 let lyricsRequestId = 0;
 let activeLyricsTrackId = "";
@@ -879,18 +880,56 @@ function clampVolume(value) {
 }
 
 function syncVolumeUi() {
+  if (volumeSliderAnimationFrame) {
+    cancelAnimationFrame(volumeSliderAnimationFrame);
+    volumeSliderAnimationFrame = 0;
+  }
   const current = clampVolume(audio.volume);
   const percent = Math.round(current * 100);
-  const sliders = [$("pl-vol"), $("settings-volume")];
-  sliders.forEach(slider => {
+  [[$("pl-vol"), audio.muted ? 0 : current], [$("settings-volume"), current]].forEach(([slider, value]) => {
     if (!slider) return;
-    slider.value = String(current);
-    slider.style.setProperty("--value", percent + "%");
+    slider.value = String(value);
+    slider.style.setProperty("--value", Math.round(value * 100) + "%");
   });
   const percentText = $("settings-volume-value");
   if (percentText) percentText.value = percent + "%";
   const playerValue = $("pl-volume-value");
-  if (playerValue) playerValue.textContent = percent + "%";
+  if (playerValue) playerValue.textContent = Math.round((audio.muted ? 0 : current) * 100) + "%";
+}
+
+function animatePlayerVolumeSlider(target) {
+  const slider = $("pl-vol");
+  if (!slider) return;
+  if (volumeSliderAnimationFrame) cancelAnimationFrame(volumeSliderAnimationFrame);
+
+  const start = clampVolume(slider.value);
+  const end = clampVolume(target);
+  const reduceMotion = document.documentElement.classList.contains("reduced-motion") ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const duration = reduceMotion ? 0 : 220;
+  if (start === end || duration === 0) {
+    slider.value = String(end);
+    slider.style.setProperty("--value", Math.round(end * 100) + "%");
+    volumeSliderAnimationFrame = 0;
+    return;
+  }
+
+  const startedAt = performance.now();
+  const animate = now => {
+    const progress = Math.min(1, (now - startedAt) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const value = start + (end - start) * eased;
+    slider.value = String(value);
+    slider.style.setProperty("--value", Math.round(value * 100) + "%");
+    if (progress < 1) {
+      volumeSliderAnimationFrame = requestAnimationFrame(animate);
+    } else {
+      slider.value = String(end);
+      slider.style.setProperty("--value", Math.round(end * 100) + "%");
+      volumeSliderAnimationFrame = 0;
+    }
+  };
+  volumeSliderAnimationFrame = requestAnimationFrame(animate);
 }
 
 function setPlaybackVolume(value) {
@@ -902,8 +941,17 @@ function setPlaybackVolume(value) {
 }
 
 function setPlaybackMuted(muted) {
+  const changed = audio.muted !== muted;
   audio.muted = muted;
   standbyAudio.muted = muted;
+  if (changed) animatePlayerVolumeSlider(muted ? 0 : audio.volume);
+}
+
+function togglePlaybackMute() {
+  if (audio.muted) setPlaybackMuted(false);
+  else if (audio.volume === 0) setPlaybackVolume(0.5);
+  else setPlaybackMuted(true);
+  updateMuteIcon();
 }
 
 function finishCrossfade() {
@@ -2434,7 +2482,7 @@ function renderLibrary() {
         '<div class="row-title">' + esc(tr.title) + "</div>" +
         '<div class="row-sub"><span class="t">' + artistHtml(tr) + "</span>" +
           (tr.source === "spotify" ? '<button class="id-chip" data-id="' + esc(tr.id) + '" title="' + t("copied") + '">' + esc(shortId(tr.id)) + "</button>" : "") +
-          (tr.stream || tr.preview ? "" : '<span class="badge badge-outline">' + t("no_preview") + "</span>") +
+          (trackSrc(tr) ? "" : '<span class="badge badge-outline">' + t("no_preview") + "</span>") +
         "</div>" +
       "</div>" +
       '<div class="row-actions">' +
@@ -2610,7 +2658,7 @@ function cycleRepeatMode() {
   applyPlaybackModeLabels();
 }
 
-function renderQueue() {
+function renderQueue(preserveTrackList) {
   const current = $("queue-current");
   const list = $("queue-list");
   const empty = $("queue-empty");
@@ -2623,19 +2671,25 @@ function renderQueue() {
       esc(activeTrack.title || "") + '</div><div class="row-sub">' + artistHtml(activeTrack) + '</div></div>' +
       '<span class="row-dur">' + fmt(activeTrack.duration) + '</span></div>'
     : "";
-  list.innerHTML = upcoming.map((track, offset) => {
-    const index = (qIndex >= 0 ? qIndex + 1 : 0) + offset;
-    return '<div class="row queue-track-row" data-queue-track="' + index + '">' +
-      '<div class="row-art">' + artHtml(track) + '</div><div class="row-info"><div class="row-title">' +
-      esc(track.title || "") + '</div><div class="row-sub">' + artistHtml(track) + '</div></div>' +
-      '<span class="row-dur">' + fmt(track.duration) + '</span>' +
-      '<div class="row-actions"><button class="btn btn-ghost btn-icon btn-sm" data-queue-remove="' + index +
-      '" aria-label="' + esc(ht("queue_remove")) + '" title="' + esc(ht("queue_remove")) +
-      '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>' +
-      trackMoreButton() + '</div></div>';
-  }).join("");
-  empty.style.display = activeTrack || upcoming.length ? "none" : "";
-  list.style.display = upcoming.length ? "" : "none";
+  if (preserveTrackList) {
+    list.querySelectorAll("[data-queue-track]").forEach(row => {
+      row.classList.toggle("playing", Number(row.dataset.queueTrack) === qIndex);
+    });
+  } else {
+    list.innerHTML = upcoming.map((track, offset) => {
+      const index = (qIndex >= 0 ? qIndex + 1 : 0) + offset;
+      return '<div class="row queue-track-row" data-queue-track="' + index + '">' +
+        '<div class="row-art">' + artHtml(track) + '</div><div class="row-info"><div class="row-title">' +
+        esc(track.title || "") + '</div><div class="row-sub">' + artistHtml(track) + '</div></div>' +
+        '<span class="row-dur">' + fmt(track.duration) + '</span>' +
+        '<div class="row-actions"><button class="btn btn-ghost btn-icon btn-sm" data-queue-remove="' + index +
+        '" aria-label="' + esc(ht("queue_remove")) + '" title="' + esc(ht("queue_remove")) +
+        '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>' +
+        trackMoreButton() + '</div></div>';
+    }).join("");
+    list.style.display = upcoming.length ? "" : "none";
+  }
+  empty.style.display = activeTrack || upcoming.length || list.children.length ? "none" : "";
   updateSection();
 }
 
@@ -3090,7 +3144,9 @@ async function doSearch(q) {
 function trackSrc(tr) {
   if (tr.source === "spotify")
     return tr.spotifyMetadataVersion === 4 ? tr.stream || tr.preview || "" : tr.preview || "";
-  return tr.stream || tr.preview || "";
+  if (tr.stream || tr.preview) return tr.stream || tr.preview;
+  if (/^sc:\d+$/.test(String(tr.id || ""))) return "/api/stream?id=" + encodeURIComponent(tr.id);
+  return "";
 }
 
 function warmTracks(tracks) {
@@ -3156,7 +3212,7 @@ function loadTrack(tr) {
   audio.src = src;
 }
 
-function playAt(list, index, source) {
+function playAt(list, index, source, preserveQueueList) {
   const track = list && list[index];
   const alreadyPlaying = !!(track && qIndex >= 0 && queue[qIndex] &&
     sameTrack(queue[qIndex], track) && !audio.ended);
@@ -3167,10 +3223,10 @@ function playAt(list, index, source) {
   if (source) playbackSource = source;
   cancelCrossfade();
   const requestId = ++playbackRequestId;
-  startTrack(list, index, requestId);
+  startTrack(list, index, requestId, preserveQueueList);
 }
 
-async function startTrack(list, index, requestId) {
+async function startTrack(list, index, requestId, preserveQueueList) {
   const tr = list[index];
   if (!tr) return;
   if (tr.source === "spotify" && tr.spotifyMetadataVersion !== 4) {
@@ -3205,7 +3261,7 @@ async function startTrack(list, index, requestId) {
   }
   queue = list;
   qIndex = index;
-  fillQueue(4);
+  fillQueue(4, !preserveQueueList);
   recordPlaybackStart();
   loadTrack(tr);
   audio.play().catch(handlePlaybackError);
@@ -3214,7 +3270,7 @@ async function startTrack(list, index, requestId) {
   preloadNextTrack();
 }
 
-function fillQueue(count) {
+function fillQueue(count, refreshQueueView) {
   if (view === "wave" && waveTracks.length) return 0;
   if (qIndex < 0 || !queue.length) return 0;
   if (queue === favorites || queue === lib || queue === results || queue === waveTracks ||
@@ -3251,7 +3307,7 @@ function fillQueue(count) {
     if (at >= 0) pool.splice(at, 1);
     added++;
   }
-  if (added && view === "queue") renderQueue();
+  if (added && view === "queue" && refreshQueueView !== false) renderQueue();
   return added;
 }
 
@@ -3507,8 +3563,8 @@ function renderPlayer() {
     idChip.style.display = "none";
   }
   $("pl-icon").innerHTML = audio.paused
-    ? '<path d="M7.2 5.4C8 4.7 9.2 4.6 10.2 5.2l8.4 5.4c1 .7 1 2.1 0 2.8l-8.4 5.4c-1 .6-2.2.5-3-.2 1.4-2.4 1.4-10.8 0-13.2z"/>'
-    : '<path d="M7 5.5A1.5 1.5 0 0 1 8.5 4h1A1.5 1.5 0 0 1 11 5.5v13A1.5 1.5 0 0 1 9.5 20h-1A1.5 1.5 0 0 1 7 18.5zM13 5.5A1.5 1.5 0 0 1 14.5 4h1A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5z"/>';
+    ? '<path d="M6.5 4.8C6.5 3.6 7.8 2.9 8.8 3.5L19.2 10.7C20.1 11.3 20.1 12.7 19.2 13.3L8.8 20.5C7.8 21.1 6.5 20.4 6.5 19.2V4.8Z"/>'
+    : '<rect x="6" y="4" width="4.5" height="16" rx="1.8"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.8"/>';
   updateDiscordPresence();
 }
 
@@ -3952,7 +4008,7 @@ function refreshViews() {
     return;
   }
   if (view === "queue") {
-    renderQueue();
+    renderQueue(true);
     return;
   }
   if (view === "history") {
@@ -4526,7 +4582,9 @@ function welcomeFinish(social) {
   localStorage.setItem("session", "active");
   if (social) localStorage.setItem("social", "1");
   welcomeStatus("");
+  vlSyncUser = null;
   enterApp();
+  vlSyncSession().then(user => { if (user) vlSyncPull().then(changed => { if (changed) location.reload(); }).catch(() => {}); }).catch(() => {});
 }
 
 function welcomeShowMethods() {
@@ -5215,13 +5273,13 @@ $("confirm-overlay").addEventListener("pointerdown", event => {
 });
 
 $("settings-volume").addEventListener("input", e => {
+  setPlaybackMuted(false);
   setPlaybackVolume(parseFloat(e.target.value));
   $("settings-volume-value").value = Math.round(audio.volume * 100) + "%";
   $("pl-vol").value = String(audio.volume);
   $("settings-volume").style.setProperty("--value", Math.round(audio.volume * 100) + "%");
   $("pl-vol").style.setProperty("--value", Math.round(audio.volume * 100) + "%");
   localStorage.setItem("volume", String(audio.volume));
-  setPlaybackMuted(false);
   updateMuteIcon();
 });
 
@@ -5271,7 +5329,7 @@ $("queue-list").addEventListener("click", event => {
     return;
   }
   const row = event.target.closest("[data-queue-track]");
-  if (row) playAt(queue, parseInt(row.dataset.queueTrack, 10));
+  if (row) playAt(queue, parseInt(row.dataset.queueTrack, 10), undefined, true);
 });
 
 $("history-list").addEventListener("click", event => {
@@ -5773,6 +5831,17 @@ function previewSeekToPointer(e) {
   $("pl-cur").textContent = fmt(seekPreviewTime);
 }
 
+function vlBarTip(e) {
+  const tip = $("pl-tip");
+  if (!tip || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+  const r = $("pl-bar").getBoundingClientRect();
+  const k = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  tip.textContent = fmt(k * audio.duration);
+  tip.style.left = (k * 100) + "%";
+}
+$("pl-bar").addEventListener("pointermove", vlBarTip);
+$("pl-bar").addEventListener("pointerenter", vlBarTip);
+
 let seeking = false;
 let seekPreviewTime = null;
 $("pl-bar").addEventListener("pointerdown", e => {
@@ -5831,19 +5900,17 @@ $("np-bar").addEventListener("pointerdown", e => {
 });
 
 $("pl-vol").addEventListener("input", e => {
+  setPlaybackMuted(false);
   setPlaybackVolume(parseFloat(e.target.value));
   $("settings-volume").value = String(audio.volume);
   $("settings-volume-value").value = Math.round(audio.volume * 100) + "%";
   $("pl-volume-value").textContent = Math.round(audio.volume * 100) + "%";
   localStorage.setItem("volume", String(audio.volume));
-  setPlaybackMuted(false);
   updateMuteIcon();
 });
 
 $("pl-volume-toggle").addEventListener("click", () => {
-  if (audio.volume === 0) setPlaybackVolume(0.5);
-  setPlaybackMuted(!audio.muted);
-  updateMuteIcon();
+  togglePlaybackMute();
 });
 
 $("pl-vol-group").addEventListener("wheel", e => {
@@ -5890,7 +5957,7 @@ function updateMuteIcon() {
   const muted = audio.muted || audio.volume === 0;
   document.querySelector(".i-vol-trigger").style.display = muted ? "none" : "";
   document.querySelector(".i-mute-trigger").style.display = muted ? "" : "none";
-  $("pl-volume-value").textContent = Math.round(audio.volume * 100) + "%";
+  $("pl-volume-value").textContent = Math.round((audio.muted ? 0 : audio.volume) * 100) + "%";
 }
 
 function updateProgress() {
@@ -6809,7 +6876,7 @@ function vlRunAction(action) {
       setPlaybackVolume(audio.volume + (action === "volup" ? 0.05 : -0.05));
       updateMuteIcon();
       break;
-    case "mute": setPlaybackMuted(!audio.muted); updateMuteIcon(); break;
+    case "mute": togglePlaybackMute(); break;
     case "like": if (hasTrack) toggleFavorite(queue[qIndex]); break;
     case "shuffle": toggleShuffle(); break;
     case "repeat": cycleRepeatMode(); break;
@@ -6869,7 +6936,7 @@ setupMediaSession();
 initFxUi();
 
 const VL_REPO = "whatawhere/villife";
-let vlUpd = null; // { tag, version, url, page, state: "ready" | "loading" | "error", percent }
+let vlUpd = null;
 function vlVerNum(text) {
   const m = /(\d+)\.(\d+)\.(\d+)/.exec(String(text || ""));
   return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
@@ -6983,7 +7050,23 @@ async function vlSyncSession() {
   } catch (error) {
     return null;
   }
+  vlAdoptAccount(vlSyncUser);
   return vlSyncUser;
+}
+
+function vlAdoptAccount(user) {
+  try {
+    if (!user) return;
+    const account = loadAccount() || {};
+    if (account.name || account.username) return;
+    const nick = String(user.displayName || "").trim() || String(user.email || "").split("@")[0];
+    if (!nick) return;
+    account.name = nick;
+    account.username = String(user.displayName || "").trim();
+    account.email = user.email || "";
+    localStorage.setItem("account", JSON.stringify(account));
+    if (typeof renderAccount === "function") renderAccount();
+  } catch (error) {}
 }
 
 async function vlSyncCsrf() {
