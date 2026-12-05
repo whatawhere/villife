@@ -5,7 +5,7 @@
 <h1 align="center">Villife</h1>
 
 <p align="center">
-  A free music player with no ads and no hidden requirements. Available in English and Russian.
+  A free music player without ads. Interface in English and Russian.
 </p>
 
 <p align="center">
@@ -15,33 +15,21 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux%20%C2%B7%20iOS%20%C2%B7%20Web-1687d9?style=flat-square" alt="Platforms">
+  <img src="https://img.shields.io/badge/Platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux%20%C2%B7%20Android%20%C2%B7%20iOS%20%C2%B7%20Web-1687d9?style=flat-square" alt="Platforms">
   <img src="https://img.shields.io/badge/Interface-EN%20%7C%20RU-6956a5?style=flat-square" alt="EN and RU">
   <img src="https://img.shields.io/badge/Status-In%20development-e39a31?style=flat-square" alt="In development">
 </p>
 
----
+## Features
 
-
-This documentation is written in English. Full documentation for the app is available on the official website: https://villife.org
-
-## What is Villife?
-
-Villife is a music player with the following features:
-
-- **Equalizer** вЂ” shape the sound the way you like.
-- **Import from Spotify, Deezer, SoundCloud, Yandex Music and YouTube Music** вЂ” bring your music with you.
-- **Low CPU usage** вЂ” the player stays light on your system.
-- **No ads and no hidden conditions** вЂ” every feature is available right after installation. No audio inserts between tracks, no pop-up banners and no limit on skips.
-- **Privacy and local storage** вЂ” your settings, profile and appearance are stored on your device. No tracking, no selling data to advertising networks and no forced cloud.
-- **Platforms:** Windows, Linux, macOS, Android and iOS.
-
-App builds: [iOS application](https://github.com/theVillife/villife-ios) В· [Android application](https://github.com/theVillife/villife-android)
-
+- **Equalizer** — tune the sound.
+- **Import** — playlists from Spotify, Deezer, SoundCloud, Yandex Music and YouTube Music.
+- **Low CPU usage.**
+- **No ads** — no audio inserts between tracks, no pop-up banners and no skip limit. Every feature works right after installation.
+- **Local storage** — settings, profile and appearance stay on your device. No tracking and no data sales.
+- **Platforms** — Windows, macOS, Linux, Android, iOS and web.
 
 ## Install
-
-Install Villife with your package manager, or follow the instructions on the [install page](https://villife.org/install):
 
 - **winget:** `winget install Villife`
 - **Chocolatey:** `choco install villife`
@@ -52,6 +40,12 @@ Install Villife with your package manager, or follow the instructions on the [in
 - **Arch Linux:** `yay -S villife`
 - **Shell:** `curl -fsSL https://villife.org/install | sh`
 
+Other ways to install: [villife.org/install](https://villife.org/install).
+
+## Builds
+
+- [iOS application](https://github.com/theVillife/villife-ios)
+- [Android application](https://github.com/theVillife/villife-android)
 
 <p align="center">
   <a href="https://villife.org/terms/">Terms</a> &middot; <a href="https://villife.org/privacy/">Privacy</a> &middot; <a href="https://villife.org/docs/">Docs</a> &middot; <a href="https://api.villife.org">API</a> &middot; <a href="https://status.villife.org">Status</a>
