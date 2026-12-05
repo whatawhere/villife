@@ -52,13 +52,6 @@ Install Villife with your package manager, or follow the instructions on the [in
 - **Arch Linux:** `yay -S villife`
 - **Shell:** `curl -fsSL https://villife.org/install | sh`
 
----
-
-<p align="center">
-  <a href="https://villife.org/">villife.org</a>
-</p>
-
----
 
 <p align="center">
   <a href="https://villife.org/terms/">Terms</a> &middot; <a href="https://villife.org/privacy/">Privacy</a> &middot; <a href="https://villife.org/docs/">Docs</a> &middot; <a href="https://api.villife.org">API</a> &middot; <a href="https://status.villife.org">Status</a>
