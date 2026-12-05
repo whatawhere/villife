@@ -31,21 +31,26 @@
 
 ## Install
 
-- **winget:** `winget install Villife`
-- **Chocolatey:** `choco install villife`
-- **PowerShell:** `irm https://villife.org/install | iex`
-- **Homebrew:** `brew install --cask villife`
-- **Flatpak:** `flatpak install villife`
-- **Debian / Ubuntu:** `sudo apt install ./Villife-linux-amd64.deb`
-- **Arch Linux:** `yay -S villife`
-- **Shell:** `curl -fsSL https://villife.org/install | sh`
+| Platform | Install with | Command |
+| --- | --- | --- |
+| Windows | winget | `winget install Villife` |
+| Windows | Chocolatey | `choco install villife` |
+| Windows | PowerShell | `irm https://villife.org/install \| iex` |
+| macOS, Linux | Homebrew | `brew install --cask villife` |
+| Linux | Flatpak | `flatpak install villife` |
+| Debian / Ubuntu | apt (local `.deb`) | `sudo apt install ./Villife-linux-amd64.deb` |
+| Arch Linux | yay | `yay -S villife` |
+| Linux, macOS | shell script | `curl -fsSL https://villife.org/install \| sh` |
 
-Other ways to install: [villife.org/install](https://villife.org/install).
+Download the `.deb` package first for the apt command. More ways to install: [villife.org/install](https://villife.org/install).
 
 ## Builds
 
-- [iOS application](https://github.com/theVillife/villife-ios)
-- [Android application](https://github.com/theVillife/villife-android)
+| Platform | Link |
+| --- | --- |
+| iOS | [villife-ios](https://github.com/theVillife/villife-ios) |
+| Android | [villife-android](https://github.com/theVillife/villife-android) |
+| Web | [web.villife.org](https://web.villife.org/) |
 
 ---
 
