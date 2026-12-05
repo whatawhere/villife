@@ -40,12 +40,12 @@
 
 ## Features
 
-- **🎛 Equalizer** — tune the sound to your taste.
-- **📥 Import** — playlists from Spotify, Deezer, SoundCloud, Yandex Music and YouTube Music.
-- **⚡ Low CPU usage** — the player stays light even on weak machines.
-- **🚫 No ads** — no audio inserts between tracks, no pop-up banners and no skip limit. Every feature works right after installation.
-- **🔒 Local storage** — settings, profile and appearance stay on your device. No tracking and no data sales.
-- **💻 Platforms** — Windows, macOS, Linux, Android, iOS and web.
+- **Equalizer** — tune the sound to your taste.
+- **Import** — playlists from Spotify, Deezer, SoundCloud, Yandex Music and YouTube Music.
+- **Low CPU usage** — the player stays light even on weak machines.
+- **No ads** — no audio inserts between tracks, no pop-up banners and no skip limit. Every feature works right after installation.
+- **Local storage** — settings, profile and appearance stay on your device. No tracking and no data sales.
+- **Platforms** — Windows, macOS, Linux, Android, iOS and web.
 
 ## Install
 
