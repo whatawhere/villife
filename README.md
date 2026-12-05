@@ -5,7 +5,7 @@
 <h1 align="center">Villife</h1>
 
 <p align="center">
-  A free music player for Windows, macOS, Linux, iOS and the browser. Search, local library, playlists, queue and playback history — in English and Russian.
+  A free music player with no ads and no hidden requirements. Available in English and Russian.
 </p>
 
 <p align="center">
@@ -19,6 +19,41 @@
   <img src="https://img.shields.io/badge/Interface-EN%20%7C%20RU-6956a5?style=flat-square" alt="EN and RU">
   <img src="https://img.shields.io/badge/Status-In%20development-e39a31?style=flat-square" alt="In development">
 </p>
+
+---
+
+
+This documentation is written in English. Full documentation for the app is available on the official website: https://villife.org
+
+## What is Villife?
+
+Villife is a music player with the following features:
+
+- **Equalizer** вЂ” shape the sound the way you like.
+- **Import from Spotify, Deezer, SoundCloud, Yandex Music and YouTube Music** вЂ” bring your music with you.
+- **Low CPU usage** вЂ” the player stays light on your system.
+- **No ads and no hidden conditions** вЂ” every feature is available right after installation. No audio inserts between tracks, no pop-up banners and no limit on skips.
+- **Privacy and local storage** вЂ” your settings, profile and appearance are stored on your device. No tracking, no selling data to advertising networks and no forced cloud.
+- **Platforms:** Windows, Linux, macOS, Android and iOS.
+
+App builds: [iOS application](https://github.com/theVillife/villife-ios) В· [Android application](https://github.com/theVillife/villife-android)
+
+[Terms](https://villife.org/terms/) В· [Privacy](https://villife.org/privacy/) В· [Docs](https://villife.org/docs/) В· [API](https://api.villife.org) В· [Status](https://status.villife.org)
+
+## Install
+
+Install Villife with your package manager, or follow the instructions on the [install page](https://villife.org/install):
+
+- **winget:** `winget install Villife`
+- **Chocolatey:** `choco install villife`
+- **PowerShell:** `irm https://villife.org/install | iex`
+- **Homebrew:** `brew install --cask villife`
+- **Flatpak:** `flatpak install villife`
+- **Debian / Ubuntu:** `sudo apt install ./Villife-linux-amd64.deb`
+- **Arch Linux:** `yay -S villife`
+- **Shell:** `curl -fsSL https://villife.org/install | sh`
+
+---
 
 <p align="center">
   <a href="https://villife.org/">villife.org</a>
