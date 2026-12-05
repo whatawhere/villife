@@ -47,6 +47,8 @@ Other ways to install: [villife.org/install](https://villife.org/install).
 - [iOS application](https://github.com/theVillife/villife-ios)
 - [Android application](https://github.com/theVillife/villife-android)
 
+---
+
 <p align="center">
   <a href="https://villife.org/terms/">Terms</a> &middot; <a href="https://villife.org/privacy/">Privacy</a> &middot; <a href="https://villife.org/docs/">Docs</a> &middot; <a href="https://api.villife.org">API</a> &middot; <a href="https://status.villife.org">Status</a>
 </p>
