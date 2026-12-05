@@ -61,5 +61,5 @@ Install Villife with your package manager, or follow the instructions on the [in
 ---
 
 <p align="center">
-  <a href="https://villife.org/terms/">Terms</a> В· <a href="https://villife.org/privacy/">Privacy</a> В· <a href="https://villife.org/docs/">Docs</a> В· <a href="https://api.villife.org">API</a> В· <a href="https://status.villife.org">Status</a>
+  <a href="https://villife.org/terms/">Terms</a> &middot; <a href="https://villife.org/privacy/">Privacy</a> &middot; <a href="https://villife.org/docs/">Docs</a> &middot; <a href="https://api.villife.org">API</a> &middot; <a href="https://status.villife.org">Status</a>
 </p>
