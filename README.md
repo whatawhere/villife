@@ -38,7 +38,6 @@ Villife is a music player with the following features:
 
 App builds: [iOS application](https://github.com/theVillife/villife-ios) В· [Android application](https://github.com/theVillife/villife-android)
 
-[Terms](https://villife.org/terms/) В· [Privacy](https://villife.org/privacy/) В· [Docs](https://villife.org/docs/) В· [API](https://api.villife.org) В· [Status](https://status.villife.org)
 
 ## Install
 
@@ -57,4 +56,10 @@ Install Villife with your package manager, or follow the instructions on the [in
 
 <p align="center">
   <a href="https://villife.org/">villife.org</a>
+</p>
+
+---
+
+<p align="center">
+  <a href="https://villife.org/terms/">Terms</a> В· <a href="https://villife.org/privacy/">Privacy</a> В· <a href="https://villife.org/docs/">Docs</a> В· <a href="https://api.villife.org">API</a> В· <a href="https://status.villife.org">Status</a>
 </p>
