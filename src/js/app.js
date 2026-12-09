@@ -1570,7 +1570,7 @@ function applyI18n() {
     el.setAttribute("aria-label", st(el.dataset.settingsPlaceholder));
   });
   document.querySelector(".settings-nav").setAttribute("aria-label", st("settings_sections_label"));
-  if (window.__vlfSettingsReady) buildSettingsExtras();
+  if (window.__settingsReady) buildSettingsExtras();
   document.querySelectorAll("[data-settings-accent-group]").forEach(el => {
     el.setAttribute("aria-label", st(el.dataset.settingsAccentGroup));
   });
@@ -3608,6 +3608,7 @@ function renderNowPlayingTrack(track) {
   $("now-playing-title").textContent = track.title || "";
   $("now-playing-artist").innerHTML = artistHtml(track);
   syncNowPlayingLike();
+  $("np-panel-lyrics-heading").textContent = lang === "en" ? "Lyrics" : "Текст песни";
   $("pl-open-now-playing").title = lang === "en" ? "Lyrics" : "Текст песни";
   updateLyricsToggleLabel();
   const leaving = document.body.classList.contains("fullscreen-on");
@@ -3615,6 +3616,21 @@ function renderNowPlayingTrack(track) {
   $("now-playing-close").setAttribute("aria-label", lang === "en"
     ? (leaving ? "Exit fullscreen" : "Close lyrics")
     : (leaving ? "Выйти из полного экрана" : "Закрыть текст песни"));
+}
+
+function syncPanelLyrics(message) {
+  const source = $("lyrics-content");
+  const target = $("np-panel-lyrics-content");
+  target.classList.toggle("waiting-for-lyrics", source.classList.contains("waiting-for-lyrics"));
+  target.innerHTML = source.innerHTML;
+  if (message && !target.firstChild) {
+    const item = document.createElement("div");
+    item.className = "lyrics-message";
+    item.textContent = message;
+    target.appendChild(item);
+  }
+  const activeLine = target.querySelectorAll(".lyrics-line")[activeLyricIndex];
+  if (activeLine) target.scrollTop = lyricScrollTarget(target, activeLine);
 }
 
 function lyricsMessage(message, loading) {
@@ -3629,11 +3645,15 @@ function lyricsMessage(message, loading) {
   const content = $("lyrics-content");
   content.classList.remove("waiting-for-lyrics");
   content.innerHTML = "";
-  if (loading) return;
+  if (loading) {
+    syncPanelLyrics(message);
+    return;
+  }
   const item = document.createElement("div");
   item.className = "lyrics-message";
   item.textContent = message;
   content.appendChild(item);
+  syncPanelLyrics();
 }
 
 function setNoLyricsState(isMissing) {
@@ -3692,6 +3712,7 @@ function loadTrackLyrics(track) {
   activeLyricIndex = -1;
   setNoLyricsState(false);
   $("lyrics-heading").textContent = lang === "en" ? "Lyrics" : "Текст песни";
+  $("np-panel-lyrics-heading").textContent = lang === "en" ? "Lyrics" : "Текст песни";
   if (lyricsCache[track.id]) {
     renderLyrics(lyricsCache[track.id], true);
     return;
@@ -3738,11 +3759,13 @@ function renderLyrics(data, showLoadingDots) {
   if (!parsedLyrics.length) parsedLyrics = plain.map(text => ({ time: null, text: text }));
   if (!parsedLyrics.length) {
     setNoLyricsState(true);
+    syncPanelLyrics(lang === "en" ? "No lyrics found." : "Текст песни не найден.");
     return;
   }
   if (showLoadingDots) {
     const trackId = activeLyricsTrackId;
     content.appendChild(createLyricsLoading(lang === "en" ? "Lyrics found. Loading…" : "Текст найден. Загружаем…"));
+    syncPanelLyrics();
     lyricsSearchTimer = setTimeout(() => {
       lyricsSearchTimer = null;
       if (trackId === activeLyricsTrackId) renderLyrics(data, false);
@@ -3825,6 +3848,7 @@ function renderLyrics(data, showLoadingDots) {
   content.appendChild(credits);
   updateActiveLyric(true);
   snapActiveLyric();
+  syncPanelLyrics();
   content.classList.remove("lyrics-enter");
   void content.offsetWidth;
   content.classList.add("lyrics-enter");
@@ -3842,21 +3866,32 @@ function snapActiveLyric() {
 function updateActiveLyric(forceScroll) {
   if (!parsedLyrics.length || parsedLyrics[0].time === null) return;
   const content = $("lyrics-content");
+  const panelContent = $("np-panel-lyrics-content");
   const waitingForLyrics = audio.currentTime < parsedLyrics[0].time;
   content.classList.toggle("waiting-for-lyrics", waitingForLyrics);
-  const loading = content.querySelector(".lyrics-loading");
-  if (loading) {
+  panelContent.classList.toggle("waiting-for-lyrics", waitingForLyrics);
+  const loadings = [
+    content.querySelector(".lyrics-loading"),
+    panelContent.querySelector(".lyrics-loading")
+  ].filter(Boolean);
+  if (loadings.length) {
     clearTimeout(lyricsLoadingTimer);
     lyricsLoadingTimer = null;
     if (waitingForLyrics) {
-      loading.hidden = false;
-      loading.classList.remove("fading");
-    } else if (!loading.hidden && !loading.classList.contains("fading")) {
-      loading.classList.add("fading");
-      lyricsLoadingTimer = setTimeout(() => {
-        if (loading.parentNode === content && !content.classList.contains("waiting-for-lyrics"))
-          loading.hidden = true;
+      loadings.forEach(loading => {
+        loading.hidden = false;
         loading.classList.remove("fading");
+      });
+    } else if (loadings.some(loading => !loading.hidden && !loading.classList.contains("fading"))) {
+      loadings.forEach(loading => {
+        if (!loading.hidden) loading.classList.add("fading");
+      });
+      lyricsLoadingTimer = setTimeout(() => {
+        loadings.forEach(loading => {
+          const parent = loading.parentNode;
+          if (parent && !parent.classList.contains("waiting-for-lyrics")) loading.hidden = true;
+          loading.classList.remove("fading");
+        });
         lyricsLoadingTimer = null;
       }, 550);
     }
@@ -3869,16 +3904,18 @@ function updateActiveLyric(forceScroll) {
   if (audio.ended || audio.currentTime >= finalLyricEndTime) index = -1;
   if (index === activeLyricIndex && !forceScroll) return;
   activeLyricIndex = index;
-  const lines = $("lyrics-content").querySelectorAll(".lyrics-line");
-  lines.forEach((line, i) => {
-    line.classList.toggle("active", i === index);
-    line.classList.toggle("is-past", index >= 0 && i < index);
-    if (index >= 0) line.dataset.d = String(Math.max(-9, Math.min(9, i - index)));
-    else delete line.dataset.d;
-    const ahead = i - index - 1;
-    const fade = index < 0 || ahead < 0 ? "" : String(Math.max(0, 0.72 - ahead * 0.14).toFixed(2));
-    line.style.opacity = fade;
-    line.style.pointerEvents = fade !== "" && parseFloat(fade) < 0.15 ? "none" : "";
+  [content, panelContent].forEach(container => {
+    const lines = container.querySelectorAll(".lyrics-line");
+    lines.forEach((line, i) => {
+      line.classList.toggle("active", i === index);
+      line.classList.toggle("is-past", index >= 0 && i < index);
+      if (index >= 0) line.dataset.d = String(Math.max(-9, Math.min(9, i - index)));
+      else delete line.dataset.d;
+      const ahead = i - index - 1;
+      const fade = index < 0 || ahead < 0 ? "" : String(Math.max(0, 0.72 - ahead * 0.14).toFixed(2));
+      line.style.opacity = fade;
+      line.style.pointerEvents = fade !== "" && parseFloat(fade) < 0.15 ? "none" : "";
+    });
   });
   if (index >= 0) followActiveLyric();
 }
@@ -3890,6 +3927,9 @@ function lyricScrollTarget(content, line) {
 function followActiveLyric() {
   const content = $("lyrics-content");
   const line = content.querySelectorAll(".lyrics-line")[activeLyricIndex];
+  const panelContent = $("np-panel-lyrics-content");
+  const panelLine = panelContent.querySelectorAll(".lyrics-line")[activeLyricIndex];
+  if (panelLine) panelContent.scrollTop = lyricScrollTarget(panelContent, panelLine);
   if (!line) return;
   if (lyricsScrollFrame) cancelAnimationFrame(lyricsScrollFrame);
   lyricsScrollFrame = 0;
@@ -4856,7 +4896,7 @@ function activateSettingsTab(tabId) {
   document.querySelectorAll(".settings-section").forEach(section => {
     section.classList.toggle("active", section.dataset.settingsPanel === tabId);
   });
-  if (typeof vlOnTab === "function" && window.__vlfSettingsReady) vlOnTab(tabId);
+  if (typeof vlOnTab === "function" && window.__settingsReady) vlOnTab(tabId);
 }
 
 function loadAccount() {
@@ -5210,7 +5250,6 @@ if (headerTintInput) {
   });
 }
 
-$("settings-export").addEventListener("click", exportLibrary);
 if ($("sidebar-login")) {
   $("sidebar-login").addEventListener("click", () => {
     $("login-error").textContent = "";
@@ -5713,8 +5752,7 @@ $("pl-artist").addEventListener("click", e => {
   openArtistFromLink(artistLink);
 });
 
-$("settings-import").addEventListener("click", openImport);
-$("import-close").addEventListener("click", closeImport);
+if ($("import-close")) $("import-close").addEventListener("click", closeImport);
 $("import-cancel").addEventListener("click", closeImport);
 $("import-go").addEventListener("click", importTracks);
 $("import-overlay").addEventListener("click", e => {
@@ -5750,6 +5788,14 @@ applyPlaybackModeLabels();
 $("pl-prev").addEventListener("click", previousTrack);
 $("pl-next").addEventListener("click", () => step(1));
 $("pl-open-now-playing").addEventListener("click", openNowPlaying);
+$("np-panel-lyrics-content").addEventListener("click", event => {
+  const line = event.target instanceof Element ? event.target.closest(".lyrics-line[data-time]") : null;
+  if (!line) return;
+  const time = Number(line.dataset.time);
+  if (!Number.isFinite(time)) return;
+  seekAudio(time);
+  updateActiveLyric(true);
+});
 
 let nowPlayingCloseTimer = null;
 let nowPlayingOpenFrame = 0;
@@ -6378,23 +6424,22 @@ const VL_TABS = {
   privacy: { icon: "shield", title: { ru: "Приватность", en: "Privacy" }, desc: { ru: "Что приложение запоминает и показывает в профиле.", en: "What the app remembers and shows on your profile." } },
   stats: { icon: "chart", title: { ru: "Статистика", en: "Statistics" }, desc: { ru: "Твоё прослушивание — считается только на этом устройстве.", en: "Your listening, counted on this device only." } },
   notifications: { icon: "bell", title: { ru: "Уведомления", en: "Notifications" }, desc: { ru: "Подсказки и сообщения внутри приложения.", en: "In-app hints and messages." } },
-  general: { icon: "gear", title: { ru: "Общее", en: "General" }, desc: { ru: "Язык, библиотека и поведение приложения.", en: "Language, library and app behaviour." } },
+  general: { icon: "gear", title: { ru: "Расширенные", en: "Advanced" }, desc: { ru: "Язык, библиотека и поведение приложения.", en: "Language, library and app behaviour." } },
   audio: { icon: "audio", title: { ru: "Аудио", en: "Audio" }, desc: { ru: "Громкость, переходы и обработка звука.", en: "Volume, transitions and sound processing." } },
   storage: { icon: "storage", title: { ru: "Хранилище", en: "Storage" }, desc: { ru: "Треки и настройки хранятся локально в этом приложении.", en: "Tracks and settings are stored locally in this app." } },
   integrations: { icon: "plug", title: { ru: "Интеграции", en: "Integrations" }, desc: { ru: "Связь с другими приложениями.", en: "Connections with other apps." } },
   hotkeys: { icon: "keyboard", title: { ru: "Клавиши", en: "Hotkeys" }, desc: { ru: "Нажми на сочетание, чтобы назначить новое. Backspace — убрать, Esc — отмена.", en: "Click a shortcut to rebind it. Backspace clears it, Esc cancels." } },
-  collection: { icon: "import", title: { ru: "Импорт и экспорт", en: "Import & export" } },
-  about: { icon: "info", title: { ru: "Об приложении", en: "About" } },
-  look: { icon: "look", title: { ru: "Вид", en: "Look" }, desc: { ru: "Тема, цвета, шрифт и компоновка приложения.", en: "Theme, colours, font and layout." } },
+  about: { icon: "info", title: { ru: "О приложении", en: "About" } },
+  look: { icon: "look", title: { ru: "Интерфейс", en: "Interface" }, desc: { ru: "Тема, цвета, шрифт и компоновка приложения.", en: "Theme, colours, font and layout." } },
   player: { icon: "player", title: { ru: "Плеер", en: "Player" }, desc: { ru: "Как выглядит и ведёт себя нижняя панель.", en: "How the bottom bar looks and behaves." } },
   miniplayer: { icon: "mini", title: { ru: "Мини плеер", en: "Mini player" }, desc: { ru: "Компактное окно с управлением.", en: "The compact window with controls." } },
-  custom: { icon: "brush", title: { ru: "Кастом", en: "Custom" }, desc: { ru: "Свой фон, прозрачность панелей и собственный CSS.", en: "Your own background, panel opacity and CSS." } },
+  custom: { icon: "brush", title: { ru: "Фон", en: "Background" }, desc: { ru: "Свой фон, прозрачность панелей и собственный CSS.", en: "Your own background, panel opacity and CSS." } },
   workshop: { icon: "workshop", title: { ru: "Мастерская", en: "Workshop" }, desc: { ru: "Темы, фоны и эквалайзеры от других пользователей.", en: "Themes, backgrounds and equalizers from other people." } }
 };
 const VL_NAV = [
   { title: { ru: "Аккаунт", en: "Account" }, tabs: ["account", "privacy", "stats", "notifications"] },
-  { title: { ru: "Приложение", en: "App" }, tabs: ["general", "audio", "storage", "integrations", "hotkeys", "collection", "about"] },
-  { title: { ru: "Интерфейс", en: "Interface" }, tabs: ["look", "player", "miniplayer", "custom", "workshop"] }
+  { title: { ru: "Приложение", en: "App" }, tabs: ["general", "audio", "storage", "integrations", "hotkeys", "about"] },
+  { title: { ru: "Интерфейс", en: "Interface" }, tabs: ["look", "custom", "player", "miniplayer", "workshop"] }
 ];
 
 const VL_ROWS = {
@@ -7034,7 +7079,7 @@ function vlUpdateInit() {
 
 initSettingsExtras();
 vlUpdateInit();
-window.__vlfSettingsReady = true;
+window.__settingsReady = true;
 
 const VL_SYNC_API = window.VL_API || "https://api.villife.org";
 let vlSyncUser = null;
