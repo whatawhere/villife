@@ -537,9 +537,9 @@ namespace Villife
                             mime = "text/html; charset=utf-8";
                         }
                     }
-                    else if (path == "/css/app.css" || path == "/css/riff.css")
+                    else if (path == "/css/app.css" || path == "/css/ui.css")
                     {
-                        var cssPath = Path.Combine(wwwPath, "css", path == "/css/riff.css" ? "riff.css" : "app.css");
+                        var cssPath = Path.Combine(wwwPath, "css", path == "/css/ui.css" ? "ui.css" : "app.css");
                         if (!File.Exists(cssPath))
                         {
                             status = 404;
