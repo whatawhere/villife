@@ -44,7 +44,9 @@
     <None Include="App.config" />
     <None Include="index.html" />
     <None Include="css\app.css" />
+    <None Include="css\riff.css" />
     <None Include="js\app.js" />
+    <None Include="js\shell.js" />
     <None Include="..\villife.ico" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

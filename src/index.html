@@ -6,6 +6,7 @@
 <title>Villife</title>
 <link rel="icon" type="image/x-icon" href="/villife.ico">
 <link rel="stylesheet" href="/css/app.css?v=207">
+<link rel="stylesheet" href="/css/riff.css?v=18">
 </head>
 <body>
 <div id="user-bg" aria-hidden="true"></div>
@@ -156,7 +157,37 @@
 </div>
 
 <div id="app" class="hidden">
-  <aside class="sidebar">
+  <aside class="sidebar lib-panel" id="lib-panel">
+    <div class="lib-head">
+      <div class="lib-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="4" height="16" rx="1.3"/><rect x="9.5" y="4" width="4" height="16" rx="1.3"/><path d="M15.6 5.8l3.4-.9 2.6 13-3.4.9z"/></svg>
+        <span id="lib-title-text">Ваша библиотека</span>
+      </div>
+      <button class="lib-create" id="lib-create" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span id="lib-create-text">Создать</span>
+      </button>
+      <button class="lib-collapse" id="lib-collapse" type="button" aria-label="Свернуть сайдбар"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
+    </div>
+    <div class="lib-tools">
+      <button class="lib-tool" id="lib-search-btn" type="button" aria-label="Поиск в библиотеке">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.4 15.4 4.6 4.6"/></svg>
+      </button>
+      <div class="lib-chips" role="group">
+        <button class="lib-chip" type="button" data-lib-filter="playlists" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
+        <button class="lib-chip" type="button" data-lib-filter="artists" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg></button>
+        <button class="lib-chip" type="button" data-lib-filter="tracks" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+      </div>
+      <button class="lib-sort" id="lib-sort" type="button"><span id="lib-sort-text">Недавние</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M4 12h8M4 17h5"/><path d="m17 10 3-3 3 3M20 7v10"/></svg></button>
+    </div>
+    <label class="lib-filter" id="lib-filter" hidden><input id="lib-filter-input" type="search" autocomplete="off" placeholder="Поиск в библиотеке"></label>
+    <div class="lib-list" id="lib-list"></div>
+    <div class="lib-foot">
+      <button class="lib-account" id="lib-account" data-go="profile" type="button" aria-label="Профиль"><span class="lib-avatar" id="lib-avatar"></span><span class="lib-nick" id="lib-nick"></span></button>
+      <button class="lib-foot-btn" id="lib-queue" type="button" aria-label="Очередь"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h11M4 11.5h6.5M4 16.5h6.5"/><path d="M15.2 13.4v6.2c0 .6.7 1 1.2.6l4-3.1c.4-.3.4-.9 0-1.2l-4-3.1c-.5-.4-1.2 0-1.2.6z"/></svg></button>
+      <button class="lib-foot-btn" data-go="settings" type="button" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    </div>
+    <div class="legacy-shell" hidden>
     <button class="brand brand-trigger" id="brand-wave" type="button" aria-label="Для тебя">
       <span class="brand-mark" aria-hidden="true"></span>
       <span class="brand-name">Villife</span>
@@ -196,24 +227,31 @@
         <span data-settings-i18n="settings_title">Настройки</span>
       </button>
     </div>
+</div>
   </aside>
 
   <div class="main">
     <div class="topbar">
+      <div class="topbar-nav">
+        <button class="topbar-btn" id="app-menu-btn" type="button" aria-label="Меню" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>
+        <button class="topbar-btn" id="nav-back" type="button" aria-label="Назад" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 4.5 7.5 12l8 7.5z"/></svg></button>
+        <button class="topbar-btn" id="nav-forward" type="button" aria-label="Вперёд" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8.5 4.5 8 7.5-8 7.5z"/></svg></button>
+      </div>
       <div class="topbar-search-group">
-        
+        <button class="topbar-home" id="nav-home" data-go="search" type="button" aria-label="Главная"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2 3.4 10.6a1 1 0 0 0-.35.76V20a1 1 0 0 0 1 1h4.7v-6.1a1 1 0 0 1 1-1h4.5a1 1 0 0 1 1 1V21h4.7a1 1 0 0 0 1-1v-8.64a1 1 0 0 0-.35-.76z"/></svg></button>
         <div class="search-wrap">
           <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.4 15.4 4.6 4.6"/><path d="M7.7 9.5a3.1 3.1 0 0 1 1.8-1.8" stroke-width="1.5"/></svg>
           <img class="search-art" id="search-art" alt="" hidden>
           <input class="input" id="search-input" type="text" autocomplete="off">
-          
-          
         </div>
       </div>
-      <div class="win11-controls">
-        <button class="win11-btn" id="btn-min" title="Свернуть"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10v1H0z" fill="currentColor"/></svg></button>
-        <button class="win11-btn" id="btn-max" title="Развернуть"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0v10h10V0H0zm9 9H1V1h8v8z" fill="currentColor"/></svg></button>
-        <button class="win11-btn win11-close" id="btn-close" title="Закрыть"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M10 .7L9.3 0 5 4.3.7 0 0 .7 4.3 5 0 9.3l.7.7L5 5.7 9.3 10l.7-.7L5.7 5z" fill="currentColor"/></svg></button>
+      <div class="topbar-end">
+        <button class="topbar-profile" id="topbar-profile" type="button" aria-label="Профиль" hidden tabindex="-1"><span class="topbar-avatar" id="topbar-avatar"></span></button>
+        <div class="win11-controls">
+          <button class="win11-btn" id="btn-min" title="Свернуть"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10v1H0z" fill="currentColor"/></svg></button>
+          <button class="win11-btn" id="btn-max" title="Развернуть"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0v10h10V0H0zm9 9H1V1h8v8z" fill="currentColor"/></svg></button>
+          <button class="win11-btn win11-close" id="btn-close" title="Закрыть"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M10 .7L9.3 0 5 4.3.7 0 0 .7 4.3 5 0 9.3l.7.7L5 5.7 9.3 10l.7-.7L5.7 5z" fill="currentColor"/></svg></button>
+        </div>
       </div>
     </div>
 
@@ -636,14 +674,6 @@
                   <button class="settings-choice" data-language-choice="en"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20m-10-10a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10"/></svg>English</button>
                 </div>
               </section>
-              <section class="settings-section" data-settings-panel="collection">
-                <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg><span data-settings-i18n="settings_collection">Импорт и экспорт</span></h2>
-                <p class="settings-description" data-settings-i18n="settings_collection_description">Добавляй треки из Spotify и сохраняй копию своей библиотеки.</p>
-                <div class="settings-actions">
-                  <button class="btn btn-outline" id="settings-import"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg><span data-settings-i18n="settings_import">Импортировать из Spotify</span></button>
-                  <button class="btn btn-outline" id="settings-export" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4m4-5 5 5 5-5m-5 5V3"/></svg><span data-settings-i18n="settings_export">Экспортировать библиотеку</span></button>
-                </div>
-              </section>
               <section class="settings-section" data-settings-panel="storage">
                 <h2><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg><span data-settings-i18n="settings_storage">Хранилище</span></h2>
                 <p class="settings-description" data-settings-i18n="settings_storage_description">Треки и настройки хранятся локально в этом приложении.</p>
@@ -788,6 +818,39 @@
       </div>
     </div>
   </div>
+
+  <aside class="np-panel" id="np-panel" aria-label="Сейчас играет">
+    <div class="np-panel-bg" id="np-panel-bg" aria-hidden="true"></div>
+    <div class="np-panel-scroll">
+      <div class="np-panel-art" id="np-panel-art"></div>
+      <div class="np-panel-head">
+        <div class="np-panel-titles">
+          <h2 id="np-panel-title"></h2>
+          <p id="np-panel-artist"></p>
+        </div>
+        <button class="np-panel-like favorite-button favorite-control" id="np-panel-like" type="button" aria-label="В избранное" title="В избранное"></button>
+      </div>
+      <section class="np-card" id="np-credits" hidden>
+        <h3 id="np-credits-title">Credits</h3>
+        <div class="np-credit">
+          <div class="np-credit-copy"><strong id="np-credit-name"></strong><small id="np-credit-role"></small></div>
+          <button class="np-pill" id="np-credit-open" type="button">Открыть</button>
+        </div>
+      </section>
+      <section class="np-card np-card-row" id="np-album" hidden>
+        <span class="np-album-art" id="np-album-art"></span>
+        <span class="np-card-copy"><small id="np-album-label">Альбом</small><strong id="np-album-name"></strong></span>
+      </section>
+      <section class="np-card np-card-source" id="np-source" hidden>
+        <small id="np-source-label">Источник аудио</small>
+        <strong id="np-source-name"></strong>
+      </section>
+      <section class="np-card np-panel-lyrics">
+        <h3 id="np-panel-lyrics-heading">Текст песни</h3>
+        <div class="np-panel-lyrics-content" id="np-panel-lyrics-content" aria-live="polite"></div>
+      </section>
+    </div>
+  </aside>
 </div>
 
 <div id="player" class="off">
@@ -800,6 +863,10 @@
           <span class="pl-artist" id="pl-artist"></span>
           <button class="id-chip" id="pl-id" style="display:none"></button>
         </div>
+      </div>
+      <div class="pl-extra">
+        <button class="pl-icon-btn favorite-button favorite-control" id="pl-like" type="button" aria-label="В избранное" title="В избранное"></button>
+        <button class="pl-icon-btn" id="pl-more" type="button" aria-label="Ещё" title="Ещё"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>
       </div>
     </div>
     <div class="pl-center">
@@ -830,28 +897,29 @@
     <div class="pl-right">
       <div class="pl-cluster" id="pl-cluster">
         <div class="pl-vol-group" id="pl-vol-group">
-          <div class="pl-vol-slide">
-            <input type="range" class="slider vol" id="pl-vol" min="0" max="1" step="0.01" value="0.8" aria-label="Громкость">
-            <span class="pl-volume-value" id="pl-volume-value">80%</span>
-          </div>
           <button class="btn btn-ghost btn-icon" id="pl-volume-toggle" type="button" title="Громкость" aria-label="Громкость">
             <svg class="i-vol-trigger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5.8 7.2 9H4.8A.8.8 0 0 0 4 9.8v4.4c0 .4.4.8.8.8h2.4l3.8 3.2z"/><path d="M15 9.5a3.6 3.6 0 0 1 0 5"/><path d="M17.6 7a7 7 0 0 1 0 10"/></svg>
             <svg style="display:none" class="i-mute-trigger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5.8 7.2 9H4.8A.8.8 0 0 0 4 9.8v4.4c0 .4.4.8.8.8h2.4l3.8 3.2z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/></svg>
           </button>
+          <div class="pl-vol-slide">
+            <input type="range" class="slider vol" id="pl-vol" min="0" max="1" step="0.01" value="0.8" aria-label="Громкость">
+            <span class="pl-volume-value" id="pl-volume-value">80%</span>
+          </div>
         </div>
-        <button class="btn btn-ghost btn-icon" id="pl-fx-toggle" type="button" title="Звук" aria-label="Звук" aria-expanded="false" aria-controls="fx-popover">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h9m5 0h2M4 16h2m5 0h9"/><circle cx="15.5" cy="8" r="2.3"/><circle cx="8.5" cy="16" r="2.3"/></svg>
-        </button>
+        <button class="btn btn-ghost btn-icon" id="lib-eq" type="button" title="Звук" aria-label="Звук"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+        <button class="btn btn-ghost btn-icon" id="pl-open-now-playing" type="button" title="Текст песни" aria-label="Открыть текст песни" aria-expanded="false" aria-controls="now-playing-view" hidden></button>
+        <button class="btn btn-ghost btn-icon" id="pl-queue" type="button" title="Очередь" aria-label="Очередь"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h11M4 11.5h6.5M4 16.5h6.5"/><path d="M15.2 13.4v6.2c0 .6.7 1 1.2.6l4-3.1c.4-.3.4-.9 0-1.2l-4-3.1c-.5-.4-1.2 0-1.2.6z"/></svg></button>
+        <button class="btn btn-ghost btn-icon" id="np-panel-toggle" type="button" title="Сейчас играет" aria-label="Сейчас играет" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M14.5 5v14"/></svg></button>
         <button class="btn btn-ghost btn-icon" id="mini-player-toggle" type="button" title="Мини-плеер" aria-label="Мини-плеер">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><rect x="12" y="11.2" width="6" height="4.3" rx="1.1"/></svg>
         </button>
         <button class="btn btn-ghost btn-icon" id="pl-fullscreen" type="button" title="Полный экран" aria-label="Полный экран">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4H6a2 2 0 0 0-2 2v2.5"/><path d="M20 8.5V6a2 2 0 0 0-2-2h-2.5"/><path d="M15.5 20H18a2 2 0 0 0 2-2v-2.5"/><path d="M4 15.5V18a2 2 0 0 0 2 2h2.5"/></svg>
         </button>
-        <button class="btn btn-ghost btn-icon" id="pl-open-now-playing" type="button" title="Текст песни" aria-label="Открыть текст песни" aria-expanded="false" aria-controls="now-playing-view">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M14.5 5v14"/></svg>
-        </button>
       </div>
+      <div class="pl-fx-hidden" hidden><button class="btn btn-ghost btn-icon" id="pl-fx-toggle" type="button" title="Звук" aria-label="Звук" aria-expanded="false" aria-controls="fx-popover">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h9m5 0h2M4 16h2m5 0h9"/><circle cx="15.5" cy="8" r="2.3"/><circle cx="8.5" cy="16" r="2.3"/></svg>
+        </button></div>
       <div class="fx-popover" id="fx-popover" hidden role="dialog" aria-label="Звук"></div>
     </div>
   </div>
@@ -921,12 +989,10 @@
       <div>
         <h2 id="import-title">Импорт из Spotify</h2>
       </div>
-      <button class="btn btn-ghost btn-icon" id="import-close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-      </button>
+      <img class="imp-logo" id="import-logo" alt="">
     </div>
     <div class="dialog-body">
-      <textarea class="input" id="import-text" spellcheck="false"></textarea>
+      <div class="imp-field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"/></svg><textarea class="input" id="import-text" rows="1" spellcheck="false"></textarea></div>
     </div>
     <div class="dialog-foot">
       <div class="dialog-status" id="import-status"></div>
@@ -997,6 +1063,7 @@
 <script src="/js/hls.min.js"></script>
 <script src="/js/config.js"></script>
   <script src="/js/app.js?v=190" defer></script>
+  <script src="/js/shell.js?v=14" defer></script>
 <script id="ht-vs" type="x-shader/x-vertex">
 attribute vec2 a_pos;
 varying vec2 v_uv;

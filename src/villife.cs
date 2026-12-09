@@ -537,9 +537,9 @@ namespace Villife
                             mime = "text/html; charset=utf-8";
                         }
                     }
-                    else if (path == "/css/app.css")
+                    else if (path == "/css/app.css" || path == "/css/riff.css")
                     {
-                        var cssPath = Path.Combine(wwwPath, "css", "app.css");
+                        var cssPath = Path.Combine(wwwPath, "css", path == "/css/riff.css" ? "riff.css" : "app.css");
                         if (!File.Exists(cssPath))
                         {
                             status = 404;
@@ -582,9 +582,9 @@ namespace Villife
                             mime = "application/javascript; charset=utf-8";
                         }
                     }
-                    else if (path == "/js/app.js")
+                    else if (path == "/js/app.js" || path == "/js/shell.js")
                     {
-                        var jsPath = Path.Combine(wwwPath, "js", "app.js");
+                        var jsPath = Path.Combine(wwwPath, "js", path == "/js/shell.js" ? "shell.js" : "app.js");
                         if (!File.Exists(jsPath))
                         {
                             status = 404;
