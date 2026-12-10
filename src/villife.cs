@@ -660,7 +660,7 @@ namespace Villife
                         {
                             try
                             {
-                                body = Encoding.UTF8.GetBytes(Search(term));
+                                body = Encoding.UTF8.GetBytes(HttpGet("https://source.villife.org/search?q=" + Uri.EscapeDataString(term)));
                                 mime = "application/json; charset=utf-8";
                             }
                             catch (Exception e)
@@ -684,7 +684,7 @@ namespace Villife
                         {
                             try
                             {
-                                body = Encoding.UTF8.GetBytes(SearchPlaylists(term));
+                                body = Encoding.UTF8.GetBytes(HttpGet("https://source.villife.org/search/playlists?q=" + Uri.EscapeDataString(term)));
                                 mime = "application/json; charset=utf-8";
                             }
                             catch (Exception e)
@@ -759,7 +759,7 @@ namespace Villife
                         {
                             try
                             {
-                                body = Encoding.UTF8.GetBytes(id.Length > 0 ? GetArtist(id) : GetArtistByName(name));
+                                body = Encoding.UTF8.GetBytes(HttpGet("https://source.villife.org/artist" + (id.Length > 0 ? "?id=" + Uri.EscapeDataString(id) : "?name=" + Uri.EscapeDataString(name))));
                                 mime = "application/json; charset=utf-8";
                             }
                             catch (Exception e)
@@ -896,7 +896,7 @@ namespace Villife
                         string imageMime;
                         try
                         {
-                            body = FetchImageBytes(target, out imageMime);
+                            body = FetchImageBytes("https://source.villife.org/image?url=" + Uri.EscapeDataString(target), out imageMime);
                             if (body == null)
                             {
                                 status = 502;
@@ -956,13 +956,9 @@ namespace Villife
                             string smime;
                             try
                             {
-                                var hls = GetHlsStreamUrl(id);
-                                if (!string.IsNullOrEmpty(hls))
+                                var playlist = HttpGet("https://source.villife.org/stream?id=" + Uri.EscapeDataString(id));
+                                if (!string.IsNullOrEmpty(playlist) && playlist.StartsWith("#EXTM3U", StringComparison.Ordinal))
                                 {
-                                    var cacheBusted = hls + (hls.Contains("?") ? "&" : "?") + "cb=" + DateTime.UtcNow.Ticks;
-                                    var direct = ResolveHlsPlaylistUrl(hls);
-                                    var target = string.IsNullOrEmpty(direct) ? cacheBusted : direct;
-                                    var playlist = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=160000\nhttps://villife-search.telesamafia.workers.dev/hls?url=" + Uri.EscapeDataString(target) + "\n";
                                     body = Encoding.UTF8.GetBytes(playlist);
                                     smime = "application/vnd.apple.mpegurl";
                                 }
@@ -1885,7 +1881,7 @@ namespace Villife
         static bool IsAllowedHlsHost(Uri uri)
         {
             var host = uri.Host;
-            return HostMatches(host, "soundcloud.com") || HostMatches(host, "sndcdn.com") || HostMatches(host, "soundcloud.cloud");
+            return HostMatches(host, "soundcloud.com") || HostMatches(host, "sndcdn.com") || HostMatches(host, "soundcloud.cloud") || HostMatches(host, "villife.org");
         }
 
         static byte[] FetchHlsBytes(string target, int depth, out string contentType)
@@ -1948,7 +1944,7 @@ namespace Villife
 
         static string LocalImage(string url)
         {
-            return string.IsNullOrEmpty(url) ? "" : "https://villife-search.telesamafia.workers.dev/image?url=" + Uri.EscapeDataString(url);
+            return string.IsNullOrEmpty(url) ? "" : "https://source.villife.org/image?url=" + Uri.EscapeDataString(url);
         }
 
         static byte[] FetchImageBytes(string target, out string contentType)
