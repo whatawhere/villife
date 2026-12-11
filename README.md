@@ -53,12 +53,12 @@ Install Villife with your package manager, or follow the instructions on the [in
 | --- | --- | --- |
 | Windows | winget | `winget install Villife` |
 | Windows | Chocolatey | `choco install villife` |
-| Windows | PowerShell | `irm https://villife.org/install \| iex` |
+| Windows | PowerShell | `irm https://villife.org/install.ps1 \| iex` |
 | macOS, Linux | Homebrew | `brew install --cask villife` |
 | Linux | Flatpak | `flatpak install villife` |
 | Debian / Ubuntu | apt (local `.deb`) | `sudo apt install ./Villife-linux-amd64.deb` |
 | Arch Linux | yay | `yay -S villife` |
-| Linux, macOS | shell script | `curl -fsSL https://villife.org/install \| sh` |
+| Linux, macOS | shell script | `curl -fsSL https://villife.org/install.sh \| sh` |
 
 Download the `.deb` package first for the apt command. More ways to install: [villife.org/install](https://villife.org/install).
 
