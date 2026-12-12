@@ -6,7 +6,7 @@
 <title>Villife</title>
 <link rel="icon" type="image/x-icon" href="/villife.ico">
 <link rel="stylesheet" href="/css/app.css?v=207">
-<link rel="stylesheet" href="/css/ui.css?v=18">
+<link rel="stylesheet" href="/css/ui.css?v=20">
 </head>
 <body>
 <div id="user-bg" aria-hidden="true"></div>
@@ -689,44 +689,67 @@
                 </div>
               </section>
               <section class="settings-section" data-settings-panel="account">
-                <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span data-settings-i18n="settings_account">Аккаунт</span></h2>
-                <p class="settings-description" data-settings-i18n="settings_account_description">Профиль хранится только на этом устройстве.</p>
-                <div class="account-card">
-                  <div class="account-avatar" id="account-avatar">?</div>
-                  <div class="account-card-copy">
+                <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span data-settings-i18n="nav_account">Профиль</span></h2>
+                <div class="pf-card" id="pf-card" data-layout="avatar">
+                  <div class="pf-banner" id="pf-banner"></div>
+                  <div class="pf-head">
+                    <div class="pf-avatar" id="account-avatar">?</div>
+                    <span class="pf-dot"></span>
+                    <span class="pf-status" id="pf-status-view"></span>
+                  </div>
+                  <div class="pf-names">
                     <strong id="account-display-name">Профиль не создан</strong>
                     <small id="account-display-sub"></small>
                   </div>
                 </div>
-                <label class="account-field" for="account-name">
-                  <span data-settings-i18n="account_name">Имя</span>
-                  <input class="input" id="account-name" type="text" autocomplete="name" data-settings-placeholder="account_name_ph">
-                </label>
-                <label class="account-field" for="account-username">
-                  <span data-settings-i18n="account_username">Юзернейм</span>
-                  <input class="input" id="account-username" type="text" autocomplete="username" data-settings-placeholder="account_username_ph">
-                </label>
-                <label class="account-field" for="account-birth">
-                  <span data-settings-i18n="account_birth">Дата рождения</span>
-                  <input class="input" id="account-birth" type="date">
-                </label>
-                <label class="account-field" for="account-provider">
-                  <span data-settings-i18n="account_provider">Почтовый сервис</span>
-                  <select class="input settings-select" id="account-provider">
-                    <option value="outlook.com">Microsoft · Outlook</option>
-                    <option value="gmail.com">Google · Gmail</option>
-                    <option value="yahoo.com">Yahoo Mail</option>
-                    <option value="icloud.com">iCloud Mail</option>
-                    <option value="other">Другое</option>
-                  </select>
-                </label>
-                <label class="account-field" for="account-email">
-                  <span data-settings-i18n="account_email">Почта</span>
-                  <input class="input" id="account-email" type="email" autocomplete="email" data-settings-placeholder="account_email_ph">
-                </label>
+                <div class="pf-card pf-meta">
+                  <div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span id="pf-created"></span></div>
+                  <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 7 21M17 3l-2 18M4 9h17M3 15h17"/></svg><span id="pf-id"></span></div>
+                </div>
+                <h3 class="pf-title">Картинки</h3>
+                <div class="pf-card pf-images">
+                  <div class="pf-image-row"><span class="pf-thumb" id="pf-thumb-avatar"></span><strong>Аватар</strong><span class="pf-grow"></span><button type="button" class="pf-icon-btn" data-pf-upload="avatar" aria-label="Загрузить аватар"><svg viewBox="0 0 24 24"><path d="M4 16l4-4 4 4 3-3 5 5"/><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/></svg></button><button type="button" class="pf-icon-btn" data-pf-clear="avatar" aria-label="Убрать аватар"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+                  <div class="pf-image-row"><button type="button" class="pf-pill" data-pf-upload="banner"><svg viewBox="0 0 24 24"><path d="M4 16l4-4 4 4 3-3 5 5"/><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/></svg></button><strong>Баннер</strong><input class="input pf-link" id="pf-banner-url" placeholder="Ссылка" spellcheck="false"><button type="button" class="pf-icon-btn" data-pf-clear="banner" aria-label="Убрать баннер"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+                  <div class="pf-image-row"><button type="button" class="pf-pill" data-pf-upload="bg"><svg viewBox="0 0 24 24"><path d="M4 16l4-4 4 4 3-3 5 5"/><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/></svg></button><strong>Фон</strong><input class="input pf-link" id="pf-bg-url" placeholder="Ссылка" spellcheck="false"><button type="button" class="pf-icon-btn" data-pf-clear="bg" aria-label="Убрать фон"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+                  <input type="file" id="pf-file" accept="image/*" hidden>
+                </div>
+                <h3 class="pf-title">Цвет профиля</h3>
+                <div class="pf-colors" id="pf-colors"></div>
+                <h3 class="pf-title">Имя и описание</h3>
+                <label class="pf-field"><span>Никнейм</span><input class="input" id="account-name" type="text" autocomplete="name" maxlength="32"></label>
+                <label class="pf-field"><span>Имя пользователя</span><input class="input" id="account-username" type="text" autocomplete="username" maxlength="32"></label>
+                <label class="pf-field"><span>Статус</span><input class="input" id="pf-status" type="text" maxlength="80" placeholder="Что у вас нового?"></label>
+                <label class="pf-field"><span>О себе</span><textarea class="input" id="pf-about" rows="3" maxlength="300"></textarea></label>
+                <h3 class="pf-title">Ссылки</h3>
+                <div class="pf-links" id="pf-links"></div>
+                <h3 class="pf-title">Вид профиля</h3>
+                <div class="pf-options" id="pf-layouts"></div>
+                <h3 class="pf-title">Шрифт</h3>
+                <div class="pf-options pf-fonts" id="pf-fonts"></div>
                 <div class="settings-actions">
                   <button class="btn btn-default" id="account-save" type="button" data-settings-i18n="account_save">Сохранить</button>
                   <button class="btn btn-ghost" id="account-clear" type="button" data-settings-i18n="account_clear">Удалить профиль</button>
+                </div>
+                <div hidden>
+                  <input id="account-birth" type="date">
+                  <select id="account-provider"><option value="other">other</option></select>
+                </div>
+              </section>
+              <section class="settings-section" data-settings-panel="security">
+                <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Безопасность</span></h2>
+                <div class="pf-card sec-group">
+                  <div class="sec-row"><svg class="sec-ico" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/></svg><div class="sec-copy"><strong>Пароль</strong><small>••••••••</small></div><button type="button" class="sec-action" data-sec="stub">Изменить</button></div>
+                  <div class="sec-row"><svg class="sec-ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 8 8 6 8-6"/></svg><div class="sec-copy"><strong>Почта</strong><small id="sec-email">Не указана</small></div><button type="button" class="sec-action" id="sec-email-edit">Изменить</button></div>
+                  <div class="sec-edit" id="sec-email-box" hidden><input class="input" id="account-email" type="email" autocomplete="email" placeholder="name@example.com"><button type="button" class="btn btn-default" id="sec-email-save">Сохранить</button></div>
+                </div>
+                <h3 class="pf-title">Связанные аккаунты</h3>
+                <div class="pf-card sec-group">
+                  <div class="sec-row"><svg class="sec-ico sec-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.7h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1a6 6 0 0 1-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14a6 6 0 0 1 0-3.9V7.5H3.1a10 10 0 0 0 0 9z"/><path fill="#EA4335" d="M12 6a5.400 5.400 0 0 1 3.800 1.500l2.800-2.800A10 10 0 0 0 3.100 7.500L6.400 10.100A6 6 0 0 1 12 6z"/></svg><div class="sec-copy"><strong>Google</strong><small id="sec-google-sub">Не привязан</small></div><button type="button" class="sec-action" data-sec="stub" id="sec-google-btn">Привязать</button></div>
+                </div>
+                <h3 class="pf-title">Устройства</h3>
+                <div class="pf-card sec-group">
+                  <div class="sec-row"><svg class="sec-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><div class="sec-copy"><strong><span id="sec-device">Это устройство</span> <i class="sec-online"></i></strong><small id="sec-device-sub"></small></div></div>
+                  <div class="sec-row"><svg class="sec-ico" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3 4 4 4-4"/></svg><div class="sec-copy"><strong>Войти на другом устройстве</strong><small>Телевизор или планшет по коду с экрана</small></div><button type="button" class="sec-action" data-sec="stub">Ввести код</button></div>
                 </div>
               </section>
               <section class="settings-section" data-settings-panel="about">
@@ -1063,7 +1086,7 @@
 <script src="/js/hls.min.js"></script>
 <script src="/js/config.js"></script>
   <script src="/js/app.js?v=190" defer></script>
-  <script src="/js/shell.js?v=14" defer></script>
+  <script src="/js/shell.js?v=16" defer></script>
 <script id="ht-vs" type="x-shader/x-vertex">
 attribute vec2 a_pos;
 varying vec2 v_uv;

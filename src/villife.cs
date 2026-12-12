@@ -3061,11 +3061,29 @@ namespace Villife
             return base.ProcessCmdKey(ref msg, keyData);
         }
 
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+        static extern int GetWindowLongStyle(IntPtr hWnd, int index);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
+        static extern int SetWindowLongStyle(IntPtr hWnd, int index, int value);
+
+        [DllImport("user32.dll")]
+        static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+        int styleBeforeFullscreen;
+
+        void RefreshWindowFrame()
+        {
+            SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020);
+        }
+
         void ToggleFullscreen()
         {
             if (fullscreenActive)
             {
                 fullscreenActive = false;
+                SetWindowLongStyle(Handle, -16, styleBeforeFullscreen);
+                RefreshWindowFrame();
                 TopMost = fullscreenWasTopMost;
                 WindowState = FormWindowState.Normal;
                 Bounds = fullscreenBounds;
@@ -3077,9 +3095,13 @@ namespace Villife
             fullscreenWasTopMost = TopMost;
             fullscreenBounds = wasMaximized && lastNormalBounds.Width > 0 ? lastNormalBounds : Bounds;
             WindowState = FormWindowState.Normal;
-            Bounds = Screen.FromControl(this).Bounds;
-            TopMost = true;
+            var screenBounds = Screen.FromControl(this).Bounds;
             fullscreenActive = true;
+            styleBeforeFullscreen = GetWindowLongStyle(Handle, -16);
+            SetWindowLongStyle(Handle, -16, styleBeforeFullscreen & ~0x00C40000);
+            RefreshWindowFrame();
+            Bounds = screenBounds;
+            TopMost = true;
             web.Focus();
         }
 
@@ -3280,7 +3302,7 @@ namespace Villife
             if (message.Msg == WmGetMinMaxInfo)
             {
                 var info = (MINMAXINFO)Marshal.PtrToStructure(message.LParam, typeof(MINMAXINFO));
-                var area = Screen.FromControl(this).WorkingArea;
+                var area = fullscreenActive ? Screen.FromControl(this).Bounds : Screen.FromControl(this).WorkingArea;
                 info.ptMaxPosition = new Point(area.Left, area.Top);
                 info.ptMaxSize = new Point(area.Width, area.Height);
                 info.ptMaxTrackSize = new Point(area.Width, area.Height);

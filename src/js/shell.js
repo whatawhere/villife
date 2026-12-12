@@ -465,7 +465,7 @@
       sub.innerHTML = '<span class="detail-chip">' + tx("Вы", "You") + " • " + trackCountText(tracks.length).replace(/\s+/, " ") + ", " + totalMinutes(tracks) + " " + tx("мин", "min") + "</span>";
     } else {
       const count = trackCountText(tracks.length);
-      sub.innerHTML = '<span class="detail-chip">' + (playlist.artist ? esc(playlist.artist) + " • " : "") + count + (tracks.length ? ", " + totalMinutes(tracks) + " " + tx("мин", "min") : "") + "</span>";
+      sub.innerHTML = '<span class="detail-chip">' + count + (tracks.length ? ", " + totalMinutes(tracks) + " " + tx("мин", "min") : "") + "</span>";
     }
     $("detail-play").querySelector("span").textContent = tx("Слушать", "Play");
     $("playlist-detail").style.setProperty("--detail-art", playlist.isFavorites ? "none" : 'url("' + String((playlist.artwork || (tracks.find(item => item && item.artwork) || {}).artwork || "")).replace(/"/g, "%22") + '")');
@@ -908,4 +908,490 @@
   const baseApply = applyI18n;
   window.applyI18n = function () { baseApply(); apply(); };
   apply();
+})();
+
+(function () {
+  const EXT_KEY = "vl_profile_ext";
+  const COLORS = ["#d0403f", "#d1691f", "#c9a21a", "#2fa95a", "#25a9b8", "#2f8fe0", "#4f6fd8", "#6c5ad6", "#9b4fd0", "#d24f9a"];
+  const LAYOUTS = [["avatar", "С аватаром"], ["big", "Большой ник"], ["banner", "Баннер обл…"], ["center", "По центру"]];
+  const FONTS = [["", "Villife", "Montserrat, 'Segoe UI', sans-serif"], ["mono", "Mono", "Consolas, 'Courier New', monospace"], ["serif", "Serif", "Georgia, 'Times New Roman', serif"]];
+  const LINKS = [["telegram", "Telegram"], ["discord", "Discord"], ["custom", "Своя ссылка"]];
+  const pending = { target: "" };
+
+  function readExt() {
+    try { const v = JSON.parse(localStorage.getItem(EXT_KEY) || "null"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; }
+  }
+  function writeExt(ext) {
+    try { localStorage.setItem(EXT_KEY, JSON.stringify(ext)); return true; } catch (e) { toast("Картинка слишком большая, выбери поменьше"); return false; }
+  }
+  function patchExt(part) {
+    const ext = Object.assign(readExt(), part);
+    if (writeExt(ext)) preview();
+    return ext;
+  }
+  function account() { return loadAccount(); }
+  function writeAccount(value) {
+    try { localStorage.setItem("account", JSON.stringify(value)); } catch (e) { toast("Картинка слишком большая, выбери поменьше"); return false; }
+    return true;
+  }
+
+  function longDate(ms) {
+    const months = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+    const d = new Date(ms);
+    return d.getDate() + " " + months[d.getMonth()] + " " + d.getFullYear();
+  }
+  function profileId(acc, created) {
+    const seed = String((acc && (acc.username || acc.name)) || "") + created;
+    let h = 0;
+    for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+    return "#" + String(100000 + h % 900000);
+  }
+
+  function preview() {
+    const ext = readExt();
+    const acc = account();
+    const card = $("pf-card");
+    if (!card) return;
+    card.dataset.layout = ext.layout || "avatar";
+    const font = FONTS.find(f => f[0] === (ext.font || "")) || FONTS[0];
+    card.style.setProperty("--pf-font", font[2]);
+    card.style.setProperty("--pf-accent", ext.color || "transparent");
+    card.classList.toggle("has-accent", !!ext.color);
+    const banner = $("pf-banner");
+    banner.style.backgroundImage = ext.banner ? "url('" + String(ext.banner).replace(/'/g, "%27") + "')" : "";
+    const av = $("account-avatar");
+    av.innerHTML = acc && acc.photo ? '<img src="' + esc(acc.photo) + '" alt="">' : esc(acc ? accountInitials(acc) : "?");
+    $("pf-thumb-avatar").innerHTML = av.innerHTML;
+    $("pf-status-view").textContent = ext.status || "";
+    $("pf-status-view").hidden = !ext.status;
+    const created = ext.created || Date.now();
+    $("pf-created").textContent = longDate(created);
+    $("pf-id").textContent = profileId(acc, created);
+    $("pf-colors").querySelectorAll("button").forEach(b => b.classList.toggle("on", (b.dataset.color || "") === (ext.color || "")));
+    $("pf-layouts").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === (ext.layout || "avatar")));
+    $("pf-fonts").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === (ext.font || "")));
+  }
+
+  function renderLinks(ext) {
+    const links = ext.links || {};
+    const box = $("pf-links");
+    const chips = LINKS.filter(l => links[l[0]] === undefined).map(l => '<button type="button" class="pf-chip" data-add="' + l[0] + '"><span>+</span>' + l[1] + "</button>").join("");
+    const rows = LINKS.filter(l => links[l[0]] !== undefined).map(l =>
+      '<div class="pf-link-row"><strong>' + l[1] + '</strong><input class="input" data-link="' + l[0] + '" value="' + esc(links[l[0]]) + '" placeholder="Ссылка" spellcheck="false"><button type="button" class="pf-icon-btn" data-del="' + l[0] + '" aria-label="Убрать"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>').join("");
+    box.innerHTML = rows + (chips ? '<div class="pf-chips">' + chips + "</div>" : "");
+  }
+
+  function fill() {
+    if (!$("pf-card")) return;
+    const ext = readExt();
+    $("pf-status").value = ext.status || "";
+    $("pf-about").value = ext.about || "";
+    $("pf-banner-url").value = /^https?:/.test(ext.banner || "") ? ext.banner : "";
+    $("pf-bg-url").value = /^https?:/.test(ext.bg || "") ? ext.bg : "";
+    renderLinks(ext);
+    preview();
+    const acc = account();
+    $("sec-email").textContent = acc && acc.email ? acc.email : "Не указана";
+    $("sec-google-sub").textContent = "Не привязан";
+    const now = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    $("sec-device-sub").textContent = "Текущее устройство, " + pad(now.getDate()) + "." + pad(now.getMonth() + 1) + ", " + pad(now.getHours()) + ":" + pad(now.getMinutes());
+  }
+
+  function build() {
+    $("pf-colors").innerHTML = '<button type="button" class="pf-color none" data-color="" aria-label="Без цвета"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m6.500 17.500 11-11"/></svg></button>' +
+      COLORS.map(c => '<button type="button" class="pf-color" data-color="' + c + '" style="--c:' + c + '" aria-label="' + c + '"></button>').join("");
+    $("pf-layouts").innerHTML = LAYOUTS.map(l => '<button type="button" class="pf-option" data-v="' + l[0] + '"><i class="pf-mini" data-layout="' + l[0] + '"><b></b><em>iiqw0m</em></i><span>' + l[1] + "</span></button>").join("");
+    $("pf-fonts").innerHTML = FONTS.map(f => '<button type="button" class="pf-option" data-v="' + f[0] + '" style="font-family:' + f[2] + '"><i class="pf-sample">Aa</i><span>' + f[1] + "</span></button>").join("");
+  }
+
+  function shrink(file, max, done) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * k));
+        canvas.height = Math.max(1, Math.round(img.height * k));
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        done(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function applyBackground() {
+    const ext = readExt();
+    document.documentElement.style.setProperty("--pf-bg", ext.bg ? "url('" + String(ext.bg).replace(/'/g, "%27") + "')" : "none");
+  }
+
+  function wire() {
+    const section = document.querySelector('[data-settings-panel="account"]');
+    if (!section || !$("pf-card")) return;
+    build();
+    section.addEventListener("click", event => {
+      const color = event.target.closest("[data-color]");
+      if (color) { patchExt({ color: color.dataset.color }); return; }
+      const opt = event.target.closest("#pf-layouts [data-v]");
+      if (opt) { patchExt({ layout: opt.dataset.v }); return; }
+      const font = event.target.closest("#pf-fonts [data-v]");
+      if (font) { patchExt({ font: font.dataset.v }); return; }
+      const up = event.target.closest("[data-pf-upload]");
+      if (up) { pending.target = up.dataset.pfUpload; $("pf-file").value = ""; $("pf-file").click(); return; }
+      const clear = event.target.closest("[data-pf-clear]");
+      if (clear) {
+        const t = clear.dataset.pfClear;
+        if (t === "avatar") {
+          const acc = account();
+          if (acc) { delete acc.photo; writeAccount(acc); renderAccount(); }
+          preview();
+        } else { patchExt({ [t]: "" }); $("pf-" + t + "-url").value = ""; applyBackground(); }
+        return;
+      }
+      const add = event.target.closest("[data-add]");
+      if (add) { const links = Object.assign({}, readExt().links); links[add.dataset.add] = ""; renderLinks(patchExt({ links })); return; }
+      const del = event.target.closest("[data-del]");
+      if (del) { const links = Object.assign({}, readExt().links); delete links[del.dataset.del]; renderLinks(patchExt({ links })); }
+    });
+    $("pf-file").addEventListener("change", () => {
+      const file = $("pf-file").files[0];
+      if (!file) return;
+      const target = pending.target;
+      shrink(file, target === "avatar" ? 256 : target === "banner" ? 1000 : 1400, data => {
+        if (target === "avatar") {
+          const acc = account() || { name: "", username: "", email: "" };
+          acc.photo = data;
+          if (writeAccount(acc)) { renderAccount(); preview(); }
+        } else {
+          patchExt({ [target]: data });
+          $("pf-" + target + "-url").value = "";
+          applyBackground();
+        }
+      });
+    });
+    [["pf-banner-url", "banner"], ["pf-bg-url", "bg"]].forEach(pair => {
+      $(pair[0]).addEventListener("change", () => {
+        const v = $(pair[0]).value.trim();
+        patchExt({ [pair[1]]: /^https?:\/\//i.test(v) ? v : "" });
+        applyBackground();
+      });
+    });
+    $("pf-links").addEventListener("input", event => {
+      const input = event.target.closest("[data-link]");
+      if (!input) return;
+      const links = Object.assign({}, readExt().links);
+      links[input.dataset.link] = input.value.trim();
+      writeExt(Object.assign(readExt(), { links }));
+    });
+    ["pf-status", "pf-about"].forEach(id => $(id).addEventListener("input", () => {
+      writeExt(Object.assign(readExt(), { status: $("pf-status").value.trim(), about: $("pf-about").value.trim() }));
+      $("pf-status-view").textContent = $("pf-status").value.trim();
+      $("pf-status-view").hidden = !$("pf-status").value.trim();
+    }));
+    $("account-save").addEventListener("click", () => {
+      if (!account()) return;
+      const ext = readExt();
+      if (!ext.created) ext.created = Date.now();
+      writeExt(ext);
+      preview();
+    });
+    $("account-clear").addEventListener("click", () => {
+      try { localStorage.removeItem(EXT_KEY); } catch (e) {}
+      fill();
+      applyBackground();
+    });
+
+    const stub = () => toast("Пока недоступно", "info");
+    document.querySelectorAll('[data-sec="stub"]').forEach(b => b.addEventListener("click", stub));
+    $("sec-email-edit").addEventListener("click", () => {
+      const box = $("sec-email-box");
+      box.hidden = !box.hidden;
+      if (!box.hidden) { $("account-email").value = (account() && account().email) || ""; $("account-email").focus(); }
+    });
+    $("sec-email-save").addEventListener("click", () => {
+      const acc = account() || { name: "", username: "" };
+      acc.email = $("account-email").value.trim();
+      if (writeAccount(acc)) { renderAccount(); toast(st("account_saved")); $("sec-email-box").hidden = true; fill(); }
+    });
+  }
+
+  const baseRender = window.renderAccount;
+  window.renderAccount = function () {
+    baseRender.apply(this, arguments);
+    fill();
+  };
+
+  wire();
+  fill();
+  applyBackground();
+  document.addEventListener("click", event => { if (event.target.closest(".settings-nav-item")) setTimeout(fill, 0); });
+})();
+
+(function () {
+  const view = $("now-playing-view");
+  const art = $("now-playing-art");
+  if (!view || !art) return;
+  const wrap = document.createElement("div");
+  wrap.id = "np-cover-bg";
+  wrap.innerHTML = '<div class="cover-bg-layer"></div><div class="cover-bg-layer"></div>';
+  view.prepend(wrap);
+  const layers = wrap.querySelectorAll(".cover-bg-layer");
+  let index = 0;
+  let active = "";
+
+  function show(url) {
+    if (!url) {
+      active = "";
+      layers.forEach(layer => layer.classList.remove("on"));
+      return;
+    }
+    if (url === active) return;
+    active = url;
+    const css = 'url("' + url.replace(/"/g, "%22") + '")';
+    const next = layers[1 - index];
+    if (!next.querySelector(".cover-bg-blob")) next.innerHTML = '<div class="cover-bg-blob b1"></div><div class="cover-bg-blob b2"></div><div class="cover-bg-blob b3"></div><div class="cover-bg-blob b4"></div>';
+    next.style.backgroundImage = css;
+    next.querySelectorAll(".cover-bg-blob").forEach(blob => { blob.style.backgroundImage = css; });
+    next.classList.add("on");
+    layers[index].classList.remove("on");
+    index = 1 - index;
+  }
+
+  function read() {
+    const cur = typeof queue !== "undefined" && qIndex >= 0 ? queue[qIndex] : null;
+    const banner = cur && window.vlTrackBanner ? window.vlTrackBanner(cur) : "";
+    const img = art.querySelector("img");
+    show(banner || (img ? img.currentSrc || img.src : ""));
+  }
+
+  new MutationObserver(read).observe(art, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+  document.addEventListener("vl-banner", read);
+  read();
+})();
+
+(function () {
+  const ICONS = {"banner": "<svg viewBox=\"0 -960 960 960\" fill=\"currentColor\"><path d=\"m460-380 280-180-280-180v360ZM320-240q-33 0-56.5-23.5T240-320v-480q0-33 23.5-56.5T320-880h480q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H320Zm0-80h480v-480H320v480ZM160-80q-33 0-56.5-23.5T80-160v-560h80v560h560v80H160Zm160-720v480-480Z\"/></svg>", "playlist": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill=\"currentColor\" d=\"M17.5 12.25C17.9142 12.25 18.25 12.5858 18.25 13V15.75H21C21.4142 15.75 21.75 16.0858 21.75 16.5C21.75 16.9142 21.4142 17.25 21 17.25H18.25V20C18.25 20.4142 17.9142 20.75 17.5 20.75C17.0858 20.75 16.75 20.4142 16.75 20V17.25H14C13.5858 17.25 13.25 16.9142 13.25 16.5C13.25 16.0858 13.5858 15.75 14 15.75H16.75V13C16.75 12.5858 17.0858 12.25 17.5 12.25Z\"/><path fill=\"currentColor\" d=\"M11 17.25C11.4142 17.25 11.75 17.5858 11.75 18C11.75 18.4142 11.4142 18.75 11 18.75H3C2.58579 18.75 2.25 18.4142 2.25 18C2.25 17.5858 2.58579 17.25 3 17.25H11Z\"/><path fill=\"currentColor\" d=\"M11 13.25C11.4142 13.25 11.75 13.5858 11.75 14C11.75 14.4142 11.4142 14.75 11 14.75H3C2.58579 14.75 2.25 14.4142 2.25 14C2.25 13.5858 2.58579 13.25 3 13.25H11Z\"/><path fill=\"currentColor\" d=\"M21 9.25C21.4142 9.25 21.75 9.58579 21.75 10C21.75 10.4142 21.4142 10.75 21 10.75H3C2.58579 10.75 2.25 10.4142 2.25 10C2.25 9.58579 2.58579 9.25 3 9.25H21Z\"/><path fill=\"currentColor\" d=\"M21 5.25C21.4142 5.25 21.75 5.58579 21.75 6C21.75 6.41421 21.4142 6.75 21 6.75H3C2.58579 6.75 2.25 6.41421 2.25 6C2.25 5.58579 2.58579 5.25 3 5.25H21Z\"/></svg>", "play-next": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill=\"currentColor\" d=\"M16.6598 14.6474C18.4467 13.4935 18.4467 10.5065 16.6598 9.35258L5.87083 2.38548C4.13419 1.26402 2 2.72368 2 5.0329V18.9671C2 21.2763 4.13419 22.736 5.87083 21.6145L16.6598 14.6474Z\"/><path fill=\"currentColor\" d=\"M22.75 5C22.75 4.58579 22.4142 4.25 22 4.25C21.5858 4.25 21.25 4.58579 21.25 5V19C21.25 19.4142 21.5858 19.75 22 19.75C22.4142 19.75 22.75 19.4142 22.75 19V5Z\"/></svg>", "queue": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M15.75 6C15.75 6.41421 15.4142 6.75 15 6.75H3C2.58579 6.75 2.25 6.41421 2.25 6C2.25 5.58579 2.58579 5.25 3 5.25H15C15.4142 5.25 15.75 5.58579 15.75 6Z\" clip-rule=\"evenodd\"/><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M13.75 10C13.75 10.4142 13.4142 10.75 13 10.75H3C2.58579 10.75 2.25 10.4142 2.25 10C2.25 9.58579 2.58579 9.25 3 9.25H13C13.4142 9.25 13.75 9.58579 13.75 10Z\" clip-rule=\"evenodd\"/><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M9.75 14C9.75 14.4142 9.41421 14.75 9 14.75H3C2.58579 14.75 2.25 14.4142 2.25 14C2.25 13.5858 2.58579 13.25 3 13.25H9C9.41421 13.25 9.75 13.5858 9.75 14Z\" clip-rule=\"evenodd\"/><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M8.75 18C8.75 18.4142 8.41421 18.75 8 18.75H3C2.58579 18.75 2.25 18.4142 2.25 18C2.25 17.5858 2.58579 17.25 3 17.25H8C8.41421 17.25 8.75 17.5858 8.75 18Z\" clip-rule=\"evenodd\"/><path fill=\"currentColor\" d=\"M17 7.25C17.4142 7.25 17.75 7.58579 17.75 8C17.75 9.79493 19.2051 11.25 21 11.25C21.4142 11.25 21.75 11.5858 21.75 12C21.75 12.4142 21.4142 12.75 21 12.75C19.7428 12.75 18.5997 12.2616 17.75 11.4641V16.5C17.75 18.2949 16.2949 19.75 14.5 19.75C12.7051 19.75 11.25 18.2949 11.25 16.5C11.25 14.7051 12.7051 13.25 14.5 13.25C15.1443 13.25 15.7449 13.4375 16.25 13.7609V8C16.25 7.58579 16.5858 7.25 17 7.25Z\"/></svg>", "start-radio": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill=\"currentColor\" d=\"M12 9.5A2.5 2.5 0 1 0 12 14.5A2.5 2.5 0 1 0 12 9.5Z\"/><path fill=\"currentColor\" d=\"M8.71 8.71A4.65 4.65 0 0 0 8.71 15.29A0.85 0.85 0 0 1 7.51 16.49A6.35 6.35 0 0 1 7.51 7.51A0.85 0.85 0 0 1 8.71 8.71Z\"/><path fill=\"currentColor\" d=\"M15.29 8.71A0.85 0.85 0 0 1 16.49 7.51A6.35 6.35 0 0 1 16.49 16.49A0.85 0.85 0 0 1 15.29 15.29A4.65 4.65 0 0 0 15.29 8.71Z\"/><path fill=\"currentColor\" d=\"M6.24 6.24A8.15 8.15 0 0 0 6.24 17.76A0.85 0.85 0 0 1 5.04 18.96A9.85 9.85 0 0 1 5.04 5.04A0.85 0.85 0 0 1 6.24 6.24Z\"/><path fill=\"currentColor\" d=\"M17.76 6.24A0.85 0.85 0 0 1 18.96 5.04A9.85 9.85 0 0 1 18.96 18.96A0.85 0.85 0 0 1 17.76 17.76A8.15 8.15 0 0 0 17.76 6.24Z\"/></svg>", "add-sidebar-lib": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M21 11.0975V16.0909C21 19.1875 21 20.7358 20.2659 21.4123C19.9158 21.735 19.4739 21.9377 19.0031 21.9915C18.016 22.1045 16.8633 21.0849 14.5578 19.0458C13.5388 18.1445 13.0292 17.6938 12.4397 17.5751C12.1494 17.5166 11.8506 17.5166 11.5603 17.5751C10.9708 17.6938 10.4612 18.1445 9.44216 19.0458C7.13673 21.0849 5.98402 22.1045 4.99692 21.9915C4.52615 21.9377 4.08421 21.735 3.73411 21.4123C3 20.7358 3 19.1875 3 16.0909V11.0975C3 6.80891 3 4.6646 4.31802 3.3323C5.63604 2 7.75736 2 12 2C16.2426 2 18.364 2 19.682 3.3323C21 4.6646 21 6.80891 21 11.0975ZM8.25 6C8.25 5.58579 8.58579 5.25 9 5.25H15C15.4142 5.25 15.75 5.58579 15.75 6C15.75 6.41421 15.4142 6.75 15 6.75H9C8.58579 6.75 8.25 6.41421 8.25 6Z\" clip-rule=\"evenodd\"/></svg>", "pin-sidebar": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill=\"currentColor\" d=\"M19.1835 7.80516L16.2188 4.83755C14.1921 2.8089 13.1788 1.79457 12.0904 2.03468C11.0021 2.2748 10.5086 3.62155 9.5217 6.31506L8.85373 8.1381C8.59063 8.85617 8.45908 9.2152 8.22239 9.49292C8.11619 9.61754 7.99536 9.72887 7.86251 9.82451C7.56644 10.0377 7.19811 10.1392 6.46145 10.3423C4.80107 10.8 3.97088 11.0289 3.65804 11.5721C3.5228 11.8069 3.45242 12.0735 3.45413 12.3446C3.45809 12.9715 4.06698 13.581 5.28476 14.8L6.69935 16.2163L2.22345 20.6964C1.92552 20.9946 1.92552 21.4782 2.22345 21.7764C2.52138 22.0746 3.00443 22.0746 3.30236 21.7764L7.77841 17.2961L9.24441 18.7635C10.4699 19.9902 11.0827 20.6036 11.7134 20.6045C11.9792 20.6049 12.2404 20.5358 12.4713 20.4041C13.0192 20.0914 13.2493 19.2551 13.7095 17.5825C13.9119 16.8472 14.013 16.4795 14.2254 16.1835C14.3184 16.054 14.4262 15.9358 14.5468 15.8314C14.8221 15.593 15.1788 15.459 15.8922 15.191L17.7362 14.4981C20.4 13.4973 21.7319 12.9969 21.9667 11.9115C22.2014 10.826 21.1954 9.81905 19.1835 7.80516Z\"/></svg>", "share": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill=\"currentColor\" d=\"M17 2.25C18.7949 2.25 20.25 3.70507 20.25 5.5C20.25 7.29493 18.7949 8.75 17 8.75C16.1304 8.75 15.343 8.40587 14.7598 7.84961C13.1933 8.8679 11.6271 9.88698 10.0605 10.9053C10.1829 11.2474 10.25 11.6158 10.25 12C10.25 12.3843 10.182 12.7525 10.0596 13.0947C11.6262 14.1131 13.1931 15.1311 14.7598 16.1494C15.343 15.5934 16.1306 15.25 17 15.25C18.7949 15.25 20.25 16.7051 20.25 18.5C20.25 20.2949 18.7949 21.75 17 21.75C15.2051 21.75 13.75 20.2949 13.75 18.5C13.75 18.1158 13.8171 17.7474 13.9395 17.4053C12.3728 16.387 10.8059 15.3688 9.23926 14.3506C8.65611 14.9063 7.86912 15.25 7 15.25C5.20507 15.25 3.75 13.7949 3.75 12C3.75 10.2051 5.20507 8.75 7 8.75C7.86887 8.75 8.65616 9.09301 9.23926 9.64844C10.8059 8.63012 12.3728 7.61206 13.9395 6.59375C13.8173 6.25189 13.75 5.88385 13.75 5.5C13.75 3.70507 15.2051 2.25 17 2.25Z\"/></svg>", "download": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M12 1.25C11.5858 1.25 11.25 1.58579 11.25 2V12.9726L9.56944 11.0119C9.29988 10.6974 8.8264 10.661 8.51191 10.9306C8.19741 11.2001 8.16099 11.6736 8.43056 11.9881L11.4306 15.4881C11.573 15.6543 11.7811 15.75 12 15.75C12.2189 15.75 12.427 15.6543 12.5694 15.4881L15.5694 11.9881C15.839 11.6736 15.8026 11.2001 15.4881 10.9306C15.1736 10.661 14.7001 10.6974 14.4306 11.0119L12.75 12.9726L12.75 2C12.75 1.58579 12.4142 1.25 12 1.25Z\" clip-rule=\"evenodd\"/><path fill=\"currentColor\" d=\"M14.25 9V9.37828C14.9836 9.11973 15.8312 9.2491 16.4642 9.79167C17.4077 10.6004 17.517 12.0208 16.7083 12.9643L13.7083 16.4643C13.2808 16.963 12.6568 17.25 12 17.25C11.3431 17.25 10.7191 16.963 10.2916 16.4643L7.29163 12.9643C6.48293 12.0208 6.5922 10.6004 7.53568 9.79167C8.16868 9.2491 9.01637 9.11973 9.74996 9.37828V9H8C5.17157 9 3.75736 9 2.87868 9.87868C2 10.7574 2 12.1716 2 15V16C2 18.8284 2 20.2426 2.87868 21.1213C3.75736 22 5.17157 22 7.99999 22H16C18.8284 22 20.2426 22 21.1213 21.1213C22 20.2426 22 18.8284 22 16V15C22 12.1716 22 10.7574 21.1213 9.87868C20.2426 9 18.8284 9 16 9H14.25Z\"/></svg>", "rename": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill=\"currentColor\" d=\"M21.1938 2.80624C22.2687 3.88124 22.2687 5.62415 21.1938 6.69914L20.6982 7.19469C20.5539 7.16345 20.3722 7.11589 20.1651 7.04404C19.6108 6.85172 18.8823 6.48827 18.197 5.803C17.5117 5.11774 17.1483 4.38923 16.956 3.8349C16.8841 3.62781 16.8366 3.44609 16.8053 3.30179L17.3009 2.80624C18.3759 1.73125 20.1188 1.73125 21.1938 2.80624Z\"/><path fill=\"currentColor\" d=\"M14.5801 13.3128C14.1761 13.7168 13.9741 13.9188 13.7513 14.0926C13.4886 14.2975 13.2043 14.4732 12.9035 14.6166C12.6485 14.7381 12.3775 14.8284 11.8354 15.0091L8.97709 15.9619C8.71035 16.0508 8.41626 15.9814 8.21744 15.7826C8.01862 15.5837 7.9492 15.2897 8.03811 15.0229L8.99089 12.1646C9.17157 11.6225 9.26191 11.3515 9.38344 11.0965C9.52679 10.7957 9.70249 10.5114 9.90743 10.2487C10.0812 10.0259 10.2832 9.82394 10.6872 9.41993L15.6033 4.50385C15.867 5.19804 16.3293 6.05663 17.1363 6.86366C17.9434 7.67069 18.802 8.13296 19.4962 8.39674L14.5801 13.3128Z\"/><path fill=\"currentColor\" d=\"M20.5355 20.5355C22 19.0711 22 16.714 22 12C22 10.4517 22 9.15774 21.9481 8.0661L15.586 14.4283C15.2347 14.7797 14.9708 15.0437 14.6738 15.2753C14.3252 15.5473 13.948 15.7804 13.5488 15.9706C13.2088 16.1327 12.8546 16.2506 12.3833 16.4076L9.45143 17.3849C8.64568 17.6535 7.75734 17.4438 7.15678 16.8432C6.55621 16.2427 6.34651 15.3543 6.61509 14.5486L7.59235 11.6167C7.74936 11.1454 7.86732 10.7912 8.02935 10.4512C8.21958 10.052 8.45272 9.6748 8.72466 9.32615C8.9563 9.02918 9.22032 8.76528 9.57173 8.41404L15.9339 2.05188C14.8423 2 13.5483 2 12 2C7.28595 2 4.92893 2 3.46447 3.46447C2 4.92893 2 7.28595 2 12C2 16.714 2 19.0711 3.46447 20.5355C4.92893 22 7.28595 22 12 22C16.714 22 19.0711 22 20.5355 20.5355Z\"/></svg>", "top-moment": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill=\"currentColor\" d=\"M9.15316 5.40838C10.4198 3.13613 11.0531 2 12 2C12.9469 2 13.5802 3.13612 14.8468 5.40837L15.1745 5.99623C15.5345 6.64193 15.7144 6.96479 15.9951 7.17781C16.2757 7.39083 16.6251 7.4699 17.3241 7.62805L17.9605 7.77203C20.4201 8.32856 21.65 8.60682 21.9426 9.54773C22.2352 10.4886 21.3968 11.4691 19.7199 13.4299L19.2861 13.9372C18.8096 14.4944 18.5713 14.773 18.4641 15.1177C18.357 15.4624 18.393 15.8341 18.465 16.5776L18.5306 17.2544C18.7841 19.8706 18.9109 21.1787 18.1449 21.7602C17.3788 22.3417 16.2273 21.8115 13.9243 20.7512L13.3285 20.4768C12.6741 20.1755 12.3469 20.0248 12 20.0248C11.6531 20.0248 11.3259 20.1755 10.6715 20.4768L10.0757 20.7512C7.77268 21.8115 6.62118 22.3417 5.85515 21.7602C5.08912 21.1787 5.21588 19.8706 5.4694 17.2544L5.53498 16.5776C5.60703 15.8341 5.64305 15.4624 5.53586 15.1177C5.42868 14.773 5.19043 14.4944 4.71392 13.9372L4.2801 13.4299C2.60325 11.4691 1.76482 10.4886 2.05742 9.54773C2.35002 8.60682 3.57986 8.32856 6.03954 7.77203L6.67589 7.62805C7.37485 7.4699 7.72433 7.39083 8.00494 7.17781C8.28555 6.96479 8.46553 6.64194 8.82547 5.99623L9.15316 5.40838Z\"/></svg>", "reset": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill=\"currentColor\" d=\"M12.0789 2.25C7.28537 2.25 3.34474 5.913 2.96052 10.5833H1.99999C1.69611 10.5833 1.42226 10.7667 1.30652 11.0477C1.19078 11.3287 1.25603 11.6517 1.47175 11.8657L3.15156 13.5324C3.44397 13.8225 3.91564 13.8225 4.20805 13.5324L5.88786 11.8657C6.10358 11.6517 6.16883 11.3287 6.05309 11.0477C5.93735 10.7667 5.6635 10.5833 5.35961 10.5833H4.46677C4.84649 6.75167 8.10476 3.75 12.0789 3.75C14.8484 3.75 17.2727 5.20845 18.6156 7.39279C18.8325 7.74565 19.2944 7.85585 19.6473 7.63892C20.0001 7.42199 20.1103 6.96007 19.8934 6.60721C18.287 3.99427 15.3873 2.25 12.0789 2.25Z\"/><path fill=\"currentColor\" d=\"M20.8411 10.4666C20.5489 10.1778 20.0788 10.1778 19.7867 10.4666L18.1004 12.1333C17.8841 12.3471 17.8183 12.6703 17.9339 12.9517C18.0495 13.233 18.3235 13.4167 18.6277 13.4167H19.5268C19.1455 17.2462 15.8759 20.25 11.8827 20.25C9.10023 20.25 6.66583 18.7903 5.31793 16.6061C5.10039 16.2536 4.6383 16.1442 4.2858 16.3618C3.93331 16.5793 3.8239 17.0414 4.04143 17.3939C5.65404 20.007 8.56403 21.75 11.8827 21.75C16.6906 21.75 20.6474 18.0892 21.0331 13.4167H22.0001C22.3043 13.4167 22.5783 13.233 22.6939 12.9517C22.8094 12.6703 22.7437 12.3471 22.5273 12.1333L20.8411 10.4666Z\"/></svg>", "block-track": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"4.93\" y1=\"4.93\" x2=\"19.07\" y2=\"19.07\"/></svg>", "block-artist": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2\"/><circle cx=\"8.5\" cy=\"7\" r=\"4\"/><line x1=\"18\" y1=\"8\" x2=\"23\" y2=\"13\"/><line x1=\"23\" y1=\"8\" x2=\"18\" y2=\"13\"/></svg>", "fav": "<svg class=\"riff-heart-icon${isFav ? ' is-liked' : ''}\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"${isFav ? 'currentColor' : 'none'}\"><path d=\"M12 20.6C11.15 20.6 10.22 19.9 9.15 19.04C6.15 16.66 2.25 14.08 2.25 9.25C2.25 5.95 4.85 3.5 7.95 3.5C9.78 3.5 11.22 4.38 12 5.65C12.78 4.38 14.22 3.5 16.05 3.5C19.15 3.5 21.75 5.95 21.75 9.25C21.75 14.08 17.85 16.66 14.85 19.04C13.78 19.9 12.85 20.6 12 20.6Z\"/></svg>", "fav_on": "<svg class=\"riff-heart-icon is-liked\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 20.6C11.15 20.6 10.22 19.9 9.15 19.04C6.15 16.66 2.25 14.08 2.25 9.25C2.25 5.95 4.85 3.5 7.95 3.5C9.78 3.5 11.22 4.38 12 5.65C12.78 4.38 14.22 3.5 16.05 3.5C19.15 3.5 21.75 5.95 21.75 9.25C21.75 14.08 17.85 16.66 14.85 19.04C13.78 19.9 12.85 20.6 12 20.6Z\"/></svg>", "fav_off": "<svg class=\"riff-heart-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\"><path stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" d=\"M12 20.6C11.15 20.6 10.22 19.9 9.15 19.04C6.15 16.66 2.25 14.08 2.25 9.25C2.25 5.95 4.85 3.5 7.95 3.5C9.78 3.5 11.22 4.38 12 5.65C12.78 4.38 14.22 3.5 16.05 3.5C19.15 3.5 21.75 5.95 21.75 9.25C21.75 14.08 17.85 16.66 14.85 19.04C13.78 19.9 12.85 20.6 12 20.6Z\"/></svg>"};
+  const store = {
+    get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? fallback : v; } catch (e) { return fallback; } },
+    set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } }
+  };
+  const tkey = tr => tr ? String(tr.id || (String(tr.artist || "") + "|" + String(tr.title || ""))).toLowerCase() : "";
+  const fmtTime = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  const SRC_NAMES = { spotify: "Spotify", deezer: "Deezer", yandex: "Яндекс Музыка", youtube: "YouTube Music", soundcloud: "SoundCloud", ytmusic: "YouTube Music" };
+
+  const blockedArtists = () => store.get("vl_blocked_artists", []);
+  const artistKey = a => String(a || "").trim().toLowerCase();
+  const baseIsNotInterested = window.isNotInterested || isNotInterested;
+  window.isNotInterested = function (track) {
+    if (baseIsNotInterested(track)) return true;
+    return !!track && !!track.artist && blockedArtists().indexOf(artistKey(track.artist)) >= 0;
+  };
+
+  window.vlTrackBanner = tr => (store.get("vl_banners", {}) || {})[tkey(tr)] || "";
+
+  function mapTracks(fn) {
+    [lib, favorites, queue, historyTracks, notInterestedTracks].forEach(list => { if (Array.isArray(list)) list.forEach(fn); });
+    savedPlaylists.forEach(pl => Array.isArray(pl.tracks) && pl.tracks.forEach(fn));
+  }
+
+  function inLibrary(tr) { return lib.some(x => sameTrack(x, tr)); }
+  function toggleLibrary(tr) {
+    const i = lib.findIndex(x => sameTrack(x, tr));
+    if (i >= 0) lib.splice(i, 1); else lib.unshift(tr);
+    saveLib();
+    refreshViews();
+    toast(i >= 0 ? "Удалено из библиотеки" : "Добавлено в библиотеку");
+  }
+
+  function pinned() { return store.get("vl_pinned", []); }
+  function isPinned(tr) { return pinned().some(x => sameTrack(x, tr)); }
+  function togglePin(tr) {
+    const list = pinned();
+    const i = list.findIndex(x => sameTrack(x, tr));
+    if (i >= 0) list.splice(i, 1); else list.unshift(tr);
+    store.set("vl_pinned", list);
+    renderPinned();
+    toast(i >= 0 ? "Откреплено из сайдбара" : "Закреплено в сайдбаре");
+  }
+  function renderPinned() {
+    const list0 = document.getElementById("lib-list");
+    if (!list0) return;
+    let box = document.getElementById("vl-pinned");
+    const list = pinned();
+    if (!list.length) { if (box) box.remove(); return; }
+    if (!box) { box = document.createElement("div"); box.id = "vl-pinned"; list0.parentNode.insertBefore(box, list0); }
+    box.innerHTML = list.map((tr, i) =>
+      '<button type="button" class="vl-pin" data-pin="' + i + '"><img alt="" src="' + esc(tr.artwork || "") + '"><span><b>' + esc(tr.title || "") + "</b><small>" + esc(tr.artist || "") + "</small></span></button>").join("");
+    box.onclick = e => {
+      const b = e.target.closest("[data-pin]");
+      if (!b) return;
+      const tr = pinned()[+b.dataset.pin];
+      if (tr) playAt([tr], 0, "library");
+    };
+  }
+
+  function download(tr) {
+    const src = trackSrc(tr);
+    if (!src) { toast("Для этого трека нет файла для скачивания"); return; }
+    toast("Скачивание начато");
+    fetch(src).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(blob => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = (tr.artist ? tr.artist + " - " : "") + (tr.title || "track") + ".mp3";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }).catch(() => toast("Не удалось скачать трек"));
+  }
+
+  function pickBanner(tr) {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = "image/*";
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1400 / img.width);
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        const all = store.get("vl_banners", {});
+        all[tkey(tr)] = c.toDataURL("image/jpeg", 0.82);
+        if (store.set("vl_banners", all)) { toast("Баннер обновлён"); document.dispatchEvent(new CustomEvent("vl-banner")); }
+        else toast("Картинка слишком большая");
+      };
+      img.src = url;
+    };
+    inp.click();
+  }
+
+  function renameDialog(tr) {
+    const ov = document.createElement("div");
+    ov.className = "vl-rename";
+    ov.innerHTML = '<div class="vl-rename-box"><h3>Переименовать трек</h3><label>Название<input id="vl-rn-title"></label><label>Исполнитель<input id="vl-rn-artist"></label><div class="vl-rename-actions"><button type="button" data-x="0">Отмена</button><button type="button" data-x="1" class="primary">Сохранить</button></div></div>';
+    document.body.appendChild(ov);
+    const ti = ov.querySelector("#vl-rn-title"), ar = ov.querySelector("#vl-rn-artist");
+    ti.value = tr.title || ""; ar.value = tr.artist || ""; ti.focus(); ti.select();
+    const close = () => ov.remove();
+    const save = () => {
+      const nt = ti.value.trim(), na = ar.value.trim();
+      if (!nt) return;
+      const ref = Object.assign({}, tr);
+      mapTracks(x => { if (sameTrack(x, ref)) { x.title = nt; x.artist = na; } });
+      tr.title = nt; tr.artist = na;
+      saveLib(); saveFavorites(); savePlaylists(); refreshViews();
+      close();
+    };
+    ov.onclick = e => { if (e.target === ov) close(); const b = e.target.closest("[data-x]"); if (b) b.dataset.x === "1" ? save() : close(); };
+    ov.onkeydown = e => { if (e.key === "Enter") save(); if (e.key === "Escape") close(); };
+  }
+
+  function resetSource(tr) {
+    const ref = Object.assign({}, tr);
+    mapTracks(x => { if (sameTrack(x, ref)) { delete x.stream; delete x.preview; delete x.spotifyMetadataVersion; } });
+    saveLib(); saveFavorites(); savePlaylists();
+    toast("Источник аудио сброшен");
+  }
+
+  function moments() { return store.get("vl_moments", {}); }
+  function currentTime() { try { return audio.currentTime || 0; } catch (e) { return 0; } }
+  function isCurrent(tr) { return qIndex >= 0 && queue[qIndex] && sameTrack(queue[qIndex], tr); }
+  function toggleMoment(tr, at) {
+    const all = moments();
+    if (all[tkey(tr)] != null) { delete all[tkey(tr)]; toast("Топ момент убран"); }
+    else { all[tkey(tr)] = at; toast("Топ момент отмечен: " + fmtTime(at)); }
+    store.set("vl_moments", all);
+    drawMoment();
+  }
+  function drawMoment() {
+    const cur = qIndex >= 0 ? queue[qIndex] : null;
+    const at = cur ? moments()[tkey(cur)] : null;
+    document.querySelectorAll(".vl-moment").forEach(n => n.remove());
+    if (at == null || !audio.duration) return;
+    document.querySelectorAll("#progress, #np-progress, .progress-track").forEach(bar => {
+      const m = document.createElement("i");
+      m.className = "vl-moment";
+      m.style.left = Math.min(100, at / audio.duration * 100) + "%";
+      bar.appendChild(m);
+    });
+  }
+  audio.addEventListener("loadedmetadata", drawMoment);
+
+  function blockArtist(tr) {
+    const list = blockedArtists(), k = artistKey(tr.artist), i = list.indexOf(k);
+    if (!k) return;
+    if (i >= 0) list.splice(i, 1); else list.push(k);
+    store.set("vl_blocked_artists", list);
+    toast(i >= 0 ? "Артист разблокирован" : "Артист заблокирован");
+    refreshViews();
+  }
+
+  const item = (id, icon, label, opts) => {
+    opts = opts || {};
+    return '<button type="button" class="track-menu-item' + (opts.active ? " is-active" : "") + (opts.danger ? " danger" : "") + '" data-vm="' + id + '" role="menuitem">' + icon + "<span>" + esc(label) + "</span>" + (opts.caret ? '<span class="track-menu-caret">' + menuIcons.caret + "</span>" : "") + "</button>";
+  };
+
+  window.openTrackMenu = function (x, y, track) {
+    if (!track) return;
+    menuTrack = track;
+    const liked = isFavorite(track);
+    const blocked = baseIsNotInterested(track);
+    const bArtist = blockedArtists().indexOf(artistKey(track.artist)) >= 0;
+    const m = moments()[tkey(track)];
+    const cur = isCurrent(track);
+    const srcName = SRC_NAMES[track.source] || (track.source ? String(track.source) : "Источник");
+    const playlistItems = savedPlaylists.length
+      ? savedPlaylists.map((p, i) => '<button type="button" class="track-menu-item" data-menu-playlist="' + i + '" role="menuitem"><span>' + esc(p.title || t("playlist")) + "</span></button>").join("")
+      : '<button type="button" class="track-menu-item" disabled role="menuitem"><span>' + esc(ht("menu_no_playlists")) + "</span></button>";
+    let html = "";
+    html += item("fav", liked ? ICONS.fav_on : ICONS.fav_off, liked ? "Убрать из избранного" : "В избранное", { active: liked });
+    html += '<div class="track-menu-group">' + item("playlist", ICONS.playlist, "Добавить в плейлист", { caret: true }) + '<div class="track-menu-sub" role="menu">' + playlistItems + "</div></div>";
+    html += item("next", ICONS["play-next"], "Воспроизвести следующим");
+    html += item("end", ICONS.queue, "Добавить в очередь");
+    html += item("wave", ICONS["start-radio"], "Радио по треку");
+    html += item("lib", ICONS["add-sidebar-lib"], inLibrary(track) ? "Убрать из библиотеки" : "Добавить в библиотеку");
+    html += item("pin", ICONS["pin-sidebar"], isPinned(track) ? "Открепить из сайдбара" : "Закрепить в сайдбаре");
+    html += item("share", ICONS.share, "Поделиться ссылкой");
+    html += item("download", ICONS.download, "Скачать");
+    html += item("banner", ICONS.banner, "Изменить баннер");
+    html += item("rename", ICONS.rename, "Переименовать трек");
+    html += '<button type="button" class="track-menu-item vm-source" data-vm="reset" role="menuitem">' + (track.artwork ? '<img class="vm-thumb" alt="" src="' + esc(track.artwork) + '">' : '<span class="vm-thumb"></span>') + '<span class="vm-source-text"><b>Сбросить источник аудио</b><small>' + esc(srcName) + " · " + esc(track.title || "") + "</small></span></button>";
+    html += item("moment", ICONS["top-moment"], m != null ? "Убрать топ момент (" + fmtTime(m) + ")" : "Отметить топ момент (" + fmtTime(cur ? currentTime() : 0) + ")");
+    html += menuSeparator();
+    html += item("block", ICONS["block-track"], blocked ? "Разблокировать трек" : "Заблокировать трек", { danger: true });
+    html += item("blockartist", ICONS["block-artist"], bArtist ? "Разблокировать артиста" : "Заблокировать артиста", { danger: true });
+    trackMenuEl.innerHTML = html;
+    trackMenuEl.classList.add("track-menu");
+    positionTrackMenu(x, y);
+  };
+
+  trackMenuEl.addEventListener("click", event => {
+    const b = event.target.closest("[data-vm]");
+    if (!b || !menuTrack) return;
+    event.stopImmediatePropagation();
+    const a = b.dataset.vm, tr = menuTrack;
+    if (a === "playlist") { b.parentElement.classList.toggle("is-open"); return; }
+    const at = isCurrent(tr) ? currentTime() : 0;
+    closeTrackMenu();
+    if (a === "fav") toggleFavorite(tr);
+    else if (a === "next") playNextInQueue(tr);
+    else if (a === "end") addToQueueEnd(tr);
+    else if (a === "wave") openWave(tr);
+    else if (a === "lib") toggleLibrary(tr);
+    else if (a === "pin") togglePin(tr);
+    else if (a === "share") { if (trackShareLink(tr)) shareTrack(tr); else toast("У трека нет ссылки"); }
+    else if (a === "download") download(tr);
+    else if (a === "banner") pickBanner(tr);
+    else if (a === "rename") renameDialog(tr);
+    else if (a === "reset") resetSource(tr);
+    else if (a === "moment") toggleMoment(tr, at);
+    else if (a === "block") toggleNotInterested(tr);
+    else if (a === "blockartist") blockArtist(tr);
+  }, true);
+
+  renderPinned();
 })();

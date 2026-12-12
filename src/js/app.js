@@ -427,7 +427,7 @@ function fxRate() {
 }
 function fxIsActive() {
   return fxState.gains.some(value => value !== 0) || fxState.pre !== 0 || fxState.spatial > 0 || fxState.echo > 0 ||
-    vlGet("normalize") === "on";
+    vlGet("normalize") === "on" || vlGet("muffle") === "on";
 }
 function fxAllPresets() {
   const builtin = FX_BUILTIN.map(item => ({ id: item.id, name: item.name[lang === "en" ? "en" : "ru"], gains: item.gains, pre: item.pre, builtin: true }));
@@ -475,8 +475,15 @@ function buildFxChain(ctx) {
   delay.connect(wet);
   dry.connect(comp);
   wet.connect(comp);
-  comp.connect(ctx.destination);
-  return { input, filters, pre, panner, lfo, lfoGain, delay, feedback, wet, dry, comp };
+  const muffle = ctx.createBiquadFilter();
+  muffle.type = "lowpass";
+  muffle.frequency.value = 20000;
+  muffle.Q.value = 0.7;
+  const muffleGain = ctx.createGain();
+  comp.connect(muffle);
+  muffle.connect(muffleGain);
+  muffleGain.connect(ctx.destination);
+  return { input, filters, pre, panner, lfo, lfoGain, delay, feedback, wet, dry, comp, muffle, muffleGain };
 }
 
 function applyFxNodes() {
@@ -501,6 +508,8 @@ function applyFxNodes() {
   comp.ratio.setTargetAtTime(normalize ? 4 : 20, now, 0.05);
   comp.attack.setTargetAtTime(normalize ? 0.012 : 0.003, now, 0.05);
   comp.release.setTargetAtTime(normalize ? 0.25 : 0.1, now, 0.05);
+  const muffled = vlGet("muffle") === "on";
+  fxNodes.muffle.frequency.setTargetAtTime(muffled ? 300 : 20000, now, muffled ? 0.04 : 0.2);
 }
 
 function applyFxRate() {
@@ -1346,6 +1355,7 @@ function shortId(id) {
 
 const TOAST_ERRORS = ["playback_error", "spotify_full_track_unavailable", "search_error", "artist_error", "import_fail"];
 function toast(msg, type = "success", duration = 1800) {
+  if (msg === t("playback_error") || msg === t("spotify_full_track_unavailable")) return;
   if (type !== "info" && vlGet("toasts") === "off" && !TOAST_ERRORS.some(key => msg === t(key))) return;
   const el = $("toast");
   el.querySelector(".toast-message").textContent = msg;
@@ -2459,7 +2469,7 @@ function renderLibrary() {
         '<button type="button" class="saved-playlist-edit" data-rename-playlist="' + i + '" aria-label="' + esc(t("rename_playlist")) + '" title="' + esc(t("rename_playlist")) + '">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>' +
         "</button></div>" +
-      '<div class="tile-sub">' + (playlist.artist ? artistHtml(playlist) : "Spotify") + " · " + trackCountText(trackCount) + "</div>" +
+      '<div class="tile-sub">' + trackCountText(trackCount) + "</div>" +
     "</div>";
   }).join("");
   renderLibraryTabs();
@@ -2762,7 +2772,7 @@ function renderPlaylistDetail(playlist, tracks) {
   $("detail-title").textContent = playlist.title || "";
   $("detail-title-input").value = playlist.title || "";
   $("detail-sub").innerHTML = playlist.isFavorites ? favoritesSubtitle(tracks) :
-    esc((playlist.artist || "") + (playlist.artist && tracks.length ? " · " : "") + trackCountText(tracks.length));
+    esc(trackCountText(tracks.length));
   $("detail-play").disabled = !tracks.some(track => trackSrc(track) || track.source === "spotify");
   $("playlist-detail-list").innerHTML = tracks.length ? tracks.map((track, i) =>
     '<div class="row search-row' + (isPlaying(track) ? " playing" : "") + '" data-detail-track="' + i + '">' +
@@ -2840,7 +2850,7 @@ async function openPlaylist(playlist) {
   $("playlist-detail").querySelector(".detail-heading").classList.toggle("is-favorites", !!playlist.isFavorites);
   $("detail-art").classList.toggle("is-favorites-art", !!playlist.isFavorites);
   $("detail-art").innerHTML = playlist.isFavorites ? favoriteArtworkHtml(activePlaylistTracks) : artHtml(playlist);
-  $("detail-kicker").textContent = playlist.isFavorites ? ht("favorites_kicker") : playlist.source === "spotify" ? "Spotify" : t(playlist.type || "playlist");
+  $("detail-kicker").textContent = playlist.isFavorites ? ht("favorites_kicker") : t(playlist.type || "playlist");
   $("detail-title").textContent = playlist.title || "";
   $("detail-sub").innerHTML = playlist.isFavorites ? favoritesSubtitle(activePlaylistTracks) : esc(playlist.artist || "");
   const titleWrap = $("detail-title-wrap");
@@ -3420,8 +3430,10 @@ function previousTrack() {
     seekAudio(0);
     updateProgress();
     updateMediaPosition(true);
+    scrollLyricsToTop();
     return;
   }
+  scrollLyricsToTop();
   const currentTrack = queue[qIndex];
   const historyIndex = historyTracks.findIndex(track => sameTrack(track, currentTrack));
   const previous = historyTracks.slice(historyIndex >= 0 ? historyIndex + 1 : 0)
@@ -3816,7 +3828,14 @@ function renderLyrics(data, showLoadingDots) {
   parsedLyrics.forEach((line, index) => {
     const item = document.createElement("p");
     item.className = line.pause ? "lyrics-line lyrics-pause" : "lyrics-line";
-    item.textContent = line.text;
+    if (line.pause || line.time === null) item.textContent = line.text;
+    else line.text.split(/\s+/).forEach((word, wi) => {
+      if (wi) item.appendChild(document.createTextNode(" "));
+      const span = document.createElement("span");
+      span.className = "lw";
+      span.textContent = word;
+      item.appendChild(span);
+    });
     if (line.time !== null) item.dataset.time = String(line.time);
     if (line.pause) {
       item.setAttribute("role", "status");
@@ -3904,6 +3923,7 @@ function updateActiveLyric(forceScroll) {
   if (audio.ended || audio.currentTime >= finalLyricEndTime) index = -1;
   if (index === activeLyricIndex && !forceScroll) return;
   activeLyricIndex = index;
+  lyricWordState = "";
   [content, panelContent].forEach(container => {
     const lines = container.querySelectorAll(".lyrics-line");
     lines.forEach((line, i) => {
@@ -3918,6 +3938,52 @@ function updateActiveLyric(forceScroll) {
     });
   });
   if (index >= 0) followActiveLyric();
+}
+
+let lyricWordState = "";
+
+function lyricWordProgress(index) {
+  const line = parsedLyrics[index];
+  if (!line || line.pause || line.time === null) return -1;
+  const next = parsedLyrics[index + 1];
+  const limit = next ? next.time : finalLyricEndTime;
+  const gap = Number.isFinite(limit) ? limit - line.time : 4;
+  const words = line.text.split(/\s+/);
+  const duration = Math.max(0.6, Math.min(gap - 0.2, Math.max(1.2, words.length * 0.48)));
+  const elapsed = (audio.currentTime - line.time) / duration;
+  const total = words.reduce((sum, word) => sum + word.length + 1, 0);
+  let acc = 0;
+  let shown = 0;
+  for (let i = 0; i < words.length; i++) {
+    if (elapsed * total >= acc) shown = i + 1;
+    acc += words[i].length + 1;
+  }
+  return shown;
+}
+
+function updateLyricWords() {
+  const index = activeLyricIndex;
+  if (index < 0) { lyricWordState = ""; return; }
+  const shown = lyricWordProgress(index);
+  const key = index + ":" + shown;
+  if (key === lyricWordState) return;
+  lyricWordState = key;
+  [$("lyrics-content"), $("np-panel-lyrics-content")].forEach(container => {
+    const line = container.querySelectorAll(".lyrics-line")[index];
+    if (!line) return;
+    line.querySelectorAll(".lw").forEach((word, i) => word.classList.toggle("on", shown < 0 || i < shown));
+  });
+}
+
+function lyricWordLoop() {
+  updateLyricWords();
+  requestAnimationFrame(lyricWordLoop);
+}
+
+function scrollLyricsToTop() {
+  [$("lyrics-content"), $("np-panel-lyrics-content")].forEach(container => {
+    if (container) container.scrollTo({ top: 0, behavior: "smooth" });
+  });
 }
 
 function lyricScrollTarget(content, line) {
@@ -6102,6 +6168,8 @@ function bindAudioEvents(element) {
   }));
 }
 
+requestAnimationFrame(lyricWordLoop);
+
 const trackMenuEl = $("track-menu");
 let menuTrack = null;
 
@@ -6367,7 +6435,7 @@ document.addEventListener("keydown", event => {
 });
 
 const VL_DEFAULTS = {
-  normalize: "off", mono: "off", output: "", add_to_playlist: "end", power_save: "off", font: "brand",
+  normalize: "off", mono: "off", muffle: "off", output: "", add_to_playlist: "end", power_save: "off", font: "brand",
   history: "on", sync: "on", profile_top: "on", profile_playlists: "on", toasts: "on", track_toast: "off",
   discord: "on", title_track: "off", pl_bar: "normal", pl_time: "on", pl_cover: "m", restore: "none",
   mini_opacity: "100", mini_size: "normal", mini_nav: "on", custom_css: "", global_keys: "on", auto_update: "on"
@@ -6390,6 +6458,7 @@ function vlPut(key, value) {
 const VL_ICONS = {
   dot: '<circle cx="12" cy="12" r="3"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   shield: '<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
   chart: '<path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/>',
   bell: '<path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
@@ -6421,6 +6490,7 @@ function vlIcon(name) {
 
 const VL_TABS = {
   account: { icon: "person", title: { ru: "Профиль", en: "Profile" } },
+  security: { icon: "lock", title: { ru: "Безопасность", en: "Security" } },
   privacy: { icon: "shield", title: { ru: "Приватность", en: "Privacy" }, desc: { ru: "Что приложение запоминает и показывает в профиле.", en: "What the app remembers and shows on your profile." } },
   stats: { icon: "chart", title: { ru: "Статистика", en: "Statistics" }, desc: { ru: "Твоё прослушивание — считается только на этом устройстве.", en: "Your listening, counted on this device only." } },
   notifications: { icon: "bell", title: { ru: "Уведомления", en: "Notifications" }, desc: { ru: "Подсказки и сообщения внутри приложения.", en: "In-app hints and messages." } },
@@ -6437,7 +6507,7 @@ const VL_TABS = {
   workshop: { icon: "workshop", title: { ru: "Мастерская", en: "Workshop" }, desc: { ru: "Темы, фоны и эквалайзеры от других пользователей.", en: "Themes, backgrounds and equalizers from other people." } }
 };
 const VL_NAV = [
-  { title: { ru: "Аккаунт", en: "Account" }, tabs: ["account", "privacy", "stats", "notifications"] },
+  { title: { ru: "Аккаунт", en: "Account" }, tabs: ["account", "security", "privacy", "stats", "notifications"] },
   { title: { ru: "Приложение", en: "App" }, tabs: ["general", "audio", "storage", "integrations", "hotkeys", "about"] },
   { title: { ru: "Интерфейс", en: "Interface" }, tabs: ["look", "custom", "player", "miniplayer", "workshop"] }
 ];
@@ -6454,6 +6524,7 @@ const VL_ROWS = {
   audio: [
     { t: "switch", key: "normalize", icon: "sliders", title: { ru: "Нормализация громкости", en: "Volume normalization" }, desc: { ru: "Выравнивает громкость треков, чтобы они звучали примерно одинаково.", en: "Evens out loud and quiet tracks." } },
     { t: "switch", key: "mono", icon: "audio", title: { ru: "Моно", en: "Mono audio" }, desc: { ru: "Свести левый и правый канал в один.", en: "Mix left and right channels into one." } },
+    { t: "switch", key: "muffle", icon: "audio", title: { ru: "Эффект приглушённого звука", en: "Muffled sound effect" }, desc: { ru: "Трек звучит приглушённо, будто играет за стеной.", en: "The track sounds muffled, as if playing in the next room." } },
     { t: "output" }
   ],
   storage: [
@@ -6604,6 +6675,7 @@ function vlApply(key) {
   switch (key) {
     case "normalize": applyFxNodes(); if (value === "on") applyFx(); break;
     case "mono": applyFxNodes(); break;
+    case "muffle": applyFx(); break;
     case "output": applyAudioOutput(); break;
     case "power_save": updatePowerSave(); break;
     case "global_keys": vlSyncGlobalKeys(); break;
