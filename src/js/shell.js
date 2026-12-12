@@ -3,7 +3,7 @@
   const tx = (a, b) => (ru() ? a : b);
   const store = {
     get(key, fallback) { try { const value = localStorage.getItem(key); return value === null ? fallback : value; } catch (error) { return fallback; } },
-    set(key, value) { try { localStorage.setItem(key, String(value)); } catch (error) {} }
+    set(key, value) { try { localStorage.setItem(key, String(value)); } catch {} }
   };
 
   const icons = {
@@ -758,7 +758,7 @@
   try {
     const saved = PLATS.findIndex(p => p.id === localStorage.getItem("vl_import_platform"));
     if (saved >= 0) sel = saved;
-  } catch (e) {}
+  } catch {}
 
   function paint(block) {
     const cards = block.querySelectorAll(".plat-card");
@@ -779,7 +779,7 @@
   function choose(block, i) {
     if (i === sel) return;
     sel = i;
-    try { localStorage.setItem("vl_import_platform", PLATS[i].id); } catch (e) {}
+    try { localStorage.setItem("vl_import_platform", PLATS[i].id); } catch {}
     paint(block);
   }
 
@@ -859,7 +859,7 @@
   const button = $("lib-collapse");
   const en = () => typeof lang !== "undefined" && lang === "en";
   let mini = false;
-  try { mini = localStorage.getItem("vl_lib_mini") === "1"; } catch (e) {}
+  try { mini = localStorage.getItem("vl_lib_mini") === "1"; } catch {}
   const tip = document.createElement("div");
   tip.className = "lib-tip";
   tip.hidden = true;
@@ -891,7 +891,7 @@
 
   button.addEventListener("click", () => {
     mini = !mini;
-    try { localStorage.setItem("vl_lib_mini", mini ? "1" : "0"); } catch (e) {}
+    try { localStorage.setItem("vl_lib_mini", mini ? "1" : "0"); } catch {}
     apply();
     hideTip();
     setTimeout(() => showTip(button, button.dataset.tip), 260);
@@ -1098,7 +1098,7 @@
       preview();
     });
     $("account-clear").addEventListener("click", () => {
-      try { localStorage.removeItem(EXT_KEY); } catch (e) {}
+      try { localStorage.removeItem(EXT_KEY); } catch {}
       fill();
       applyBackground();
     });

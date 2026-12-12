@@ -30,7 +30,7 @@ function allowedOrigin(request) {
   try {
     const parsed = new URL(origin);
     if ((parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") && (parsed.protocol === "http:" || parsed.protocol === "https:")) return origin;
-  } catch (error) {}
+  } catch {}
   return null;
 }
 
@@ -115,7 +115,7 @@ async function discoverClientId() {
       const script = await (await fetch(src, { headers })).text();
       const found = script.match(/client_id\s*[:=]\s*"([a-zA-Z0-9]{32})"/) || script.match(/[?&,]client_id=([a-zA-Z0-9]{32})/);
       if (found) return found[1];
-    } catch (error) {}
+    } catch {}
   }
   return "";
 }
@@ -347,7 +347,7 @@ async function proxyHls(targetUrl, base, depth, env, request) {
         const next = new URL(String(parsed.url));
         return proxyHls(next, base, depth + 1, env, request);
       }
-    } catch (error) {}
+    } catch {}
   }
   const buffer = raw;
   await storeResponse(env, key, buffer, type || "application/octet-stream");

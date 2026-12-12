@@ -47,8 +47,7 @@ function createWindow() {
     try {
       const parsed = new URL(url);
       if (parsed.protocol === "https:" || parsed.protocol === "villife:") shell.openExternal(url);
-    } catch (error) {
-    }
+    } catch {}
     return { action: "deny" };
   });
 }

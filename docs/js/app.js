@@ -161,7 +161,7 @@ function recordPlaybackReady() {
   if (values.length > 100) values = values.slice(-100);
   try {
     localStorage.setItem(PLAYBACK_METRICS_KEY, JSON.stringify(values));
-  } catch (error) {}
+  } catch {}
 }
 
 function playbackMetrics() {
@@ -192,7 +192,7 @@ function playbackErrorCount() {
 function recordPlaybackFailure() {
   try {
     localStorage.setItem(PLAYBACK_METRICS_KEY + "_errors", JSON.stringify(playbackErrorCount() + 1));
-  } catch (error) {}
+  } catch {}
 }
 
 window.villifePlaybackMetrics = playbackMetrics;
@@ -712,7 +712,7 @@ function loadLibrary() {
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks : [];
   } catch (error) {
-    console.error("Could not read the saved library.", error);
+    console.error(error);
     return [];
   }
 }
@@ -727,7 +727,7 @@ function loadFavorites() {
       vlSyncSchedule();
     return tracks;
   } catch (error) {
-    console.error("Could not read the saved favorites.", error);
+    console.error(error);
     return [];
   }
 }
@@ -738,7 +738,7 @@ function loadPlaylists() {
     const playlists = stored ? JSON.parse(stored) : [];
     return Array.isArray(playlists) ? playlists : [];
   } catch (error) {
-    console.error("Could not read the saved playlists.", error);
+    console.error(error);
     return [];
   }
 }
@@ -749,7 +749,7 @@ function loadHistory() {
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks.slice(0, 100) : [];
   } catch (error) {
-    console.error("Could not read playback history.", error);
+    console.error(error);
     return [];
   }
 }
@@ -760,7 +760,7 @@ function loadWaveFeedback() {
     const data = stored ? JSON.parse(stored) : {};
     return data && typeof data === "object" && !Array.isArray(data) ? data : {};
   } catch (error) {
-    console.error("Could not read wave feedback.", error);
+    console.error(error);
     return {};
   }
 }
@@ -769,7 +769,7 @@ function saveWaveFeedback() {
   try {
     localStorage.setItem("wave_feedback", JSON.stringify(waveFeedback));
   } catch (error) {
-    console.error("Could not save wave feedback.", error);
+    console.error(error);
   }
 }
 
@@ -802,7 +802,7 @@ function loadNotInterestedTracks() {
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks : [];
   } catch (error) {
-    console.error("Could not read tracks marked not interested.", error);
+    console.error(error);
     return [];
   }
 }
@@ -1064,7 +1064,7 @@ function exportLibrary() {
     if (!window.chrome || !window.chrome.webview) throw new Error("Native file dialog is unavailable.");
     window.chrome.webview.postMessage("villife-export:" + data);
   } catch (error) {
-    console.error("Could not export the saved library.", error);
+    console.error(error);
     toast(st("settings_export_error"));
   }
 }
@@ -1942,7 +1942,7 @@ function recordHistory(track) {
     localStorage.setItem("history", JSON.stringify(historyTracks));
     vlSyncSchedule();
   } catch (error) {
-    console.error("Could not save playback history.", error);
+    console.error(error);
     toast(lang === "en" ? "Could not save playback history" : "Не удалось сохранить историю прослушивания");
   }
   if (view === "history") renderHistory();
@@ -2066,7 +2066,7 @@ async function openPlaylist(playlist) {
       if (!Array.isArray(activePlaylistTracks)) activePlaylistTracks = [];
       playlist.tracks = activePlaylistTracks;
     } catch (error) {
-      console.error("Could not load playlist tracks.", error);
+      console.error(error);
       $("playlist-detail-list").innerHTML = '<div class="detail-empty">' + esc(t("playlist_error")) + "</div>";
       toast(t("playlist_error"));
       return;
@@ -2100,7 +2100,7 @@ async function refreshSpotifyPlaylistTracks(playlist, loadId) {
       try {
         await ensureSpotifyTrackResolved(track);
       } catch (error) {
-        console.error("Could not refresh imported Spotify track.", track.id, error);
+        console.error(track.id, error);
       }
     }
   };
@@ -2132,7 +2132,7 @@ async function refreshSpotifyLibraryTracks() {
       try {
         await ensureSpotifyTrackResolved(track);
       } catch (error) {
-        console.error("Could not refresh imported Spotify track.", track.id, error);
+        console.error(track.id, error);
       }
     }
   };
@@ -2236,7 +2236,7 @@ async function openArtist(url) {
     warmTracks(activeArtistTracks.slice(0, 3));
   } catch (error) {
     if (loadId !== playlistLoadId) return;
-    console.error("Could not load artist.", error);
+    console.error(error);
     $("artist-list").innerHTML = '<div class="detail-empty">' + esc(t("artist_error")) + "</div>";
     toast(t("artist_error"));
   }
@@ -2279,7 +2279,7 @@ function searchCacheSet(key, value) {
     if (keys.length >= SEARCH_CACHE_LIMIT) delete store[keys[0]];
     store[key] = { t: Date.now(), v: value };
     localStorage.setItem(SEARCH_CACHE_KEY, JSON.stringify(store));
-  } catch (error) {}
+  } catch {}
 }
 
 async function clearVillifeCache() {
@@ -2339,7 +2339,7 @@ async function doSearch(q) {
           searchError = false;
           renderResults();
           return;
-        } catch (error) {}
+        } catch {}
       }
     }
     const needle = q.trim().toLocaleLowerCase();
@@ -2403,7 +2403,7 @@ function handlePlaybackError(error) {
         toast(t("playback_error"));
       });
       return;
-    } catch (failure) {}
+    } catch {}
   }
   playbackRetrySrc = "";
   console.error("Playback could not start.", error);
@@ -2469,7 +2469,7 @@ async function startTrack(list, index, requestId) {
     try {
       await ensureSpotifyTrackResolved(tr);
     } catch (error) {
-      console.error("Could not resolve Spotify track before playback.", tr.id, error);
+      console.error(tr.id, error);
     }
     if (requestId !== playbackRequestId) return;
     if (queue !== list || qIndex !== index) {
@@ -2803,7 +2803,7 @@ function setAmbientArtwork(url) {
     $("ambient-background").classList.add("has-artwork");
   };
   image.onerror = () => {
-    console.error("Could not load track artwork for the background.", url);
+    console.error(url);
     if (ambientArtwork === url) ambientArtwork = "";
   };
   image.src = url;
@@ -2912,7 +2912,7 @@ function loadTrackLyrics(track) {
     renderLyrics(data, true);
   }).catch(error => {
     if (requestId !== lyricsRequestId || activeLyricsTrackId !== track.id) return;
-    console.error("Could not load lyrics from LRCLIB.", track.id, error);
+    console.error(track.id, error);
     lyricsMessage(lang === "en" ? "Could not load lyrics. Check your internet connection." : "Не удалось загрузить текст. Проверь подключение к интернету.");
   });
 }
@@ -3127,7 +3127,7 @@ function updateDiscordPresence() {
   try {
     window.chrome.webview.postMessage("villife-discord:" + JSON.stringify(message));
   } catch (error) {
-    console.error("Could not update Discord Rich Presence.", error);
+    console.error(error);
   }
 }
 
@@ -3152,7 +3152,7 @@ function updateMediaPosition(force) {
       position: Math.min(currentTime, duration)
     });
   } catch (error) {
-    console.error("Could not update the system playback position.", error);
+    console.error(error);
     return;
   }
   lastPositionUpdate = now;
@@ -3386,7 +3386,7 @@ async function resolveSpotifyTrack(metadata, fetchCanonicalMetadata) {
         encodeURIComponent(String(metadata.id || "").replace(/^spotify:/, "")));
       canonicalMetadataLoaded = true;
     } catch (error) {
-      console.error("Could not load canonical Spotify track metadata.", metadata.id, error);
+      console.error(metadata.id, error);
     }
   }
   let match = null;
@@ -3407,7 +3407,7 @@ async function resolveSpotifyTrack(metadata, fetchCanonicalMetadata) {
       if (Array.isArray(titleCandidates)) match = matchSpotifyTrack(spotifyTrack, titleCandidates);
     }
   } catch (error) {
-    console.error("Could not match Spotify track on SoundCloud.", metadata.id, error);
+    console.error(metadata.id, error);
   }
   return {
     id: spotifyTrack.id,
@@ -3459,7 +3459,7 @@ async function importSpotifyPlaylist(id, onProgress) {
       try {
         tracks[index] = await resolveSpotifyTrack(sourceTracks[index], true);
       } catch (error) {
-        console.error("Could not import Spotify playlist track.", sourceTracks[index].id, error);
+        console.error(sourceTracks[index].id, error);
         tracks[index] = sourceTracks[index];
       }
       completed++;
@@ -5002,7 +5002,7 @@ function bindAudioEvents(element) {
       const at = audio.currentTime;
       audio.src = src;
       audio.load();
-      if (at > 0) audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = at; } catch (error) {} }, { once: true });
+      if (at > 0) audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = at; } catch {} }, { once: true });
       audio.play().catch(() => {});
     }, 8000);
   }));

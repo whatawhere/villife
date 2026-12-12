@@ -8,7 +8,7 @@ function villifeRestoreProfile(profile) {
   const merged = Object.assign({}, profile);
   ["signup", "profile_" + email].forEach(key => {
     let saved = null;
-    try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) {}
+    try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch {}
     if (!saved || typeof saved !== "object") return;
     if (String(saved.email || saved.username || "").toLowerCase() !== email) return;
     if (!merged.photo && saved.photo) merged.photo = saved.photo;
@@ -27,7 +27,7 @@ function villifeSaveProfile(profile) {
     localStorage.setItem("signup", JSON.stringify(profile));
     const key = villifeProfileKey(profile);
     if (key !== "profile_") localStorage.setItem(key, JSON.stringify(profile));
-  } catch (e) {}
+  } catch {}
 }
 
 let VILLIFE_CLIENT_ID = "";
@@ -43,7 +43,7 @@ async function villifeLoadConfig() {
     VILLIFE_CLIENT_ID = config.clientId || "";
     VILLIFE_TENANT = config.tenant || "";
     VILLIFE_AUTHORITY = "https://login.microsoftonline.com/" + VILLIFE_TENANT + "/oauth2/v2.0";
-  } catch (error) {}
+  } catch {}
 }
 
 function villifeBase64url(bytes) {

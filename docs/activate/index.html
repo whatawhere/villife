@@ -89,7 +89,7 @@
               localStorage.setItem("signup", JSON.stringify(profile));
               localStorage.setItem("sync_ts", String(stamp));
             }
-          } catch (error) {}
+          } catch {}
         }
       }
       const savedStamp = parseInt(localStorage.getItem("sync_ts") || "0", 10);

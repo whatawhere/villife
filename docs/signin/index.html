@@ -147,7 +147,7 @@
             localStorage.setItem("signup", JSON.stringify(synced));
             localStorage.setItem("sync_ts", String(syncStamp));
           }
-        } catch (error) {}
+        } catch {}
       }
     }
     const villifeNext = new URLSearchParams(location.search).get("next") || sessionStorage.getItem("next") || "";
