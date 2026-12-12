@@ -44,7 +44,7 @@ function allowedOrigin(request) {
   try {
     const parsed = new URL(origin);
     if ((parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") && (parsed.protocol === "http:" || parsed.protocol === "https:")) return origin;
-  } catch (error) {}
+  } catch {}
   return null;
 }
 
@@ -897,6 +897,23 @@ export default {
       return reply({ artists, albums, tracks });
     }
 
+    if (path === "/lyrics/lrclib" && request.method === "GET") {
+      const query = new URLSearchParams({
+        track_name: url.searchParams.get("track_name") || "",
+        artist_name: url.searchParams.get("artist_name") || "",
+        duration: url.searchParams.get("duration") || ""
+      });
+      try {
+        const res = await fetch("https://lrclib.net/api/get?" + query.toString(), {
+          headers: { "User-Agent": "Villife/1.0", "Accept": "application/json" }
+        });
+        if (!res.ok) return reply({ error: "lyrics unavailable" }, 502);
+        const data = await res.json();
+        return reply(data);
+      } catch (error) {
+        return reply({ error: "lyrics failed" }, 502);
+      }
+    }
     if (path.startsWith("/lyrics/") && request.method === "GET") {
       const trackId = path.slice("/lyrics/".length);
       const row = await one(env, "SELECT l.language, l.text FROM lyrics l JOIN tracks t ON t.id = l.track_id WHERE l.track_id = ? AND l.status = 'published' AND " + publishedTrack("t"), [trackId]);
