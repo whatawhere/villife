@@ -3,7 +3,7 @@ let clientId = "";
 const headers = {
   "Access-Control-Allow-Headers": "Content-Type, Range",
   "Access-Control-Allow-Methods": "GET,OPTIONS",
-  "X-Villife-Worker": "8"
+  "X-Villife-Worker": "9"
 };
 
 const allowedOrigins = [
@@ -144,6 +144,16 @@ async function soundcloud(path, options) {
     if (await refreshClientId()) response = await fetch(build(), options);
   }
   return response;
+}
+
+async function freshTranscoding(numeric, protocol) {
+  const response = await soundcloud("tracks/" + numeric);
+  if (!response.ok) return null;
+  const track = await response.json().catch(() => null);
+  const list = (track && track.media && track.media.transcodings) || [];
+  const item = list.find(entry => entry && entry.url && String(entry.format && entry.format.protocol || "").toLowerCase() === protocol);
+  if (!item) return null;
+  return item.url + (item.url.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
 }
 
 function artwork(value) {
@@ -478,7 +488,16 @@ export default {
         } catch (error) {
           return reply({ error: "invalid audio url" }, 502);
         }
-        return proxyAudio(targetUrl, 0, env, request);
+        let delivered = await proxyAudio(targetUrl, 0, env, request);
+        if (delivered.status === 502) {
+          const fresh = await freshTranscoding(numeric, "progressive");
+          if (fresh) {
+            try {
+              delivered = await proxyAudio(new URL(fresh), 0, env, request);
+            } catch (error) {}
+          }
+        }
+        return delivered;
       }
       if (hls) {
         const source = buildSource(hls);
@@ -492,7 +511,16 @@ export default {
         } catch (error) {
           return reply({ error: "invalid audio url" }, 502);
         }
-        return proxyAudio(targetUrl, 0, env, request);
+        let delivered = await proxyAudio(targetUrl, 0, env, request);
+        if (delivered.status === 502) {
+          const fresh = await freshTranscoding(numeric, "progressive");
+          if (fresh) {
+            try {
+              delivered = await proxyAudio(new URL(fresh), 0, env, request);
+            } catch (error) {}
+          }
+        }
+        return delivered;
       }
       return reply({ error: "stream unavailable" }, 502);
     }
@@ -506,7 +534,19 @@ export default {
       } catch (error) {
         return reply({ error: "invalid url" }, 400);
       }
-      return proxyHls(targetUrl, url.origin, 0, env, request);
+      let delivered = await proxyHls(targetUrl, url.origin, 0, env, request);
+      if (delivered.status === 502) {
+        const trackMatch = /tracks[:/](\d+)/.exec(target);
+        if (trackMatch) {
+          const fresh = await freshTranscoding(trackMatch[1], "hls");
+          if (fresh) {
+            try {
+              delivered = await proxyHls(new URL(fresh), url.origin, 0, env, request);
+            } catch (error) {}
+          }
+        }
+      }
+      return delivered;
     }
     if (url.pathname === "/debug") {
       if (!env.PURGE_SECRET || request.headers.get("X-Purge-Key") !== env.PURGE_SECRET) return reply({ error: "not found" }, 404);
@@ -521,7 +561,7 @@ export default {
       } catch (failure) {
         error = String(failure);
       }
-      return reply({ version: "8", r2: !!bucket, objects: objects, error: error });
+      return reply({ version: "9", r2: !!bucket, objects: objects, error: error });
     }
     if (url.pathname === "/purge") {
       const bucket = media(env);
