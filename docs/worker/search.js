@@ -208,6 +208,10 @@ function allowedHost(host, suffixes) {
   return suffixes.some(suffix => value === suffix || value.endsWith("." + suffix));
 }
 
+function hasTemporaryParams(value) {
+  return /[?&](?:expires|signature|policy|key-pair-id|token|sig|auth)=/i.test(String(value || ""));
+}
+
 function hlsTarget(value, targetUrl, base) {
   let absolute;
   try {
@@ -302,12 +306,31 @@ function rateLimit(request, scope, limit) {
   return null;
 }
 
+async function proxyAudio(targetUrl, depth, env, request) {
+  if (depth > 4) return json({ error: "too many redirects" }, 502, request);
+  const host = targetUrl.hostname.toLowerCase();
+  if (!allowedHost(host, ["soundcloud.com", "sndcdn.com", "soundcloud.cloud"])) return json({ error: "forbidden" }, 403, request);
+  const range = request && request.headers ? request.headers.get("Range") : null;
+  const response = await safeFetch(targetUrl.toString(), { headers: range ? { Range: range } : {} }, ["soundcloud.com", "sndcdn.com", "soundcloud.cloud"]);
+  if (!response.ok && response.status !== 206) {
+    console.error("audio upstream failed", host, response.status);
+    return json({ error: "upstream failed" }, 502, request);
+  }
+  const result = passthrough(response, request);
+  if (hasTemporaryParams(targetUrl.toString())) {
+    result.headers.set("Cache-Control", "no-store");
+    result.headers.delete("CDN-Cache-Control");
+  }
+  return result;
+}
+
 async function proxyHls(targetUrl, base, depth, env, request) {
   if (depth > 4) return json({ error: "too many redirects" }, 502, request);
   const host = targetUrl.hostname.toLowerCase();
   if (!allowedHost(host, ["soundcloud.com", "sndcdn.com", "soundcloud.cloud"])) return json({ error: "forbidden" }, 403, request);
-  const key = await cacheKey(targetUrl.toString());
-  const hit = await cachedResponse(env, key, request);
+  const temporary = hasTemporaryParams(targetUrl.toString());
+  const key = temporary ? "" : await cacheKey(targetUrl.toString());
+  const hit = key ? await cachedResponse(env, key, request) : null;
   if (hit) return hit;
   const range = request && request.headers ? request.headers.get("Range") : null;
   const response = await safeFetch(targetUrl.toString(), { headers: range ? { Range: range } : {} }, ["soundcloud.com", "sndcdn.com", "soundcloud.cloud"]);
@@ -338,8 +361,8 @@ async function proxyHls(targetUrl, base, depth, env, request) {
       return hlsTarget(value, targetUrl, base) || line;
     }).join("\n");
     const bytes = new TextEncoder().encode(rewritten);
-    await storeResponse(env, key, bytes, "application/vnd.apple.mpegurl");
-    return okResponse(bytes, "application/vnd.apple.mpegurl", null, request);
+    if (key) await storeResponse(env, key, bytes, "application/vnd.apple.mpegurl");
+    return okResponse(bytes, "application/vnd.apple.mpegurl", temporary ? "no-store" : null, request);
   }
   if (textual && /^https?:\/\//i.test(trimmed)) {
     let next;
@@ -360,8 +383,10 @@ async function proxyHls(targetUrl, base, depth, env, request) {
     } catch {}
   }
   const buffer = raw;
-  await storeResponse(env, key, buffer, type || "application/octet-stream");
-  return serveBytes(buffer, type || "application/octet-stream", request, { "X-Villife-Cache": "MISS" });
+  if (key) await storeResponse(env, key, buffer, type || "application/octet-stream");
+  return serveBytes(buffer, type || "application/octet-stream", request, temporary
+    ? { "Cache-Control": "no-store", "CDN-Cache-Control": "no-store", "X-Villife-Cache": "DYNAMIC" }
+    : { "X-Villife-Cache": "MISS" });
 }
 
 export default {
@@ -412,22 +437,36 @@ export default {
       if (limited) return limited;
       const numeric = String(id).replace(/^sc:/, "");
       if (!/^\d+$/.test(numeric)) return reply({ error: "invalid id" }, 400);
+      const protocol = url.searchParams.get("protocol") || "auto";
       const trackResponse = await soundcloud("tracks/" + numeric);
       if (!trackResponse.ok) return reply({ error: "track unavailable" }, 502);
       const track = await trackResponse.json();
       const transcodings = (track.media && track.media.transcodings) || [];
       const hls = transcodings.find(item => item && item.format && String(item.format.protocol || "").toLowerCase() === "hls" && item.url);
+      const progressive = transcodings.find(item => item && item.format && String(item.format.protocol || "").toLowerCase() === "progressive" && item.url);
+      const buildSource = item => item.url + (item.url.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
+      if (protocol !== "hls" && progressive) {
+        let targetUrl;
+        try {
+          targetUrl = new URL(buildSource(progressive));
+        } catch (error) {
+          return reply({ error: "invalid audio url" }, 502);
+        }
+        return proxyAudio(targetUrl, 0, env, request);
+      }
       if (hls) {
-        const source = hls.url + (hls.url.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
+        const source = buildSource(hls);
         const playlist = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=128000\n" + url.origin + "/hls?url=" + encodeURIComponent(source) + "\n";
         return okResponse(new TextEncoder().encode(playlist), "application/vnd.apple.mpegurl", null, request);
       }
-      const progressive = transcodings.find(item => item && item.format && String(item.format.protocol || "").toLowerCase() === "progressive" && item.url);
-      if (progressive) {
-        const source = progressive.url + (progressive.url.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
-        const proxied = url.origin + "/hls?url=" + encodeURIComponent(source);
-        const playlist = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:600\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:600,\n" + proxied + "\n#EXT-X-ENDLIST\n";
-        return okResponse(new TextEncoder().encode(playlist), "application/vnd.apple.mpegurl", null, request);
+      if (protocol !== "progressive" && progressive) {
+        let targetUrl;
+        try {
+          targetUrl = new URL(buildSource(progressive));
+        } catch (error) {
+          return reply({ error: "invalid audio url" }, 502);
+        }
+        return proxyAudio(targetUrl, 0, env, request);
       }
       return reply({ error: "stream unavailable" }, 502);
     }
@@ -456,7 +495,7 @@ export default {
       } catch (failure) {
         error = String(failure);
       }
-      return reply({ version: "7", r2: !!bucket, objects: objects, error: error });
+      return reply({ version: "8", r2: !!bucket, objects: objects, error: error });
     }
     if (url.pathname === "/purge") {
       const bucket = media(env);
@@ -467,7 +506,27 @@ export default {
       await bucket.delete(key);
       return reply({ purged: key });
     }
-    if (url.pathname === "/warm") return reply({ ready: true });
+    if (url.pathname === "/warm") {
+      const limited = rateLimit(request, "warm", 120);
+      if (limited) return limited;
+      const numeric = String(id).replace(/^sc:/, "");
+      if (!/^\d+$/.test(numeric)) return reply({ error: "invalid id" }, 400);
+      const trackResponse = await soundcloud("tracks/" + numeric);
+      if (!trackResponse.ok) return reply({ ready: false });
+      const track = await trackResponse.json().catch(() => null);
+      const transcodings = (track && track.media && track.media.transcodings) || [];
+      const item = transcodings.find(entry => entry && entry.format && String(entry.format.protocol || "").toLowerCase() === "hls" && entry.url)
+        || transcodings.find(entry => entry && entry.format && String(entry.format.protocol || "").toLowerCase() === "progressive" && entry.url);
+      if (!item) return reply({ ready: false });
+      const source = item.url + (item.url.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
+      try {
+        const target = new URL(source);
+        const probe = await safeFetch(target.toString(), { method: "GET", headers: { Range: "bytes=0-0" } }, ["soundcloud.com", "sndcdn.com", "soundcloud.cloud"]);
+        return reply({ ready: probe.ok || probe.status === 206 });
+      } catch (error) {
+        return reply({ ready: false });
+      }
+    }
     if (url.pathname === "/artist") {
       const limited = rateLimit(request, "search", 180);
       if (limited) return limited;

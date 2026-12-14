@@ -3238,7 +3238,18 @@ function loadTrack(tr) {
     hls.loadSource(src);
     hls.attachMedia(audio);
     hls.on(window.Hls.Events.ERROR, (event, data) => {
-      if (data && data.fatal) hls.destroy();
+      if (!data || !data.fatal) return;
+      const fallback = src + (src.includes("?") ? "&" : "?") + "protocol=progressive";
+      hls.destroy();
+      if (window.__villifeHls === hls) window.__villifeHls = null;
+      if (audio.dataset.src === fallback) {
+        handlePlaybackError(data.error || new Error("hls failed"));
+        return;
+      }
+      audio.dataset.src = fallback;
+      audio.src = fallback;
+      audio.load();
+      audio.play().catch(handlePlaybackError);
     });
     window.__villifeHls = hls;
     return;

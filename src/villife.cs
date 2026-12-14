@@ -1911,7 +1911,21 @@ namespace Villife
                         foreach (var raw in text.Replace("\r\n", "\n").Split('\n'))
                         {
                             var line = raw.Trim();
-                            if (line.Length == 0 || line.StartsWith("#")) { rewritten.AppendLine(raw.TrimEnd('\r')); continue; }
+                            if (line.Length == 0) { rewritten.AppendLine(raw.TrimEnd('\r')); continue; }
+                            if (line.StartsWith("#"))
+                            {
+                                var tagged = Regex.Replace(raw.TrimEnd('\r'), "URI=\"([^\"]+)\"", match =>
+                                {
+                                    Uri taggedUri;
+                                    if (!Uri.TryCreate(uri, match.Groups[1].Value, out taggedUri)) return match.Value;
+                                    var resolved = taggedUri.ToString();
+                                    if (!HostMatches(taggedUri.Host, "soundcloud.cloud"))
+                                        resolved += (resolved.Contains("?") ? "&" : "?") + "client_id=" + clientId;
+                                    return "URI=\"" + resolved + "\"";
+                                });
+                                rewritten.AppendLine(tagged);
+                                continue;
+                            }
                             Uri absolute;
                             if (!Uri.TryCreate(uri, line, out absolute)) { rewritten.AppendLine(raw.TrimEnd('\r')); continue; }
                             var value = absolute.ToString();
