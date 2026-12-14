@@ -136,8 +136,8 @@ jobs:
           $version = ($tag -replace '^v', '') + '.0'
           $path = 'src/AssemblyInfo.cs'
           $text = Get-Content -Raw $path
-          $text = $text -replace 'AssemblyVersion\("[^"]+"\)', 'AssemblyVersion("' + $version + '")'
-          $text = $text -replace 'AssemblyFileVersion\("[^"]+"\)', 'AssemblyFileVersion("' + $version + '")'
+          $text = $text -replace 'AssemblyVersion\("[^"]+"\)', ('AssemblyVersion("' + $version + '")')
+          $text = $text -replace 'AssemblyFileVersion\("[^"]+"\)', ('AssemblyFileVersion("' + $version + '")')
           Set-Content -Path $path -Value $text -NoNewline
 
       - name: Fetch WebView2 assemblies
