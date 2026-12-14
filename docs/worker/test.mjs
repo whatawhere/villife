@@ -161,6 +161,45 @@ async function main() {
     assert(typeof data.ready === "boolean", "warm ready is a boolean");
   }));
 
+  await test("v1 stream status returns ok", () => bounded(async signal => {
+    const response = await fetch(origin + "/v1/stream/status", { signal });
+    equals(response.status, 200, "v1 status");
+    const data = await response.json();
+    equals(data.ok, true, "v1 status ok");
+  }));
+
+  await test("v1 resolve returns stream metadata", () => bounded(async signal => {
+    const response = await fetch(origin + "/v1/stream/resolve?id=" + progressiveId, { signal });
+    equals(response.status, 200, "v1 resolve status");
+    const data = await response.json();
+    equals(data.ok, true, "v1 resolve ok");
+    equals(data.track_id, progressiveId, "v1 resolve track id");
+    assert(data.protocol === "progressive" || data.protocol === "hls", "v1 resolve protocol");
+    assert(data.endpoints && data.endpoints.stream, "v1 resolve endpoints");
+  }));
+
+  await test("v1 stream returns audio", () => bounded(async signal => {
+    const response = await fetch(origin + "/v1/stream/" + progressiveId.slice(3), { signal });
+    equals(response.status, 200, "v1 stream status");
+    matches(response.headers.get("content-type"), /audio\/mpeg/i, "v1 stream content-type");
+  }));
+
+  await test("v1 refresh returns ok", () => bounded(async signal => {
+    const response = await fetch(origin + "/v1/stream/" + progressiveId.slice(3) + "/refresh", { signal });
+    equals(response.status, 200, "v1 refresh status");
+    const data = await response.json();
+    equals(data.ok, true, "v1 refresh ok");
+    equals(data.refreshed, true, "v1 refresh flag");
+  }));
+
+  await test("v1 warm returns ok and boolean ready", () => bounded(async signal => {
+    const response = await fetch(origin + "/v1/stream/warm?id=" + progressiveId, { signal });
+    equals(response.status, 200, "v1 warm status");
+    const data = await response.json();
+    equals(data.ok, true, "v1 warm ok");
+    equals(typeof data.ready, "boolean", "v1 warm ready type");
+  }));
+
   await test("debug without key returns 404", () => bounded(async signal => {
     const response = await fetch(origin + "/debug", { signal });
     equals(response.status, 404, "debug status");

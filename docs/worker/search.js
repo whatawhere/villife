@@ -425,6 +425,11 @@ async function proxyHls(targetUrl, base, depth, env, request) {
     : { "X-Villife-Cache": "MISS" });
 }
 
+function streamProtocol(value) {
+  const protocol = String(value || "auto").toLowerCase();
+  return protocol === "auto" || protocol === "hls" || protocol === "progressive" ? protocol : null;
+}
+
 function streamError(code, message, status, request, retryable) {
   return json({ ok: false, error: { code: code, message: message, retryable: !!retryable } }, status, request);
 }
@@ -541,7 +546,9 @@ export default {
     if (v1Stream) {
       const limited = rateLimit(request, "stream", 120);
       if (limited) return limited;
-      return deliverV1(v1Stream[1], url.searchParams.get("protocol") || "auto", env, request);
+      const protocol = streamProtocol(url.searchParams.get("protocol") || "auto");
+      if (!protocol) return streamError("UNSUPPORTED_FORMAT", "Unsupported stream protocol", 400, request, false);
+      return deliverV1(v1Stream[1], protocol, env, request);
     }
     const v1Refresh = /^\/v1\/stream\/(\d+)\/refresh$/.exec(url.pathname);
     if (v1Refresh) {
