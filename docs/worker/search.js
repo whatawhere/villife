@@ -316,6 +316,23 @@ async function proxyAudio(targetUrl, depth, env, request) {
     console.error("audio upstream failed", host, response.status);
     return json({ error: "upstream failed" }, 502, request);
   }
+  const type = response.headers.get("Content-Type") || "";
+  if (/json|text\//i.test(type)) {
+    const text = new TextDecoder().decode(await response.arrayBuffer()).trim();
+    if (/^https?:\/\//i.test(text)) {
+      try {
+        return await proxyAudio(new URL(text), depth + 1, env, request);
+      } catch (error) {
+        return json({ error: "invalid audio url" }, 502, request);
+      }
+    }
+    if (text.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed && parsed.url) return await proxyAudio(new URL(String(parsed.url)), depth + 1, env, request);
+      } catch (error) {}
+    }
+  }
   const result = passthrough(response, request);
   if (hasTemporaryParams(targetUrl.toString())) {
     result.headers.set("Cache-Control", "no-store");
