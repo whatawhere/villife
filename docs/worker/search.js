@@ -311,7 +311,16 @@ async function proxyAudio(targetUrl, depth, env, request) {
   const host = targetUrl.hostname.toLowerCase();
   if (!allowedHost(host, ["soundcloud.com", "sndcdn.com", "soundcloud.cloud"])) return json({ error: "forbidden" }, 403, request);
   const range = request && request.headers ? request.headers.get("Range") : null;
-  const response = await safeFetch(targetUrl.toString(), { headers: range ? { Range: range } : {} }, ["soundcloud.com", "sndcdn.com", "soundcloud.cloud"]);
+  const requestHeaders = range && depth > 0 ? { Range: range } : {};
+  const response = await safeFetch(targetUrl.toString(), { headers: requestHeaders }, ["soundcloud.com", "sndcdn.com", "soundcloud.cloud"]);
+  if (response.status === 416) {
+    const unsatisfied = passthrough(response, request);
+    if (hasTemporaryParams(targetUrl.toString())) {
+      unsatisfied.headers.set("Cache-Control", "no-store");
+      unsatisfied.headers.delete("CDN-Cache-Control");
+    }
+    return unsatisfied;
+  }
   if (!response.ok && response.status !== 206) {
     console.error("audio upstream failed", host, response.status);
     return json({ error: "upstream failed" }, 502, request);

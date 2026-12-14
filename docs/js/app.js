@@ -1,3 +1,7 @@
+function searchApi() {
+  return window.VL_SEARCH || "https://source.villife.org";
+}
+
 const homeText = {
   ru: {
     for_you: "Для тебя", for_you_based: "Подборка из избранных треков",
@@ -2051,7 +2055,7 @@ function fetchSeedTracks(current) {
   if (waveSeedPromise) return waveSeedPromise;
   const query = String(current.artist || current.title || "").trim();
   if (!query) return Promise.resolve([]);
-  waveSeedPromise = getJson("/api/search?q=" + encodeURIComponent(query))
+  waveSeedPromise = getJson(searchApi() + "/search?q=" + encodeURIComponent(query))
     .then(data => {
       const tracks = Array.isArray(data) ? uniqueSearchTracks(data) : [];
       return tracks.filter(track => track && (trackSrc(track) || track.source === "spotify") &&
@@ -3159,8 +3163,8 @@ async function doSearch(q) {
   }
   showSkeleton();
   const queries = await Promise.all([
-    getJson("/api/search?q=" + encodeURIComponent(q)).then(data => ({ data: data })).catch(error => ({ error: error })),
-    getJson("/api/search/playlists?q=" + encodeURIComponent(q)).then(data => ({ data: data })).catch(error => ({ error: error }))
+    getJson(searchApi() + "/search?q=" + encodeURIComponent(q)).then(data => ({ data: data })).catch(error => ({ error: error })),
+    getJson(searchApi() + "/search/playlists?q=" + encodeURIComponent(q)).then(data => ({ data: data })).catch(error => ({ error: error }))
   ]);
   if (lastQuery !== q) return;
   const trackQuery = queries[0];
@@ -3179,14 +3183,14 @@ function trackSrc(tr) {
   if (tr.source === "spotify")
     return tr.spotifyMetadataVersion === 4 ? tr.stream || tr.preview || "" : tr.preview || "";
   if (tr.stream || tr.preview) return tr.stream || tr.preview;
-  if (/^sc:\d+$/.test(String(tr.id || ""))) return "/api/stream?id=" + encodeURIComponent(tr.id);
+  if (/^sc:\d+$/.test(String(tr.id || ""))) return searchApi() + "/stream?id=" + encodeURIComponent(tr.id);
   return "";
 }
 
 function warmTracks(tracks) {
   tracks.forEach(track => {
     if (!track || !/^sc:/.test(track.id || "") || !track.stream) return;
-    getJson("/api/warm?id=" + encodeURIComponent(track.id)).then(result => {
+    getJson(searchApi() + "/warm?id=" + encodeURIComponent(track.id)).then(result => {
       if (!result.ready) console.error("Track preloading is unavailable.", track.id);
     }).catch(error => console.error("Track preloading failed.", track.id, error));
   });
@@ -4372,18 +4376,18 @@ async function resolveSpotifyTrack(metadata, fetchCanonicalMetadata) {
   let match = null;
   try {
     const query = [spotifyTrack.title, spotifyTrack.artist].filter(Boolean).join(" ");
-    const candidates = await getJson("/api/search?q=" + encodeURIComponent(query));
+    const candidates = await getJson(searchApi() + "/search?q=" + encodeURIComponent(query));
     if (Array.isArray(candidates)) match = matchSpotifyTrack(spotifyTrack, candidates);
     if (!match) {
       const firstArtist = String(spotifyTrack.artist || "").split(/\s*,\s*/)[0].trim();
       const artistFirstQuery = [firstArtist, spotifyTrack.title].filter(Boolean).join(" ");
       if (artistFirstQuery && artistFirstQuery !== query) {
-        const artistFirstCandidates = await getJson("/api/search?q=" + encodeURIComponent(artistFirstQuery));
+        const artistFirstCandidates = await getJson(searchApi() + "/search?q=" + encodeURIComponent(artistFirstQuery));
         if (Array.isArray(artistFirstCandidates)) match = matchSpotifyTrack(spotifyTrack, artistFirstCandidates);
       }
     }
     if (!match && spotifyTrack.title) {
-      const titleCandidates = await getJson("/api/search?q=" + encodeURIComponent(spotifyTrack.title));
+      const titleCandidates = await getJson(searchApi() + "/search?q=" + encodeURIComponent(spotifyTrack.title));
       if (Array.isArray(titleCandidates)) match = matchSpotifyTrack(spotifyTrack, titleCandidates);
     }
   } catch (error) {
