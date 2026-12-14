@@ -461,6 +461,75 @@ async function progressiveStreamUrl(id) {
   return null;
 }
 
+function hlsTarget(value, targetUrl, base) {
+  let absolute;
+  try {
+    absolute = new URL(value, targetUrl).toString();
+  } catch (error) {
+    return null;
+  }
+  const host = new URL(absolute).hostname.toLowerCase();
+  if (!host.endsWith("soundcloud.cloud")) {
+    absolute += (absolute.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
+  }
+  return base + "/api/hls?url=" + encodeURIComponent(absolute);
+}
+
+async function proxyHls(targetUrl, base, depth, range) {
+  if (depth > 4) throw new Error("too many redirects");
+  const host = targetUrl.hostname.toLowerCase();
+  if (!/(^|\.)soundcloud\.com$|(^|\.)sndcdn\.com$|(^|\.)soundcloud\.cloud$/.test(host)) throw new Error("forbidden");
+  const headers = { "User-Agent": USER_AGENT, Accept: "*/*" };
+  if (range) headers.Range = range;
+  const response = await fetch(targetUrl.toString(), { headers, redirect: "manual" });
+  if (response.status >= 300 && response.status < 400 && response.headers.get("location")) {
+    return proxyHls(new URL(response.headers.get("location"), targetUrl), base, depth + 1, range);
+  }
+  if (response.status === 206) return response;
+  if (!response.ok) throw new Error(`HLS upstream failed with ${response.status}`);
+  const type = response.headers.get("content-type") || "";
+  const raw = await response.arrayBuffer();
+  if (/mpegurl|json|text\//i.test(type)) {
+    const text = new TextDecoder().decode(raw).trim();
+    if (text.startsWith("#EXTM3U")) {
+      const rewritten = text.split("\n").map(line => {
+        const value = line.trim();
+        if (!value) return line;
+        if (value.startsWith("#")) {
+          return line.replace(/URI="([^"]+)"/g, (full, uri) => {
+            const next = hlsTarget(uri, targetUrl, base);
+            return next ? 'URI="' + next + '"' : full;
+          });
+        }
+        return hlsTarget(value, targetUrl, base) || line;
+      }).join("\n");
+      return new Response(rewritten, { status: 200, headers: { "Content-Type": "application/vnd.apple.mpegurl" } });
+    }
+    if (/^https?:\/\//i.test(text)) return proxyHls(new URL(text), base, depth + 1, range);
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && parsed.url) return proxyHls(new URL(String(parsed.url)), base, depth + 1, range);
+    } catch (error) {}
+  }
+  return new Response(raw, { status: 200, headers: { "Content-Type": type || "application/octet-stream" } });
+}
+
+async function hlsPlaylist(id, base) {
+  if (!clientId) await refreshClientId();
+  const trackId = id.startsWith("sc:") ? id.substring(3) : id;
+  const track = await scJson(`${SOUNDCLOUD}/tracks/${encodeURIComponent(trackId)}`);
+  const transcodings = track && track.media && track.media.transcodings ? track.media.transcodings : [];
+  for (const transcoding of transcodings) {
+    if (!transcoding || !transcoding.format) continue;
+    if (String(transcoding.format.protocol || "").toLowerCase() !== "hls") continue;
+    const url = await resolveTranscoding(transcoding.url);
+    if (!url) continue;
+    const proxied = base + "/api/hls?url=" + encodeURIComponent(url);
+    return "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=128000\n" + proxied + "\n";
+  }
+  return null;
+}
+
 async function streamRange(id, range) {
   const url = await progressiveStreamUrl(id);
   if (!url) return null;
@@ -512,6 +581,8 @@ module.exports = {
   spotifyTrack,
   spotifyPlaylist,
   streamRange,
+  hlsPlaylist,
+  proxyHls,
   warm,
   oembed,
   youtubeSearch

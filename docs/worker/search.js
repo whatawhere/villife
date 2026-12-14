@@ -3,7 +3,7 @@ let clientId = "";
 const headers = {
   "Access-Control-Allow-Headers": "Content-Type, Range",
   "Access-Control-Allow-Methods": "GET,OPTIONS",
-  "X-Villife-Worker": "7"
+  "X-Villife-Worker": "8"
 };
 
 const allowedOrigins = [
@@ -208,6 +208,19 @@ function allowedHost(host, suffixes) {
   return suffixes.some(suffix => value === suffix || value.endsWith("." + suffix));
 }
 
+function hlsTarget(value, targetUrl, base) {
+  let absolute;
+  try {
+    absolute = new URL(value, targetUrl).toString();
+  } catch (error) {
+    return null;
+  }
+  if (!allowedHost(new URL(absolute).hostname, ["soundcloud.cloud"])) {
+    absolute += (absolute.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
+  }
+  return base + "/hls?url=" + encodeURIComponent(absolute);
+}
+
 async function safeFetch(url, init, suffixes) {
   let current = new URL(url);
   for (let hop = 0; hop <= 4; hop++) {
@@ -315,17 +328,14 @@ async function proxyHls(targetUrl, base, depth, env, request) {
   if (textual && trimmed.startsWith("#EXTM3U")) {
     const rewritten = text.split("\n").map(line => {
       const value = line.trim();
-      if (!value || value.startsWith("#")) return line;
-      let absolute;
-      try {
-        absolute = new URL(value, targetUrl).toString();
-      } catch (error) {
-        return line;
+      if (!value) return line;
+      if (value.startsWith("#")) {
+        return line.replace(/URI="([^"]+)"/g, (full, uri) => {
+          const next = hlsTarget(uri, targetUrl, base);
+          return next ? 'URI="' + next + '"' : full;
+        });
       }
-      if (!allowedHost(new URL(absolute).hostname, ["soundcloud.cloud"])) {
-        absolute += (absolute.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
-      }
-      return base + "/hls?url=" + encodeURIComponent(absolute);
+      return hlsTarget(value, targetUrl, base) || line;
     }).join("\n");
     const bytes = new TextEncoder().encode(rewritten);
     await storeResponse(env, key, bytes, "application/vnd.apple.mpegurl");
@@ -360,28 +370,41 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: responseHeaders(request) });
     const url = new URL(request.url);
     if (env && env.SC_CLIENT_ID && !clientId) clientId = env.SC_CLIENT_ID;
-    const q = url.searchParams.get("q") || "";
+    const q = (url.searchParams.get("q") || "").trim();
+    const rawLimit = Number(url.searchParams.get("limit"));
+    const trackLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(40, Math.floor(rawLimit)) : 24;
+    const playlistLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(24, Math.floor(rawLimit)) : 12;
     const id = url.searchParams.get("id") || "";
     if (url.pathname === "/search") {
       const limited = rateLimit(request, "search", 180);
       if (limited) return limited;
       if (!q) return reply({ error: "no query" }, 400);
-      const response = await soundcloud("search/tracks?q=" + encodeURIComponent(q) + "&limit=24");
+      const response = await soundcloud("search/tracks?q=" + encodeURIComponent(q) + "&limit=" + trackLimit);
       if (!response.ok) return reply({ error: "search unavailable" }, 502);
       const data = await response.json().catch(() => null);
       if (!data || !Array.isArray(data.collection)) return reply({ error: "bad upstream response" }, 502);
-      const list = Array.isArray(data.collection) ? data.collection.filter(item => item.streamable !== false).map(item => proxyArt(mapTrack(item), url.origin)) : [];
+      const seen = new Set();
+      const list = data.collection.filter(item => item && item.streamable !== false).map(item => proxyArt(mapTrack(item), url.origin)).filter(item => {
+        if (seen.has(item.id)) return false;
+        seen.add(item.id);
+        return true;
+      });
       return reply(list);
     }
     if (url.pathname === "/search/playlists") {
       const limited = rateLimit(request, "search", 180);
       if (limited) return limited;
       if (!q) return reply({ error: "no query" }, 400);
-      const response = await soundcloud("search/playlists?q=" + encodeURIComponent(q) + "&limit=12");
+      const response = await soundcloud("search/playlists?q=" + encodeURIComponent(q) + "&limit=" + playlistLimit);
       if (!response.ok) return reply({ error: "search unavailable" }, 502);
       const data = await response.json().catch(() => null);
       if (!data || !Array.isArray(data.collection)) return reply({ error: "bad upstream response" }, 502);
-      const list = Array.isArray(data.collection) ? data.collection.map(item => proxyArt(mapPlaylist(item), url.origin)) : [];
+      const seen = new Set();
+      const list = data.collection.filter(item => item && item.id).map(item => proxyArt(mapPlaylist(item), url.origin)).filter(item => {
+        if (seen.has(item.id)) return false;
+        seen.add(item.id);
+        return true;
+      });
       return reply(list);
     }
     if (url.pathname === "/stream") {
@@ -393,11 +416,20 @@ export default {
       if (!trackResponse.ok) return reply({ error: "track unavailable" }, 502);
       const track = await trackResponse.json();
       const transcodings = (track.media && track.media.transcodings) || [];
-      const hls = transcodings.find(item => item.format && String(item.format.protocol || "").toLowerCase() === "hls");
-      if (!hls || !hls.url) return reply({ error: "stream unavailable" }, 502);
-      const source = hls.url + (hls.url.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
-      const playlist = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=128000\n" + url.origin + "/hls?url=" + encodeURIComponent(source) + "\n";
-      return okResponse(new TextEncoder().encode(playlist), "application/vnd.apple.mpegurl", null, request);
+      const hls = transcodings.find(item => item && item.format && String(item.format.protocol || "").toLowerCase() === "hls" && item.url);
+      if (hls) {
+        const source = hls.url + (hls.url.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
+        const playlist = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=128000\n" + url.origin + "/hls?url=" + encodeURIComponent(source) + "\n";
+        return okResponse(new TextEncoder().encode(playlist), "application/vnd.apple.mpegurl", null, request);
+      }
+      const progressive = transcodings.find(item => item && item.format && String(item.format.protocol || "").toLowerCase() === "progressive" && item.url);
+      if (progressive) {
+        const source = progressive.url + (progressive.url.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
+        const proxied = url.origin + "/hls?url=" + encodeURIComponent(source);
+        const playlist = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:600\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:600,\n" + proxied + "\n#EXT-X-ENDLIST\n";
+        return okResponse(new TextEncoder().encode(playlist), "application/vnd.apple.mpegurl", null, request);
+      }
+      return reply({ error: "stream unavailable" }, 502);
     }
     if (url.pathname === "/hls") {
       const limited = rateLimit(request, "hls", 300);

@@ -139,7 +139,13 @@ async function handleApi(request, response, url) {
     if (!id) return sendError(response, 400, "track id is required");
     try {
       const upstream = await services.streamRange(id, request.headers.range || "");
-      if (!upstream) return sendError(response, 404, "stream is not available");
+      if (!upstream) {
+        const playlist = await services.hlsPlaylist(id, url.origin);
+        if (!playlist) return sendError(response, 404, "stream is not available");
+        response.writeHead(200, { "Content-Type": "application/vnd.apple.mpegurl", "Cache-Control": "no-store" });
+        response.end(playlist);
+        return undefined;
+      }
       const headers = {
         "Content-Type": upstream.headers.get("content-type") || "audio/mpeg",
         "Accept-Ranges": "bytes"
@@ -152,6 +158,33 @@ async function handleApi(request, response, url) {
       const body = upstream.body;
       if (body) {
         for await (const chunk of body) response.write(chunk);
+      }
+      response.end();
+      return undefined;
+    } catch (error) {
+      return sendError(response, 502, String(error.message || error));
+    }
+  }
+
+  if (route === "/api/hls") {
+    const target = param("url");
+    if (!target) return sendError(response, 400, "url is required");
+    try {
+      let targetUrl;
+      try {
+        targetUrl = new URL(target);
+      } catch (error) {
+        return sendError(response, 400, "invalid url");
+      }
+      const upstream = await services.proxyHls(targetUrl, url.origin, 0, request.headers.range || "");
+      const headers = { "Content-Type": upstream.headers.get("content-type") || "application/octet-stream", "Cache-Control": "no-store" };
+      const length = upstream.headers.get("content-length");
+      if (length) headers["Content-Length"] = length;
+      const contentRange = upstream.headers.get("content-range");
+      if (contentRange) headers["Content-Range"] = contentRange;
+      response.writeHead(upstream.status, headers);
+      if (upstream.body) {
+        for await (const chunk of upstream.body) response.write(chunk);
       }
       response.end();
       return undefined;
