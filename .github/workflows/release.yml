@@ -13,6 +13,11 @@ on:
         required: false
         default: true
         type: boolean
+      changelog:
+        description: Changelog for the release
+        required: false
+        default: ""
+        type: string
   push:
     tags:
       - "v*"
@@ -225,6 +230,8 @@ jobs:
           prerelease: ${{ inputs.prerelease || false }}
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
           body: |
+            ${{ inputs.changelog }}
+
             Windows, macOS and Linux builds of Villife.
 
             **Windows**
