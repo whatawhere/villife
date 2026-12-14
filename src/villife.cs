@@ -1027,6 +1027,7 @@ namespace Villife
             if (status == 200) return "OK";
             if (status == 206) return "Partial Content";
             if (status == 400) return "Bad Request";
+            if (status == 416) return "Requested Range Not Satisfiable";
             if (status == 404) return "Not Found";
             if (status == 405) return "Method Not Allowed";
             if (status == 502) return "Bad Gateway";
@@ -1068,11 +1069,20 @@ namespace Villife
             if (range == null) return null;
             var m = Regex.Match(range, @"^bytes=(\d*)-(\d*)$");
             if (!m.Success) return null;
+            var hasStart = m.Groups[1].Value.Length > 0;
+            var hasEnd = m.Groups[2].Value.Length > 0;
+            if (!hasStart && !hasEnd) return null;
             int start = 0;
             int end = body.Length - 1;
-            if (m.Groups[1].Value.Length > 0) int.TryParse(m.Groups[1].Value, out start);
-            if (m.Groups[2].Value.Length > 0) int.TryParse(m.Groups[2].Value, out end);
-            if (start < 0 || start >= body.Length || start > end) return null;
+            if (hasStart) int.TryParse(m.Groups[1].Value, out start);
+            if (hasEnd) int.TryParse(m.Groups[2].Value, out end);
+            if (!hasStart && hasEnd) start = Math.Max(0, body.Length - end);
+            if (start < 0 || start >= body.Length || start > end)
+            {
+                status = 416;
+                extra += "Content-Range: bytes */" + body.Length + "\r\n";
+                return new byte[0];
+            }
             if (end >= body.Length) end = body.Length - 1;
             var slice = new byte[end - start + 1];
             Array.Copy(body, start, slice, 0, slice.Length);
@@ -1232,11 +1242,19 @@ namespace Villife
 
         static byte[] HttpBytes(string url)
         {
-            using (var wc = new WebClient())
+            Uri uri;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out uri)) return null;
+            Uri finalUri;
+            using (var response = OpenUpstream(uri, null, 4, out finalUri))
             {
-                wc.Headers.Add("User-Agent", ScUa);
-                wc.Headers.Add("Accept", "*/*");
-                return wc.DownloadData(url);
+                if (response == null) return null;
+                var code = (int)response.StatusCode;
+                if (code < 200 || code >= 300) return null;
+                using (var memory = new MemoryStream())
+                {
+                    response.GetResponseStream().CopyTo(memory);
+                    return memory.ToArray();
+                }
             }
         }
 
@@ -1880,8 +1898,83 @@ namespace Villife
 
         static bool IsAllowedHlsHost(Uri uri)
         {
+            if (uri == null || !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) return false;
             var host = uri.Host;
             return HostMatches(host, "soundcloud.com") || HostMatches(host, "sndcdn.com") || HostMatches(host, "soundcloud.cloud") || HostMatches(host, "villife.org");
+        }
+
+        static bool HasTemporaryParams(string value)
+        {
+            return Regex.IsMatch(value ?? "", @"[?&](?:expires|signature|policy|key-pair-id|token|sig|auth)=", RegexOptions.IgnoreCase);
+        }
+
+        static bool IsTextual(string contentType)
+        {
+            return Regex.IsMatch(contentType ?? "", @"mpegurl|json|text/|xml", RegexOptions.IgnoreCase);
+        }
+
+        static HttpWebResponse OpenUpstream(Uri target, string range, int maxRedirects, out Uri finalUri)
+        {
+            finalUri = target;
+            var current = target;
+            for (var hop = 0; hop <= maxRedirects; hop++)
+            {
+                if (!IsAllowedHlsHost(current)) return null;
+                var request = (HttpWebRequest)WebRequest.Create(current);
+                request.Method = "GET";
+                request.UserAgent = ScUa;
+                request.Accept = "*/*";
+                request.Timeout = 15000;
+                request.ReadWriteTimeout = 15000;
+                request.AllowAutoRedirect = false;
+                if (!string.IsNullOrEmpty(range)) ApplyUpstreamRange(request, range);
+                HttpWebResponse response;
+                try
+                {
+                    response = (HttpWebResponse)request.GetResponse();
+                }
+                catch (WebException error)
+                {
+                    response = error.Response as HttpWebResponse;
+                    if (response == null) throw;
+                }
+                var location = response.Headers[HttpResponseHeader.Location];
+                var code = (int)response.StatusCode;
+                if (code >= 300 && code < 400 && !string.IsNullOrEmpty(location))
+                {
+                    response.Close();
+                    Uri next;
+                    if (!Uri.TryCreate(current, location, out next)) return null;
+                    current = next;
+                    finalUri = current;
+                    continue;
+                }
+                return response;
+            }
+            return null;
+        }
+
+        static string HlsTarget(string value, Uri baseUri)
+        {
+            Uri absolute;
+            if (!Uri.TryCreate(baseUri, value, out absolute) || !IsAllowedHlsHost(absolute)) return null;
+            var resolved = absolute.ToString();
+            if (!HostMatches(absolute.Host, "soundcloud.cloud") && !HasTemporaryParams(resolved))
+                resolved += (resolved.Contains("?") ? "&" : "?") + "client_id=" + clientId;
+            return "/api/hls?url=" + Uri.EscapeDataString(resolved);
+        }
+
+        static string FetchAllowedText(string url)
+        {
+            Uri uri;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out uri)) return null;
+            Uri finalUri;
+            using (var response = OpenUpstream(uri, null, 4, out finalUri))
+            {
+                if (response == null || (int)response.StatusCode != 200) return null;
+                using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
+                    return reader.ReadToEnd();
+            }
         }
 
         static byte[] FetchHlsBytes(string target, int depth, out string contentType)
@@ -1889,16 +1982,19 @@ namespace Villife
             contentType = "application/octet-stream";
             if (depth > 4) return null;
             Uri uri;
-            if (!Uri.TryCreate(target, UriKind.Absolute, out uri) || !IsAllowedHlsHost(uri)) return null;
-            var request = (HttpWebRequest)WebRequest.Create(uri);
-            request.Method = "GET";
-            request.UserAgent = ScUa;
-            request.Timeout = 12000;
-            request.ReadWriteTimeout = 12000;
-            request.AllowAutoRedirect = true;
-            using (var response = (HttpWebResponse)request.GetResponse())
+            if (!Uri.TryCreate(target, UriKind.Absolute, out uri)) return null;
+            Uri finalUri;
+            using (var response = OpenUpstream(uri, null, 4, out finalUri))
             {
+                if (response == null) return null;
                 contentType = response.ContentType;
+                var code = (int)response.StatusCode;
+                if (code == 416)
+                {
+                    contentType = "application/octet-stream";
+                    return new byte[0];
+                }
+                if (code != 200 && code != 206) return null;
                 using (var memory = new MemoryStream())
                 {
                     response.GetResponseStream().CopyTo(memory);
@@ -1916,28 +2012,20 @@ namespace Villife
                             {
                                 var tagged = Regex.Replace(raw.TrimEnd('\r'), "URI=\"([^\"]+)\"", match =>
                                 {
-                                    Uri taggedUri;
-                                    if (!Uri.TryCreate(uri, match.Groups[1].Value, out taggedUri)) return match.Value;
-                                    var resolved = taggedUri.ToString();
-                                    if (!HostMatches(taggedUri.Host, "soundcloud.cloud"))
-                                        resolved += (resolved.Contains("?") ? "&" : "?") + "client_id=" + clientId;
-                                    return "URI=\"" + resolved + "\"";
+                                    var next = HlsTarget(match.Groups[1].Value, finalUri);
+                                    return next == null ? match.Value : "URI=\"" + next + "\"";
                                 });
                                 rewritten.AppendLine(tagged);
                                 continue;
                             }
-                            Uri absolute;
-                            if (!Uri.TryCreate(uri, line, out absolute)) { rewritten.AppendLine(raw.TrimEnd('\r')); continue; }
-                            var value = absolute.ToString();
-                            if (!HostMatches(absolute.Host, "soundcloud.cloud"))
-                                value += (value.Contains("?") ? "&" : "?") + "client_id=" + clientId;
-                            rewritten.AppendLine("/api/hls?url=" + Uri.EscapeDataString(value));
+                            var proxied = HlsTarget(line, finalUri);
+                            rewritten.AppendLine(proxied ?? raw.TrimEnd('\r'));
                         }
                         contentType = "application/vnd.apple.mpegurl";
                         return Encoding.UTF8.GetBytes(rewritten.ToString());
                     }
                     if (trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-                        return FetchHlsBytes(trimmed, depth + 1, out contentType);
+                        return FetchHlsBytes(trimmed.TrimEnd(), depth + 1, out contentType);
                     if (trimmed.StartsWith("{", StringComparison.Ordinal))
                     {
                         try
@@ -1950,7 +2038,9 @@ namespace Villife
                         {
                             Trace.TraceError("HLS metadata parse failed: " + error);
                         }
+                        return null;
                     }
+                    if (IsTextual(contentType) || trimmed.StartsWith("<", StringComparison.Ordinal)) return null;
                     return bytes;
                 }
             }
@@ -1965,15 +2055,11 @@ namespace Villife
         {
             contentType = "image/jpeg";
             Uri uri;
-            if (!Uri.TryCreate(target, UriKind.Absolute, out uri) || !IsAllowedHlsHost(uri)) return null;
-            var request = (HttpWebRequest)WebRequest.Create(uri);
-            request.Method = "GET";
-            request.UserAgent = ScUa;
-            request.Timeout = 12000;
-            request.ReadWriteTimeout = 12000;
-            request.AllowAutoRedirect = true;
-            using (var response = (HttpWebResponse)request.GetResponse())
+            if (!Uri.TryCreate(target, UriKind.Absolute, out uri)) return null;
+            Uri finalUri;
+            using (var response = OpenUpstream(uri, null, 4, out finalUri))
             {
+                if (response == null) return null;
                 contentType = response.ContentType;
                 using (var memory = new MemoryStream())
                 {
@@ -1987,17 +2073,13 @@ namespace Villife
         {
             var url = GetProgressiveStreamUrl(id);
             if (string.IsNullOrEmpty(url)) return false;
+            Uri uri;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out uri)) return false;
+            Uri finalUri;
 
-            var request = (HttpWebRequest)WebRequest.Create(url);
-            request.Method = "GET";
-            request.UserAgent = ScUa;
-            request.Timeout = 15000;
-            request.ReadWriteTimeout = 15000;
-            request.AllowAutoRedirect = true;
-            ApplyUpstreamRange(request, range);
-
-            using (var response = (HttpWebResponse)request.GetResponse())
+            using (var response = OpenUpstream(uri, range, 4, out finalUri))
             {
+                if (response == null) return false;
                 var headers = new StringBuilder();
                 headers.Append("HTTP/1.1 ").Append((int)response.StatusCode).Append(" ").Append(StatusText((int)response.StatusCode)).Append("\r\n");
                 headers.Append("Content-Type: ").Append(response.ContentType).Append("\r\n");
@@ -2116,7 +2198,8 @@ namespace Villife
 
         static byte[] FetchHls(string playlistUrl)
         {
-            var text = HttpGet(playlistUrl);
+            var text = FetchAllowedText(playlistUrl);
+            if (string.IsNullOrEmpty(text)) return null;
             var baseDir = playlistUrl.Substring(0, playlistUrl.LastIndexOf('/') + 1);
             string map = null;
             var segs = new List<string>();
@@ -2140,7 +2223,7 @@ namespace Villife
             if (segs.Count == 0) return null;
 
             var urls = new List<string>();
-            if (map != null) urls.Add(map);
+            if (map != null) urls.Add(map.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? map : baseDir + map);
             urls.AddRange(segs);
 
             var parts = new byte[urls.Count][];

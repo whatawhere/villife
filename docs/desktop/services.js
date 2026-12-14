@@ -5,6 +5,41 @@ const LRCLIB = "https://lrclib.net/api";
 let clientId = process.env.SOUNDCLOUD_CLIENT_ID || "";
 let refreshing = null;
 
+const AUDIO_HOSTS = ["soundcloud.com", "sndcdn.com", "soundcloud.cloud"];
+
+function allowedHost(host, suffixes) {
+  const value = String(host || "").toLowerCase();
+  return suffixes.some(suffix => value === suffix || value.endsWith("." + suffix));
+}
+
+function safeUrl(value) {
+  try {
+    return new URL(value);
+  } catch (error) {
+    return null;
+  }
+}
+
+async function safeFetch(url, init, suffixes) {
+  let current = url;
+  for (let hop = 0; hop <= 4; hop++) {
+    if (current.protocol !== "https:" || !allowedHost(current.hostname, suffixes)) {
+      return new Response(null, { status: 403 });
+    }
+    const response = await fetch(current.toString(), Object.assign({}, init, { redirect: "manual" }));
+    if (response.status >= 300 && response.status < 400 && response.headers.get("Location")) {
+      try {
+        current = new URL(response.headers.get("Location"), current);
+      } catch (error) {
+        return new Response(null, { status: 502 });
+      }
+      continue;
+    }
+    return response;
+  }
+  return new Response(null, { status: 502 });
+}
+
 async function httpText(url, headers = {}) {
   const response = await fetch(url, {
     headers: { "User-Agent": USER_AGENT, Accept: "*/*", ...headers },
@@ -468,8 +503,7 @@ function hlsTarget(value, targetUrl, base) {
   } catch (error) {
     return null;
   }
-  const host = new URL(absolute).hostname.toLowerCase();
-  if (!host.endsWith("soundcloud.cloud")) {
+  if (!allowedHost(new URL(absolute).hostname, ["soundcloud.cloud"])) {
     absolute += (absolute.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
   }
   return base + "/api/hls?url=" + encodeURIComponent(absolute);
@@ -477,15 +511,13 @@ function hlsTarget(value, targetUrl, base) {
 
 async function proxyHls(targetUrl, base, depth, range) {
   if (depth > 4) throw new Error("too many redirects");
-  const host = targetUrl.hostname.toLowerCase();
-  if (!/(^|\.)soundcloud\.com$|(^|\.)sndcdn\.com$|(^|\.)soundcloud\.cloud$/.test(host)) throw new Error("forbidden");
+  if (targetUrl.protocol !== "https:" || !allowedHost(targetUrl.hostname, AUDIO_HOSTS)) throw new Error("forbidden");
   const headers = { "User-Agent": USER_AGENT, Accept: "*/*" };
   if (range) headers.Range = range;
-  const response = await fetch(targetUrl.toString(), { headers, redirect: "manual" });
-  if (response.status >= 300 && response.status < 400 && response.headers.get("location")) {
-    return proxyHls(new URL(response.headers.get("location"), targetUrl), base, depth + 1, range);
-  }
-  if (response.status === 206) return response;
+  const response = await safeFetch(targetUrl, { headers }, AUDIO_HOSTS);
+  if (response.status === 403) throw new Error("forbidden");
+  if (response.status === 502) throw new Error("too many redirects");
+  if (response.status === 416 || response.status === 206) return response;
   if (!response.ok) throw new Error(`HLS upstream failed with ${response.status}`);
   const type = response.headers.get("content-type") || "";
   const raw = await response.arrayBuffer();
@@ -503,15 +535,31 @@ async function proxyHls(targetUrl, base, depth, range) {
         }
         return hlsTarget(value, targetUrl, base) || line;
       }).join("\n");
-      return new Response(rewritten, { status: 200, headers: { "Content-Type": "application/vnd.apple.mpegurl" } });
+      return new Response(rewritten, {
+        status: 200,
+        headers: { "Content-Type": "application/vnd.apple.mpegurl", "Cache-Control": "no-store" }
+      });
     }
-    if (/^https?:\/\//i.test(text)) return proxyHls(new URL(text), base, depth + 1, range);
-    try {
-      const parsed = JSON.parse(text);
-      if (parsed && parsed.url) return proxyHls(new URL(String(parsed.url)), base, depth + 1, range);
-    } catch (error) {}
+    if (/^https?:\/\//i.test(text)) {
+      const next = safeUrl(text);
+      if (!next) throw new Error("invalid url");
+      return proxyHls(next, base, depth + 1, range);
+    }
+    if (text.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed && parsed.url) {
+          const next = safeUrl(String(parsed.url));
+          if (next) return proxyHls(next, base, depth + 1, range);
+        }
+      } catch (error) {}
+    }
+    throw new Error("unexpected HLS response");
   }
-  return new Response(raw, { status: 200, headers: { "Content-Type": type || "application/octet-stream" } });
+  return new Response(raw, {
+    status: 200,
+    headers: { "Content-Type": type || "application/octet-stream", "Cache-Control": "no-store" }
+  });
 }
 
 async function hlsPlaylist(id, base) {
@@ -530,14 +578,39 @@ async function hlsPlaylist(id, base) {
   return null;
 }
 
+async function streamTarget(targetUrl, range, depth) {
+  if (depth > 4) throw new Error("too many redirects");
+  if (targetUrl.protocol !== "https:" || !allowedHost(targetUrl.hostname, AUDIO_HOSTS)) throw new Error("forbidden");
+  const headers = { "User-Agent": USER_AGENT, Accept: "*/*" };
+  if (range) headers.Range = range;
+  const response = await safeFetch(targetUrl, { headers }, AUDIO_HOSTS);
+  if (response.status === 403) throw new Error("forbidden");
+  if (response.status === 502) throw new Error("too many redirects");
+  if (response.status === 416) return response;
+  if (!response.ok && response.status !== 206) throw new Error("Stream request failed with " + response.status);
+  const type = response.headers.get("content-type") || "";
+  if (/json|text\/|html/i.test(type)) {
+    const text = new TextDecoder().decode(await response.arrayBuffer()).trim();
+    let next = null;
+    if (/^https?:\/\//i.test(text)) next = safeUrl(text);
+    else if (text.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed && parsed.url) next = safeUrl(String(parsed.url));
+      } catch (error) {}
+    }
+    if (!next) throw new Error("unexpected audio response");
+    return streamTarget(next, range, depth + 1);
+  }
+  return response;
+}
+
 async function streamRange(id, range) {
   const url = await progressiveStreamUrl(id);
   if (!url) return null;
-  const headers = { "User-Agent": USER_AGENT, Accept: "*/*" };
-  if (range) headers.Range = range;
-  const response = await fetch(url, { headers, redirect: "follow" });
-  if (!response.ok && response.status !== 206) throw new Error("Stream request failed with " + response.status);
-  return response;
+  const targetUrl = safeUrl(url);
+  if (!targetUrl) throw new Error("invalid stream url");
+  return streamTarget(targetUrl, range, 0);
 }
 
 async function warm(id) {

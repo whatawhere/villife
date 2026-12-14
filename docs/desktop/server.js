@@ -33,6 +33,21 @@ function sendError(response, status, message) {
   sendJson(response, status, { error: message });
 }
 
+async function sendUpstream(response, upstream, extraHeaders) {
+  const headers = Object.assign({ "Accept-Ranges": "bytes", "Cache-Control": "no-store" }, extraHeaders || {});
+  const type = upstream.headers.get("content-type");
+  if (type) headers["Content-Type"] = type;
+  const length = upstream.headers.get("content-length");
+  if (length) headers["Content-Length"] = length;
+  const contentRange = upstream.headers.get("content-range");
+  if (contentRange) headers["Content-Range"] = contentRange;
+  response.writeHead(upstream.status, headers);
+  if (upstream.body) {
+    for await (const chunk of upstream.body) response.write(chunk);
+  }
+  response.end();
+}
+
 async function handleApi(request, response, url) {
   const route = url.pathname;
   const param = name => url.searchParams.get(name) || "";
@@ -146,21 +161,9 @@ async function handleApi(request, response, url) {
         response.end(playlist);
         return undefined;
       }
-      const headers = {
-        "Content-Type": upstream.headers.get("content-type") || "audio/mpeg",
-        "Accept-Ranges": "bytes"
-      };
-      const length = upstream.headers.get("content-length");
-      if (length) headers["Content-Length"] = length;
-      const contentRange = upstream.headers.get("content-range");
-      if (contentRange) headers["Content-Range"] = contentRange;
-      response.writeHead(upstream.status, headers);
-      const body = upstream.body;
-      if (body) {
-        for await (const chunk of body) response.write(chunk);
-      }
-      response.end();
-      return undefined;
+      return sendUpstream(response, upstream, {
+        "Content-Type": upstream.headers.get("content-type") || "audio/mpeg"
+      });
     } catch (error) {
       return sendError(response, 502, String(error.message || error));
     }
@@ -177,17 +180,9 @@ async function handleApi(request, response, url) {
         return sendError(response, 400, "invalid url");
       }
       const upstream = await services.proxyHls(targetUrl, url.origin, 0, request.headers.range || "");
-      const headers = { "Content-Type": upstream.headers.get("content-type") || "application/octet-stream", "Cache-Control": "no-store" };
-      const length = upstream.headers.get("content-length");
-      if (length) headers["Content-Length"] = length;
-      const contentRange = upstream.headers.get("content-range");
-      if (contentRange) headers["Content-Range"] = contentRange;
-      response.writeHead(upstream.status, headers);
-      if (upstream.body) {
-        for await (const chunk of upstream.body) response.write(chunk);
-      }
-      response.end();
-      return undefined;
+      return sendUpstream(response, upstream, {
+        "Content-Type": upstream.headers.get("content-type") || "application/octet-stream"
+      });
     } catch (error) {
       return sendError(response, 502, String(error.message || error));
     }

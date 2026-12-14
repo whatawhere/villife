@@ -1139,7 +1139,7 @@ async function beginCrossfade(list, index, duration = 4) {
     refreshViews();
     preloadNextTrack();
   } catch (error) {
-    if (transitionId !== crossfadeId) return;
+    if (transitionId !== crossfadeId || requestId !== playbackRequestId) return;
     crossfadePending = false;
     crossfadePrevious = null;
     console.error("Crossfade could not start.", error);
@@ -1833,6 +1833,8 @@ function openWave(seed) {
     });
   });
   if (keepCurrentTrack) {
+    playbackRequestId++;
+    cancelCrossfade();
     qIndex = 0;
     renderPlayer();
     refreshViews();
@@ -3196,6 +3198,7 @@ let playbackStallTimer = null;
 let playbackRetrySrc = "";
 function handlePlaybackError(error) {
   if (error && error.name === "AbortError") return;
+  if (crossfadePending) cancelCrossfade();
   const src = audio.dataset.src || audio.src;
   if (src && src !== playbackRetrySrc && !window.__villifeHls) {
     playbackRetrySrc = src;
@@ -3218,8 +3221,8 @@ function handlePlaybackError(error) {
 
 function loadTrack(tr) {
   const src = trackSrc(tr);
-  if (audio.dataset.src === src) return;
   playbackRetrySrc = "";
+  if (audio.dataset.src === src) return;
   if (playbackStallTimer) { clearTimeout(playbackStallTimer); playbackStallTimer = null; }
   audio.dataset.src = src;
   if (window.__villifeHls) {
@@ -3442,7 +3445,9 @@ function step(d, automatic) {
   if (nextIndex < 0 || (nextIndex === qIndex && !automatic)) {
     const current = activeQueue[qIndex];
     const anchorQueue = activeQueue;
+    const requestId = playbackRequestId;
     fetchSeedTracks(current).then(tracks => {
+      if (requestId !== playbackRequestId) return;
       const fresh = tracks.filter(track => !anchorQueue.some(item => sameTrack(item, track)));
       const pick = wavePick(fresh, current);
       if (!pick) return;
