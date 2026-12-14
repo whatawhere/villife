@@ -1,4 +1,4 @@
-const CACHE = "villife-shell-1";
+const CACHE = "villife-shell-0.1.7";
 const SHELL = ["/", "/css/app.css"];
 
 self.addEventListener("install", event => {
