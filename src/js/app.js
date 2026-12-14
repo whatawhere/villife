@@ -32,6 +32,9 @@ const homeText = {
     menu_play_next: "Включить следующим", menu_queue_end: "Добавить в очередь",
     menu_add_playlist: "Добавить в плейлист", menu_no_playlists: "Нет плейлистов",
     menu_share: "Поделиться", menu_share_copied: "Ссылка скопирована",
+    menu_pin_liked: "Закрепить любимые", menu_unpin_liked: "Открепить любимые", menu_clear: "Очистить",
+    liked_pinned: "Любимые закреплены", liked_unpinned: "Любимые откреплены", liked_cleared: "Любимые очищены",
+    liked_clear_title: "Очистить любимые?", liked_clear_confirm: "Все треки будут убраны из любимых. Это действие нельзя отменить.",
     menu_artist: "Открыть исполнителя", menu_about: "О треке",
     menu_playlist_added: "Трек добавлен в плейлист", menu_playlist_exists: "Трек уже есть в плейлисте",
     menu_duration: "Длительность", menu_source: "Источник", menu_copy_id: "Скопировать ID",
@@ -70,6 +73,9 @@ const homeText = {
     menu_play_next: "Play next", menu_queue_end: "Add to queue",
     menu_add_playlist: "Add to playlist", menu_no_playlists: "No playlists",
     menu_share: "Share", menu_share_copied: "Link copied",
+    menu_pin_liked: "Pin favorites", menu_unpin_liked: "Unpin favorites", menu_clear: "Clear",
+    liked_pinned: "Favorites pinned", liked_unpinned: "Favorites unpinned", liked_cleared: "Favorites cleared",
+    liked_clear_title: "Clear favorites?", liked_clear_confirm: "Every track will be removed from your favorites. This cannot be undone.",
     menu_artist: "Open artist", menu_about: "About track",
     menu_playlist_added: "Track added to playlist", menu_playlist_exists: "Track is already in this playlist",
     menu_duration: "Duration", menu_source: "Source", menu_copy_id: "Copy ID",
@@ -160,7 +166,7 @@ function recordPlaybackReady() {
   if (values.length > 100) values = values.slice(-100);
   try {
     localStorage.setItem(PLAYBACK_METRICS_KEY, JSON.stringify(values));
-  } catch {}
+  } catch (error) {}
 }
 
 function playbackMetrics() {
@@ -191,7 +197,7 @@ function playbackErrorCount() {
 function recordPlaybackFailure() {
   try {
     localStorage.setItem(PLAYBACK_METRICS_KEY + "_errors", JSON.stringify(playbackErrorCount() + 1));
-  } catch {}
+  } catch (error) {}
 }
 
 window.villifePlaybackMetrics = playbackMetrics;
@@ -386,7 +392,7 @@ function fxRead(key, fallback) {
   }
 }
 function fxWrite(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) {}
 }
 function fxDefault() {
   return { mode: "default", rate: 1, preset: "flat", gains: [0, 0, 0, 0, 0, 0], pre: 0, spatial: 0, echo: 0 };
@@ -522,7 +528,7 @@ function applyFxRate() {
       const keepPitch = fxState.mode === "default" || fxState.mode === "custom";
       element.preservesPitch = keepPitch;
       element.webkitPreservesPitch = keepPitch;
-    } catch {}
+    } catch (error) {}
   });
 }
 
@@ -595,14 +601,14 @@ function fxAddPreset(name, source) {
 
 const fxIcons = {
   slowed: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/></svg>',
-  speed: '<svg viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 8-12h-6z"/></svg>',
-  custom: '<svg viewBox="0 0 24 24"><path d="M4 8h9m5 0h2M4 16h2m5 0h9"/><circle cx="15.5" cy="8" r="2.3"/><circle cx="8.5" cy="16" r="2.3"/></svg>',
-  star: '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.2 6L12 16.8 6.5 19.6l1.2-6L3.2 9.4l6.1-.8z"/></svg>',
-  neutral: '<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>',
-  copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>',
-  trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg>',
-  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
-  bookmark: '<svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg>'
+  speed: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.66953 9.91436L8.73167 5.77133C10.711 3.09327 11.7007 1.75425 12.6241 2.03721C13.5474 2.32018 13.5474 3.96249 13.5474 7.24712V7.55682C13.5474 8.74151 13.5474 9.33386 13.926 9.70541L13.946 9.72466C14.3327 10.0884 14.9492 10.0884 16.1822 10.0884C18.4011 10.0884 19.5106 10.0884 19.8855 10.7613C19.8917 10.7724 19.8977 10.7837 19.9036 10.795C20.2576 11.4784 19.6152 12.3475 18.3304 14.0857L15.2683 18.2287C13.2889 20.9067 12.2992 22.2458 11.3758 21.9628C10.4525 21.6798 10.4525 20.0375 10.4525 16.7528L10.4526 16.4433C10.4526 15.2585 10.4526 14.6662 10.074 14.2946L10.054 14.2754C9.6673 13.9117 9.05079 13.9117 7.81775 13.9117C5.59888 13.9117 4.48945 13.9117 4.1145 13.2387C4.10829 13.2276 4.10225 13.2164 4.09639 13.205C3.74244 12.5217 4.3848 11.6526 5.66953 9.91436Z"/></svg>',
+  custom: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.25 14C10.9069 14 12.25 15.3431 12.25 17C12.25 18.6569 10.9069 20 9.25 20C7.59315 20 6.25 18.6569 6.25 17C6.25 15.3431 7.59315 14 9.25 14Z"/><path d="M14.25 4C12.5931 4 11.25 5.34315 11.25 7C11.25 8.65685 12.5931 10 14.25 10C15.9069 10 17.25 8.65685 17.25 7C17.25 5.34315 15.9069 4 14.25 4Z"/><path d="M8.75 6.20852C9.16421 6.20852 9.5 6.54431 9.5 6.95852C9.5 7.37273 9.16421 7.70852 8.75 7.70852L1.75 7.70852C1.33579 7.70852 1 7.37273 1 6.95852C1 6.54431 1.33579 6.20852 1.75 6.20852H8.75Z"/><path d="M14.75 16.2085C14.3358 16.2085 14 16.5443 14 16.9585C14 17.3727 14.3358 17.7085 14.75 17.7085H21.75C22.1642 17.7085 22.5 17.3727 22.5 16.9585C22.5 16.5443 22.1642 16.2085 21.75 16.2085H14.75Z"/><path d="M1 16.9585C1 16.5443 1.33579 16.2085 1.75 16.2085H3.75C4.16421 16.2085 4.5 16.5443 4.5 16.9585C4.5 17.3727 4.16421 17.7085 3.75 17.7085H1.75C1.33579 17.7085 1 17.3727 1 16.9585Z"/><path d="M21.75 6.20852C22.1642 6.20852 22.5 6.54431 22.5 6.95852C22.5 7.37273 22.1642 7.70852 21.75 7.70852L19.75 7.70852C19.3358 7.70852 19 7.37273 19 6.95852C19 6.54431 19.3358 6.20852 19.75 6.20852H21.75Z"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.15316 5.40838C10.4198 3.13613 11.0531 2 12 2C12.9469 2 13.5802 3.13612 14.8468 5.40837L15.1745 5.99623C15.5345 6.64193 15.7144 6.96479 15.9951 7.17781C16.2757 7.39083 16.6251 7.4699 17.3241 7.62805L17.9605 7.77203C20.4201 8.32856 21.65 8.60682 21.9426 9.54773C22.2352 10.4886 21.3968 11.4691 19.7199 13.4299L19.2861 13.9372C18.8096 14.4944 18.5713 14.773 18.4641 15.1177C18.357 15.4624 18.393 15.8341 18.465 16.5776L18.5306 17.2544C18.7841 19.8706 18.9109 21.1787 18.1449 21.7602C17.3788 22.3417 16.2273 21.8115 13.9243 20.7512L13.3285 20.4768C12.6741 20.1755 12.3469 20.0248 12 20.0248C11.6531 20.0248 11.3259 20.1755 10.6715 20.4768L10.0757 20.7512C7.77268 21.8115 6.62118 22.3417 5.85515 21.7602C5.08912 21.1787 5.21588 19.8706 5.4694 17.2544L5.53498 16.5776C5.60703 15.8341 5.64305 15.4624 5.53586 15.1177C5.42868 14.773 5.19043 14.4944 4.71392 13.9372L4.2801 13.4299C2.60325 11.4691 1.76482 10.4886 2.05742 9.54773C2.35002 8.60682 3.57986 8.32856 6.03954 7.77203L6.67589 7.62805C7.37485 7.4699 7.72433 7.39083 8.00494 7.17781C8.28555 6.96479 8.46553 6.64194 8.82547 5.99623L9.15316 5.40838Z"/></svg>',
+  neutral: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 12.75C3.58579 12.75 3.25 12.4142 3.25 12C3.25 11.5858 3.58579 11.25 4 11.25L20 11.25C20.4142 11.25 20.75 11.5858 20.75 12C20.75 12.4142 20.4142 12.75 20 12.75L4 12.75Z"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.2402 5.61426C17.9551 5.61426 19.3127 5.61431 20.1562 6.46094C20.9998 7.30786 21 8.67127 21 11.3975V16.2168C21 18.9429 20.9998 20.3064 20.1562 21.1533C19.3127 21.9998 17.955 22 15.2402 22H12.3604C9.64515 22 8.2869 22.0002 7.44336 21.1533C6.59984 20.3064 6.60059 18.9429 6.60059 16.2168V11.3975C6.60059 8.67128 6.59984 7.30786 7.44336 6.46094C8.28689 5.61402 9.64506 5.61426 12.3604 5.61426H15.2402Z"/><path d="M15.2402 2C16.7616 2.0001 18.0629 2.94764 18.5898 4.28711C17.7091 4.16822 16.6114 4.16887 15.335 4.16895H12.2656C10.9891 4.16887 9.8886 4.16821 9.00781 4.28711C8.06393 4.41454 7.15966 4.70266 6.42578 5.43945C5.69187 6.17631 5.40523 7.08449 5.27832 8.03223C5.15992 8.91654 5.16008 10.0211 5.16016 11.3027V16.3125C5.1601 17.374 5.16027 18.6502 5.22754 19.5596C3.92032 19.0177 3 17.7249 3 16.2168V10.3789C2.99999 8.60799 3.00049 7.20531 3.14746 6.10742C3.29878 4.97738 3.61751 4.06213 4.33594 3.34082C5.05433 2.61968 5.96542 2.29937 7.09082 2.14746C8.18439 1.99988 9.58168 1.99999 11.3457 2H15.2402Z"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6.52381C3 6.12932 3.32671 5.80952 3.72973 5.80952H8.51787C8.52437 4.9683 8.61554 3.81504 9.45037 3.01668C10.1074 2.38839 11.0081 2 12 2C12.9919 2 13.8926 2.38839 14.5496 3.01668C15.3844 3.81504 15.4756 4.9683 15.4821 5.80952H20.2703C20.6733 5.80952 21 6.12932 21 6.52381C21 6.9183 20.6733 7.2381 20.2703 7.2381H3.72973C3.32671 7.2381 3 6.9183 3 6.52381Z"/><path d="M11.5956 22H12.4044C15.1871 22 16.5785 22 17.4831 21.1141C18.3878 20.2281 18.4803 18.7749 18.6654 15.8685L18.9321 11.6806C19.0326 10.1036 19.0828 9.31511 18.6289 8.81545C18.1751 8.31579 17.4087 8.31579 15.876 8.31579H8.12404C6.59127 8.31579 5.82488 8.31579 5.37105 8.81545C4.91722 9.31511 4.96744 10.1036 5.06788 11.6806L5.33459 15.8685C5.5197 18.7749 5.61225 20.2281 6.51689 21.1141C7.42153 22 8.81289 22 11.5956 22ZM10.2463 12.1885C10.2051 11.7546 9.83753 11.4381 9.42537 11.4815C9.01321 11.5249 8.71251 11.9117 8.75372 12.3456L9.25372 17.6087C9.29494 18.0426 9.66247 18.3591 10.0746 18.3157C10.4868 18.2724 10.7875 17.8855 10.7463 17.4516L10.2463 12.1885ZM14.5746 11.4815C14.9868 11.5249 15.2875 11.9117 15.2463 12.3456L14.7463 17.6087C14.7051 18.0426 14.3375 18.3591 13.9254 18.3157C13.5132 18.2724 13.2125 17.8855 13.2537 17.4516L13.7537 12.1885C13.7949 11.7546 14.1625 11.4381 14.5746 11.4815Z" fill-rule="evenodd" clip-rule="evenodd"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.0205 3.25C12.4347 3.25005 12.7705 3.58582 12.7705 4V11.25H20C20.4142 11.25 20.75 11.5858 20.75 12C20.75 12.4142 20.4142 12.75 20 12.75H12.7705V20C12.7705 20.4142 12.4347 20.75 12.0205 20.75C11.6063 20.75 11.2705 20.4142 11.2705 20V12.75H4C3.58579 12.75 3.25 12.4142 3.25 12C3.25 11.5858 3.58579 11.25 4 11.25H11.2705V4C11.2705 3.58579 11.6063 3.25 12.0205 3.25Z"/></svg>',
+  bookmark: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 11.0975V16.0909C21 19.1875 21 20.7358 20.2659 21.4123C19.9158 21.735 19.4739 21.9377 19.0031 21.9915C18.016 22.1045 16.8633 21.0849 14.5578 19.0458C13.5388 18.1445 13.0292 17.6938 12.4397 17.5751C12.1494 17.5166 11.8506 17.5166 11.5603 17.5751C10.9708 17.6938 10.4612 18.1445 9.44216 19.0458C7.13673 21.0849 5.98402 22.1045 4.99692 21.9915C4.52615 21.9377 4.08421 21.735 3.73411 21.4123C3 20.7358 3 19.1875 3 16.0909V11.0975C3 6.80891 3 4.6646 4.31802 3.3323C5.63604 2 7.75736 2 12 2C16.2426 2 18.364 2 19.682 3.3323C21 4.6646 21 6.80891 21 11.0975ZM8.25 6C8.25 5.58579 8.58579 5.25 9 5.25H15C15.4142 5.25 15.75 5.58579 15.75 6C15.75 6.41421 15.4142 6.75 15 6.75H9C8.58579 6.75 8.25 6.41421 8.25 6Z" fill-rule="evenodd" clip-rule="evenodd"/></svg>'
 };
 
 function fxText() {
@@ -1223,7 +1229,7 @@ function loadLibrary() {
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks : [];
   } catch (error) {
-    console.error(error);
+    console.error("Could not read the saved library.", error);
     return [];
   }
 }
@@ -1238,7 +1244,7 @@ function loadFavorites() {
       vlSyncSchedule();
     return tracks;
   } catch (error) {
-    console.error(error);
+    console.error("Could not read the saved favorites.", error);
     return [];
   }
 }
@@ -1249,7 +1255,7 @@ function loadPlaylists() {
     const playlists = stored ? JSON.parse(stored) : [];
     return Array.isArray(playlists) ? playlists : [];
   } catch (error) {
-    console.error(error);
+    console.error("Could not read the saved playlists.", error);
     return [];
   }
 }
@@ -1260,7 +1266,7 @@ function loadHistory() {
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks.slice(0, 100) : [];
   } catch (error) {
-    console.error(error);
+    console.error("Could not read playback history.", error);
     return [];
   }
 }
@@ -1271,7 +1277,7 @@ function loadWaveFeedback() {
     const data = stored ? JSON.parse(stored) : {};
     return data && typeof data === "object" && !Array.isArray(data) ? data : {};
   } catch (error) {
-    console.error(error);
+    console.error("Could not read wave feedback.", error);
     return {};
   }
 }
@@ -1280,7 +1286,7 @@ function saveWaveFeedback() {
   try {
     localStorage.setItem("wave_feedback", JSON.stringify(waveFeedback));
   } catch (error) {
-    console.error(error);
+    console.error("Could not save wave feedback.", error);
   }
 }
 
@@ -1313,7 +1319,7 @@ function loadNotInterestedTracks() {
     const tracks = stored ? JSON.parse(stored) : [];
     return Array.isArray(tracks) ? tracks : [];
   } catch (error) {
-    console.error(error);
+    console.error("Could not read tracks marked not interested.", error);
     return [];
   }
 }
@@ -1558,6 +1564,7 @@ function applyTheme() {
   const tint = localStorage.getItem("header_tint");
   if (tint && /^#[0-9a-fA-F]{6}$/.test(tint)) document.documentElement.style.setProperty("--header-tint", tint);
   else document.documentElement.style.removeProperty("--header-tint");
+  if (typeof applyFavAccent === "function") applyFavAccent();
   const tintInput = $("settings-header-tint");
   if (tintInput) tintInput.value = tint && /^#[0-9a-fA-F]{6}$/.test(tint) ? tint : "#c88050";
   document.querySelectorAll("[data-theme-accent-choice]").forEach(button => {
@@ -1718,7 +1725,7 @@ function exportLibrary() {
     if (!window.chrome || !window.chrome.webview) throw new Error("Native file dialog is unavailable.");
     window.chrome.webview.postMessage("villife-export:" + data);
   } catch (error) {
-    console.error(error);
+    console.error("Could not export the saved library.", error);
     toast(st("settings_export_error"));
   }
 }
@@ -2756,7 +2763,7 @@ function recordHistory(track) {
     localStorage.setItem("history", JSON.stringify(historyTracks));
     vlSyncSchedule();
   } catch (error) {
-    console.error(error);
+    console.error("Could not save playback history.", error);
     toast(lang === "en" ? "Could not save playback history" : "Не удалось сохранить историю прослушивания");
   }
   if (view === "history") renderHistory();
@@ -2838,6 +2845,10 @@ async function openPlaylist(playlist) {
   $("view-library").style.display = "none";
   $("view-favorites").style.display = "none";
   $("view-profile").style.display = "none";
+  $("view-queue").style.display = "none";
+  $("view-history").style.display = "none";
+  $("view-wave").hidden = true;
+  document.querySelector(".main").classList.remove("wave-open");
   playlistDetail.style.display = "";
   void playlistDetail.offsetWidth;
   playlistDetail.classList.add("is-opening");
@@ -2880,7 +2891,7 @@ async function openPlaylist(playlist) {
       if (!Array.isArray(activePlaylistTracks)) activePlaylistTracks = [];
       playlist.tracks = activePlaylistTracks;
     } catch (error) {
-      console.error(error);
+      console.error("Could not load playlist tracks.", error);
       $("playlist-detail-list").innerHTML = '<div class="detail-empty">' + esc(t("playlist_error")) + "</div>";
       toast(t("playlist_error"));
       return;
@@ -2914,7 +2925,7 @@ async function refreshSpotifyPlaylistTracks(playlist, loadId) {
       try {
         await ensureSpotifyTrackResolved(track);
       } catch (error) {
-        console.error(track.id, error);
+        console.error("Could not refresh imported Spotify track.", track.id, error);
       }
     }
   };
@@ -2946,7 +2957,7 @@ async function refreshSpotifyLibraryTracks() {
       try {
         await ensureSpotifyTrackResolved(track);
       } catch (error) {
-        console.error(track.id, error);
+        console.error("Could not refresh imported Spotify track.", track.id, error);
       }
     }
   };
@@ -2967,6 +2978,10 @@ function closePlaylistDetail() {
   $("view-library").style.display = detailReturnView === "library" ? "" : "none";
   $("view-favorites").style.display = detailReturnView === "favorites" ? "" : "none";
   $("view-profile").style.display = detailReturnView === "profile" ? "" : "none";
+  $("view-queue").style.display = detailReturnView === "queue" ? "" : "none";
+  $("view-history").style.display = detailReturnView === "history" ? "" : "none";
+  $("view-wave").hidden = detailReturnView !== "wave";
+  document.querySelector(".main").classList.toggle("wave-open", detailReturnView === "wave");
 }
 
 let activeArtistTracks = [];
@@ -2989,6 +3004,10 @@ function closeArtist() {
   $("view-library").style.display = detailReturnView === "library" ? "" : "none";
   $("view-favorites").style.display = detailReturnView === "favorites" ? "" : "none";
   $("view-profile").style.display = detailReturnView === "profile" ? "" : "none";
+  $("view-queue").style.display = detailReturnView === "queue" ? "" : "none";
+  $("view-history").style.display = detailReturnView === "history" ? "" : "none";
+  $("view-wave").hidden = detailReturnView !== "wave";
+  document.querySelector(".main").classList.toggle("wave-open", detailReturnView === "wave");
 }
 
 function renderArtistList() {
@@ -3019,6 +3038,11 @@ async function openArtist(url) {
   $("view-library").style.display = "none";
   $("view-favorites").style.display = "none";
   $("view-profile").style.display = "none";
+  $("view-queue").style.display = "none";
+  $("view-history").style.display = "none";
+  $("view-wave").hidden = true;
+  document.querySelector(".main").classList.remove("wave-open");
+  $("artist-detail").closest(".content").scrollTop = 0;
   const artistDetail = $("artist-detail");
   artistDetail.classList.remove("artist-opening");
   void artistDetail.offsetWidth;
@@ -3050,7 +3074,7 @@ async function openArtist(url) {
     warmTracks(activeArtistTracks.slice(0, 3));
   } catch (error) {
     if (loadId !== playlistLoadId) return;
-    console.error(error);
+    console.error("Could not load artist.", error);
     $("artist-list").innerHTML = '<div class="detail-empty">' + esc(t("artist_error")) + "</div>";
     toast(t("artist_error"));
   }
@@ -3093,7 +3117,7 @@ function searchCacheSet(key, value) {
     if (keys.length >= SEARCH_CACHE_LIMIT) delete store[keys[0]];
     store[key] = { t: Date.now(), v: value };
     localStorage.setItem(SEARCH_CACHE_KEY, JSON.stringify(store));
-  } catch {}
+  } catch (error) {}
 }
 
 async function clearVillifeCache() {
@@ -3183,7 +3207,7 @@ function handlePlaybackError(error) {
         toast(t("playback_error"));
       });
       return;
-    } catch {}
+    } catch (failure) {}
   }
   playbackRetrySrc = "";
   console.error("Playback could not start.", error);
@@ -3243,7 +3267,7 @@ async function startTrack(list, index, requestId, preserveQueueList) {
     try {
       await ensureSpotifyTrackResolved(tr);
     } catch (error) {
-      console.error(tr.id, error);
+      console.error("Could not resolve Spotify track before playback.", tr.id, error);
     }
     if (requestId !== playbackRequestId) return;
     if (queue !== list || qIndex !== index) {
@@ -3556,8 +3580,8 @@ function renderPlayer() {
   $("mini-player-artist").textContent = tr.artist || "";
   const miniPlayIcon = $("mini-player-play");
   miniPlayIcon.innerHTML = audio.paused
-    ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.2 5.4C8 4.7 9.2 4.6 10.2 5.2l8.4 5.4c1 .7 1 2.1 0 2.8l-8.4 5.4c-1 .6-2.2.5-3-.2 1.4-2.4 1.4-10.8 0-13.2z"/></svg>'
-    : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5A1.5 1.5 0 0 1 8.5 4h1A1.5 1.5 0 0 1 11 5.5v13A1.5 1.5 0 0 1 9.5 20h-1A1.5 1.5 0 0 1 7 18.5zM13 5.5A1.5 1.5 0 0 1 14.5 4h1A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5z"/></svg>';
+    ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.6 3.05C8.1 3.05 8.5 3.15 8.8 3.25C13 4.6 17 7.3 19.1 9.4C20.4 10.8 20.4 13.2 19.3 14.4C17.1 16.8 13.1 19.4 8.8 20.75C8.5 20.85 8.1 20.95 7.6 20.95C6 20.95 4.7 19.8 4.4 18.2C3.6 14.6 3.6 9.4 4.4 5.8C4.7 4.2 6 3.05 7.6 3.05Z"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.2" y="3.2" width="5.2" height="17.6" rx="2.6"/><rect x="13.6" y="3.2" width="5.2" height="17.6" rx="2.6"/></svg>';
   miniPlayIcon.setAttribute("aria-label", audio.paused ? "Воспроизвести" : "Пауза");
   setAmbientArtwork(tr.artwork);
   renderNowPlayingTrack(tr);
@@ -3575,8 +3599,8 @@ function renderPlayer() {
     idChip.style.display = "none";
   }
   $("pl-icon").innerHTML = audio.paused
-    ? '<path d="M6.5 4.8C6.5 3.6 7.8 2.9 8.8 3.5L19.2 10.7C20.1 11.3 20.1 12.7 19.2 13.3L8.8 20.5C7.8 21.1 6.5 20.4 6.5 19.2V4.8Z"/>'
-    : '<rect x="6" y="4" width="4.5" height="16" rx="1.8"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.8"/>';
+    ? '<path d="M7.6 3.05C8.1 3.05 8.5 3.15 8.8 3.25C13 4.6 17 7.3 19.1 9.4C20.4 10.8 20.4 13.2 19.3 14.4C17.1 16.8 13.1 19.4 8.8 20.75C8.5 20.85 8.1 20.95 7.6 20.95C6 20.95 4.7 19.8 4.4 18.2C3.6 14.6 3.6 9.4 4.4 5.8C4.7 4.2 6 3.05 7.6 3.05Z"/>'
+    : '<rect x="5.2" y="3.2" width="5.2" height="17.6" rx="2.6"/><rect x="13.6" y="3.2" width="5.2" height="17.6" rx="2.6"/>';
   updateDiscordPresence();
 }
 
@@ -3600,7 +3624,7 @@ function setAmbientArtwork(url) {
     $("ambient-background").classList.add("has-artwork");
   };
   image.onerror = () => {
-    console.error(url);
+    console.error("Could not load track artwork for the background.", url);
     if (ambientArtwork === url) ambientArtwork = "";
   };
   image.src = url;
@@ -3615,10 +3639,32 @@ function syncNowPlayingLike() {
   button.classList.toggle("is-liked", !!track && isFavorite(track));
 }
 
+let nowPlayingArtKey = "";
+let nowPlayingArtToken = 0;
+
 function renderNowPlayingTrack(track) {
-  $("now-playing-art").innerHTML = artHtml(track);
-  $("now-playing-title").textContent = track.title || "";
-  $("now-playing-artist").innerHTML = artistHtml(track);
+  const artEl = $("now-playing-art");
+  const bannerKey = window.vlTrackBanner ? window.vlTrackBanner(track).length : 0;
+  const artKey = (track.artwork || "") + "|" + (Array.isArray(track.tracks) ? track.tracks.length : 0) + "|" + bannerKey;
+  if (artKey !== nowPlayingArtKey || !artEl.firstChild) {
+    nowPlayingArtKey = artKey;
+    const token = ++nowPlayingArtToken;
+    const html = artHtml(track);
+    if (track.artwork && artEl.firstChild) {
+      const probe = new Image();
+      const apply = () => { if (token === nowPlayingArtToken) artEl.innerHTML = html; };
+      probe.onload = apply;
+      probe.onerror = apply;
+      probe.src = bannerKey ? window.vlTrackBanner(track) : track.artwork;
+      if (probe.complete) apply();
+    } else artEl.innerHTML = html;
+  }
+  const titleEl = $("now-playing-title");
+  const nextTitle = track.title || "";
+  if (titleEl.textContent !== nextTitle) titleEl.textContent = nextTitle;
+  const artistEl = $("now-playing-artist");
+  const nextArtist = artistHtml(track);
+  if (artistEl.innerHTML !== nextArtist) artistEl.innerHTML = nextArtist;
   syncNowPlayingLike();
   $("np-panel-lyrics-heading").textContent = lang === "en" ? "Lyrics" : "Текст песни";
   $("pl-open-now-playing").title = lang === "en" ? "Lyrics" : "Текст песни";
@@ -3739,7 +3785,7 @@ function loadTrackLyrics(track) {
     renderLyrics(data, true);
   }).catch(error => {
     if (requestId !== lyricsRequestId || activeLyricsTrackId !== track.id) return;
-    console.error(track.id, error);
+    console.error("Could not load lyrics from LRCLIB.", track.id, error);
     lyricsMessage(lang === "en" ? "Could not load lyrics. Check your internet connection." : "Не удалось загрузить текст. Проверь подключение к интернету.");
   });
 }
@@ -4042,7 +4088,7 @@ function updateDiscordPresence() {
   try {
     window.chrome.webview.postMessage("villife-discord:" + JSON.stringify(message));
   } catch (error) {
-    console.error(error);
+    console.error("Could not update Discord Rich Presence.", error);
   }
 }
 
@@ -4067,7 +4113,7 @@ function updateMediaPosition(force) {
       position: Math.min(currentTime, duration)
     });
   } catch (error) {
-    console.error(error);
+    console.error("Could not update the system playback position.", error);
     return;
   }
   lastPositionUpdate = now;
@@ -4309,7 +4355,7 @@ async function resolveSpotifyTrack(metadata, fetchCanonicalMetadata) {
         encodeURIComponent(String(metadata.id || "").replace(/^spotify:/, "")));
       canonicalMetadataLoaded = true;
     } catch (error) {
-      console.error(metadata.id, error);
+      console.error("Could not load canonical Spotify track metadata.", metadata.id, error);
     }
   }
   let match = null;
@@ -4330,7 +4376,7 @@ async function resolveSpotifyTrack(metadata, fetchCanonicalMetadata) {
       if (Array.isArray(titleCandidates)) match = matchSpotifyTrack(spotifyTrack, titleCandidates);
     }
   } catch (error) {
-    console.error(metadata.id, error);
+    console.error("Could not match Spotify track on SoundCloud.", metadata.id, error);
   }
   return {
     id: spotifyTrack.id,
@@ -4382,7 +4428,7 @@ async function importSpotifyPlaylist(id, onProgress) {
       try {
         tracks[index] = await resolveSpotifyTrack(sourceTracks[index], true);
       } catch (error) {
-        console.error(sourceTracks[index].id, error);
+        console.error("Could not import Spotify playlist track.", sourceTracks[index].id, error);
         tracks[index] = sourceTracks[index];
       }
       completed++;
@@ -5307,12 +5353,33 @@ document.querySelectorAll("[data-theme-accent-choice]").forEach(button => {
   });
 });
 
+function applyFavAccent() {
+  const root = document.documentElement;
+  const accent = localStorage.getItem("accent") || "default";
+  const tint = localStorage.getItem("header_tint");
+  let hsl = themeAccentColors[accent] || null;
+  if (!hsl && tint && /^#[0-9a-fA-F]{6}$/.test(tint)) {
+    const r = parseInt(tint.slice(1, 3), 16) / 255, g = parseInt(tint.slice(3, 5), 16) / 255, b = parseInt(tint.slice(5, 7), 16) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    let h = 0, sat = 0;
+    if (d) {
+      sat = d / (1 - Math.abs(2 * l - 1));
+      h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h = Math.round(h * 60 + 360) % 360;
+    }
+    hsl = h + " " + Math.max(60, Math.round(sat * 100)) + "% 50%";
+  }
+  root.style.setProperty("--fav-accent", hsl || "345 90% 45%");
+}
+applyFavAccent();
+
 const headerTintInput = $("settings-header-tint");
 if (headerTintInput) {
   headerTintInput.addEventListener("input", () => {
     if (!/^#[0-9a-fA-F]{6}$/.test(headerTintInput.value)) return;
     localStorage.setItem("header_tint", headerTintInput.value);
     document.documentElement.style.setProperty("--header-tint", headerTintInput.value);
+    applyFavAccent();
   });
 }
 
@@ -5454,7 +5521,7 @@ $("search-input").addEventListener("input", e => {
     if ($("artist-detail").style.display !== "none") closeArtist();
     if (view !== "search") showView("search");
     doSearch(q);
-  }, 320);
+  }, 140);
 });
 
 $("discover-recent-list").addEventListener("click", event => {
@@ -6144,7 +6211,7 @@ function bindAudioEvents(element) {
       const at = audio.currentTime;
       audio.src = src;
       audio.load();
-      if (at > 0) audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = at; } catch {} }, { once: true });
+      if (at > 0) audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = at; } catch (error) {} }, { once: true });
       audio.play().catch(() => {});
     }, 8000);
   }));
@@ -6309,19 +6376,70 @@ function addTrackToPlaylist(playlist, track) {
   }
 }
 
-function trackShareLink(track) {
-  if (track.url) return track.url;
-  if (track.source === "spotify" && track.id)
-    return "https://open.spotify.com/track/" + String(track.id).replace(/^spotify:/, "");
-  return "";
+const SHARE_ORIGIN = "https://villife.org";
+const SHARE_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+function shareHash(text, length) {
+  let out = "";
+  let round = 1;
+  while (out.length < length) {
+    let a = 0xdeadbeef ^ Math.imul(round, 2654435761);
+    let b = 0x41c6ce57 ^ Math.imul(round, 1597334677);
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      a = Math.imul(a ^ code, 2654435761);
+      b = Math.imul(b ^ code, 1597334677);
+    }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    let value = (a ^ b) >>> 0;
+    for (let i = 0; i < 5 && out.length < length; i++) {
+      out += SHARE_ALPHABET[value % SHARE_ALPHABET.length];
+      value = Math.floor(value / SHARE_ALPHABET.length);
+    }
+    round++;
+  }
+  return out;
 }
 
-function shareTrack(track) {
-  const link = trackShareLink(track);
+function trackShareId(track) {
+  const key = track.id ? String(track.id) : (track.title || "") + "|" + (track.artist || "");
+  return shareHash("t|" + (track.source || "") + "|" + key, 23);
+}
+
+function trackShareLink(track) {
+  if (!track) return "";
+  return SHARE_ORIGIN + "/track/" + trackShareId(track);
+}
+
+function likedShareId() {
+  let id = "";
+  try { id = localStorage.getItem("vl_liked_share_id") || ""; } catch (error) {}
+  if (!/^lk\.[0-9a-f-]{36}$/.test(id)) {
+    const uuid = window.crypto && crypto.randomUUID
+      ? crypto.randomUUID()
+      : "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+    id = "lk." + uuid;
+    try { localStorage.setItem("vl_liked_share_id", id); } catch (error) {}
+  }
+  return id;
+}
+
+function playlistShareLink(playlist) {
+  if (!playlist) return "";
+  if (playlist.isFavorites) return SHARE_ORIGIN + "/playlists/" + likedShareId();
+  return SHARE_ORIGIN + "/playlists/h" + shareHash("p|" + (playlist.source || "") + "|" + (playlist.id || playlist.title || ""), 24);
+}
+
+function copyShareLink(link) {
   if (!link) return;
   navigator.clipboard.writeText(link)
     .then(() => toast(ht("menu_share_copied")))
     .catch(() => {});
+}
+
+function shareTrack(track) {
+  copyShareLink(trackShareLink(track));
 }
 
 function openTrackArtist(track) {
@@ -6438,7 +6556,8 @@ const VL_DEFAULTS = {
   normalize: "off", mono: "off", muffle: "off", output: "", add_to_playlist: "end", power_save: "off", font: "brand",
   history: "on", sync: "on", profile_top: "on", profile_playlists: "on", toasts: "on", track_toast: "off",
   discord: "on", title_track: "off", pl_bar: "normal", pl_time: "on", pl_cover: "m", restore: "none",
-  mini_opacity: "100", mini_size: "normal", mini_nav: "on", custom_css: "", global_keys: "on", auto_update: "on"
+  mini_opacity: "100", mini_size: "normal", mini_nav: "on", custom_css: "", global_keys: "on", auto_update: "on",
+  ui_scale: "100", ui_weight: "400", ui_radius: "10", popup_blur: "24", scrollbars: "off", fs_bg: "on", fs_bg_blur: "54", fs_bg_bright: "72", fs_bg_speed: "54"
 };
 const L = value => (value && typeof value === "object") ? (value[lang === "en" ? "en" : "ru"] || value.ru) : value;
 
@@ -6451,41 +6570,41 @@ function vlGet(key) {
   }
 }
 function vlPut(key, value) {
-  try { localStorage.setItem("vl_s_" + key, String(value)); } catch {}
+  try { localStorage.setItem("vl_s_" + key, String(value)); } catch (error) {}
   vlApply(key);
 }
 
 const VL_ICONS = {
-  dot: '<circle cx="12" cy="12" r="3"/>',
-  person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
-  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-  shield: '<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
-  chart: '<path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/>',
-  bell: '<path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
-  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
-  audio: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/>',
-  storage: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/>',
-  plug: '<path d="M9 3v5m6-5v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5"/>',
-  keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7 14h10"/>',
-  import: '<path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
-  info: '<circle cx="12" cy="12" r="10"/><path d="M12 11v5m0-8h.01"/>',
-  look: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
-  player: '<rect x="3.5" y="3.5" width="17" height="17" rx="5.5"/><path d="M10.2 8.8v6.4l5-3.2z" fill="currentColor"/>',
-  mini: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><rect x="12" y="11.2" width="6" height="4.3" rx="1.1"/>',
-  brush: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4a3.6 3.6 0 0 0 3.6-3.6C21 7.3 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
-  workshop: '<path d="M12 3 4 7.4v9.2L12 21l8-4.4V7.4z"/><path d="m4 7.4 8 4.4 8-4.4M12 11.8V21"/>',
-  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
-  sliders: '<path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
-  trash: '<path d="M3 6h18m-2 0-.9 14H5.9L5 6m4 0V4h6v2m-5 4v6m4-6v6"/>',
-  sync: '<path d="M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5M4 13a8 8 0 0 0 14 4l2-2m0 5v-5h-5"/>',
-  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
-  text: '<path d="M4 7V5h16v2M9 20h6M12 5v15"/>',
-  code: '<path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-10-2 12"/>',
-  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/>'
+  dot: '<path d="M14.25 12C14.25 11.0335 15.0335 10.25 16 10.25C16.9665 10.25 17.75 11.0335 17.75 12C17.75 12.9665 16.9665 13.75 16 13.75C15.0335 13.75 14.25 12.9665 14.25 12Z"/><path d="M8 13.75C8.9665 13.75 9.75 12.9665 9.75 12C9.75 11.0335 8.9665 10.25 8 10.25C7.0335 10.25 6.25 11.0335 6.25 12C6.25 12.9665 7.0335 13.75 8 13.75Z"/><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM13.2609 13.75C12.9375 13.2449 12.75 12.6443 12.75 12C12.75 10.2051 14.2051 8.75 16 8.75C17.7949 8.75 19.25 10.2051 19.25 12C19.25 13.7949 17.7949 15.25 16 15.25H8C6.20507 15.25 4.75 13.7949 4.75 12C4.75 10.2051 6.20507 8.75 8 8.75C9.79493 8.75 11.25 10.2051 11.25 12C11.25 12.6443 11.0625 13.2449 10.7391 13.75H13.2609Z" fill-rule="evenodd" clip-rule="evenodd"/>',
+  person: '<path d="M12 13C15.866 13 19 14.7909 19 17C19 19.2091 15.866 21 12 21C8.13401 21 5 19.2091 5 17C5 14.7909 8.13401 13 12 13Z"/><path d="M12 2C14.2091 2 16 3.79086 16 6C16 8.20914 14.2091 10 12 10C9.79086 10 8 8.20914 8 6C8 3.79086 9.79086 2 12 2Z"/>',
+  lock: '<path d="M5.25 10.0546V8C5.25 4.27208 8.27208 1.25 12 1.25C15.7279 1.25 18.75 4.27208 18.75 8V10.0546C19.8648 10.1379 20.5907 10.348 21.1213 10.8787C22 11.7574 22 13.1716 22 16C22 18.8284 22 20.2426 21.1213 21.1213C20.2426 22 18.8284 22 16 22H8C5.17157 22 3.75736 22 2.87868 21.1213C2 20.2426 2 18.8284 2 16C2 13.1716 2 11.7574 2.87868 10.8787C3.40931 10.348 4.13525 10.1379 5.25 10.0546ZM6.75 8C6.75 5.10051 9.10051 2.75 12 2.75C14.8995 2.75 17.25 5.10051 17.25 8V10.0036C16.867 10 16.4515 10 16 10H8C7.54849 10 7.13301 10 6.75 10.0036V8Z" fill-rule="evenodd" clip-rule="evenodd"/>',
+  shield: '<path d="M3.37752 5.08241C3 5.62028 3 7.21907 3 10.4167V11.9914C3 17.6294 7.23896 20.3655 9.89856 21.5273C10.62 21.8424 10.9807 22 12 22C13.0193 22 13.38 21.8424 14.1014 21.5273C16.761 20.3655 21 17.6294 21 11.9914V10.4167C21 7.21907 21 5.62028 20.6225 5.08241C20.245 4.54454 18.7417 4.02996 15.7351 3.00079L15.1623 2.80472C13.595 2.26824 12.8114 2 12 2C11.1886 2 10.405 2.26824 8.83772 2.80472L8.26491 3.00079C5.25832 4.02996 3.75503 4.54454 3.37752 5.08241ZM15.0595 10.4995C15.3353 10.1905 15.3085 9.71642 14.9995 9.44055C14.6905 9.16467 14.2164 9.19151 13.9405 9.50049L10.9286 12.8739L10.0595 11.9005C9.78358 11.5915 9.30947 11.5647 9.00049 11.8405C8.69151 12.1164 8.66467 12.5905 8.94055 12.8995L10.3691 14.4995C10.5114 14.6589 10.7149 14.75 10.9286 14.75C11.1422 14.75 11.3457 14.6589 11.488 14.4995L15.0595 10.4995Z" fill-rule="evenodd" clip-rule="evenodd"/>',
+  chart: '<path d="M17.2929 2.29289C17 2.58579 17 3.05719 17 4V17C17 17.9428 17 18.4142 17.2929 18.7071C17.5858 19 18.0572 19 19 19C19.9428 19 20.4142 19 20.7071 18.7071C21 18.4142 21 17.9428 21 17V4C21 3.05719 21 2.58579 20.7071 2.29289C20.4142 2 19.9428 2 19 2C18.0572 2 17.5858 2 17.2929 2.29289Z"/><path d="M10 7C10 6.05719 10 5.58579 10.2929 5.29289C10.5858 5 11.0572 5 12 5C12.9428 5 13.4142 5 13.7071 5.29289C14 5.58579 14 6.05719 14 7V17C14 17.9428 14 18.4142 13.7071 18.7071C13.4142 19 12.9428 19 12 19C11.0572 19 10.5858 19 10.2929 18.7071C10 18.4142 10 17.9428 10 17V7Z"/><path d="M3.29289 9.29289C3 9.58579 3 10.0572 3 11V17C3 17.9428 3 18.4142 3.29289 18.7071C3.58579 19 4.05719 19 5 19C5.94281 19 6.41421 19 6.70711 18.7071C7 18.4142 7 17.9428 7 17V11C7 10.0572 7 9.58579 6.70711 9.29289C6.41421 9 5.94281 9 5 9C4.05719 9 3.58579 9 3.29289 9.29289Z"/><path d="M3 21.25C2.58579 21.25 2.25 21.5858 2.25 22C2.25 22.4142 2.58579 22.75 3 22.75H21C21.4142 22.75 21.75 22.4142 21.75 22C21.75 21.5858 21.4142 21.25 21 21.25H3Z"/>',
+  bell: '<path d="M8.35179 20.2418C9.19288 21.311 10.5142 22 12 22C13.4858 22 14.8071 21.311 15.6482 20.2418C13.2264 20.57 10.7736 20.57 8.35179 20.2418Z"/><path d="M18.7491 9V9.7041C18.7491 10.5491 18.9903 11.3752 19.4422 12.0782L20.5496 13.8012C21.5612 15.3749 20.789 17.5139 19.0296 18.0116C14.4273 19.3134 9.57274 19.3134 4.97036 18.0116C3.21105 17.5139 2.43882 15.3749 3.45036 13.8012L4.5578 12.0782C5.00972 11.3752 5.25087 10.5491 5.25087 9.7041V9C5.25087 5.13401 8.27256 2 12 2C15.7274 2 18.7491 5.13401 18.7491 9Z"/>',
+  gear: '<path d="M14.2788 2.15224C13.9085 2 13.439 2 12.5 2C11.561 2 11.0915 2 10.7212 2.15224C10.2274 2.35523 9.83509 2.74458 9.63056 3.23463C9.53719 3.45834 9.50065 3.7185 9.48635 4.09799C9.46534 4.65568 9.17716 5.17189 8.69017 5.45093C8.20318 5.72996 7.60864 5.71954 7.11149 5.45876C6.77318 5.2813 6.52789 5.18262 6.28599 5.15102C5.75609 5.08178 5.22018 5.22429 4.79616 5.5472C4.47814 5.78938 4.24339 6.1929 3.7739 6.99993C3.30441 7.80697 3.06967 8.21048 3.01735 8.60491C2.94758 9.1308 3.09118 9.66266 3.41655 10.0835C3.56506 10.2756 3.77377 10.437 4.0977 10.639C4.57391 10.936 4.88032 11.4419 4.88029 12C4.88026 12.5581 4.57386 13.0639 4.0977 13.3608C3.77372 13.5629 3.56497 13.7244 3.41645 13.9165C3.09108 14.3373 2.94749 14.8691 3.01725 15.395C3.06957 15.7894 3.30432 16.193 3.7738 17C4.24329 17.807 4.47804 18.2106 4.79606 18.4527C5.22008 18.7756 5.75599 18.9181 6.28589 18.8489C6.52778 18.8173 6.77305 18.7186 7.11133 18.5412C7.60852 18.2804 8.2031 18.27 8.69012 18.549C9.17714 18.8281 9.46533 19.3443 9.48635 19.9021C9.50065 20.2815 9.53719 20.5417 9.63056 20.7654C9.83509 21.2554 10.2274 21.6448 10.7212 21.8478C11.0915 22 11.561 22 12.5 22C13.439 22 13.9085 22 14.2788 21.8478C14.7726 21.6448 15.1649 21.2554 15.3694 20.7654C15.4628 20.5417 15.4994 20.2815 15.5137 19.902C15.5347 19.3443 15.8228 18.8281 16.3098 18.549C16.7968 18.2699 17.3914 18.2804 17.8886 18.5412C18.2269 18.7186 18.4721 18.8172 18.714 18.8488C19.2439 18.9181 19.7798 18.7756 20.2038 18.4527C20.5219 18.2105 20.7566 17.807 21.2261 16.9999C21.6956 16.1929 21.9303 15.7894 21.9827 15.395C22.0524 14.8691 21.9088 14.3372 21.5835 13.9164C21.4349 13.7243 21.2262 13.5628 20.9022 13.3608C20.4261 13.0639 20.1197 12.558 20.1197 11.9999C20.1197 11.4418 20.4261 10.9361 20.9022 10.6392C21.2263 10.4371 21.435 10.2757 21.5836 10.0835C21.9089 9.66273 22.0525 9.13087 21.9828 8.60497C21.9304 8.21055 21.6957 7.80703 21.2262 7C20.7567 6.19297 20.522 5.78945 20.2039 5.54727C19.7799 5.22436 19.244 5.08185 18.7141 5.15109C18.4722 5.18269 18.2269 5.28136 17.8887 5.4588C17.3915 5.71959 16.7969 5.73002 16.3099 5.45096C15.8229 5.17191 15.5347 4.65566 15.5136 4.09794C15.4993 3.71848 15.4628 3.45833 15.3694 3.23463C15.1649 2.74458 14.7726 2.35523 14.2788 2.15224ZM12.5 15C14.1695 15 15.5228 13.6569 15.5228 12C15.5228 10.3431 14.1695 9 12.5 9C10.8305 9 9.47716 10.3431 9.47716 12C9.47716 13.6569 10.8305 15 12.5 15Z" fill-rule="evenodd" clip-rule="evenodd"/>',
+  audio: '<path d="M9.64844 6.19164C11.9868 4.54764 13.1563 3.72547 14.1377 4.08227C14.3259 4.15074 14.5082 4.2504 14.6709 4.37231C15.5192 5.00819 15.584 6.48716 15.7129 9.44555C15.7606 10.541 15.793 11.4787 15.793 12.0002C15.793 12.5218 15.7606 13.4594 15.7129 14.5549C15.584 17.5133 15.5192 18.9923 14.6709 19.6282C14.5082 19.7501 14.3259 19.8497 14.1377 19.9182C13.1563 20.275 11.9868 19.4528 9.64844 17.8088C9.05567 17.3921 8.75916 17.1838 8.42871 17.0627C8.36014 17.0376 8.29091 17.0146 8.2207 16.9954C7.88238 16.9025 7.52711 16.9026 6.81738 16.9026C4.83047 16.9026 3.83649 16.9029 3.08398 16.2678C2.94663 16.1519 2.78259 15.9801 2.6709 15.8362C2.05918 15.0477 2.04026 14.1264 2.00293 12.2844C2.00097 12.1878 2 12.0929 2 12.0002C2 11.9076 2.00097 11.8127 2.00293 11.7161C2.04026 9.87406 2.05918 8.95276 2.6709 8.1643C2.78259 8.02038 2.94663 7.84862 3.08398 7.73266C3.83649 7.09753 4.83047 7.09789 6.81738 7.09789C7.52711 7.09789 7.88238 7.098 8.2207 7.00512C8.29091 6.98584 8.36014 6.96285 8.42871 6.93774C8.75916 6.81667 9.05567 6.6084 9.64844 6.19164Z"/><path d="M19.2744 5.42406C19.5925 5.15898 20.0658 5.2018 20.3311 5.51977L19.8369 5.93188C20.3264 5.524 20.332 5.52077 20.332 5.52074L20.3369 5.5266C20.339 5.52917 20.341 5.53294 20.3438 5.53637C20.3494 5.54342 20.357 5.55207 20.3652 5.56274C20.3819 5.58427 20.4037 5.61322 20.4297 5.64965C20.4819 5.72277 20.5519 5.82636 20.6328 5.96117C20.7947 6.23097 21.0014 6.62684 21.2051 7.15649C21.6132 8.21784 22.0049 9.80904 22.0049 12.0002C22.0049 14.1914 21.6132 15.7826 21.2051 16.844C21.0014 17.3736 20.7947 17.7695 20.6328 18.0393C20.5519 18.1741 20.4819 18.2777 20.4297 18.3508C20.4037 18.3873 20.3819 18.4162 20.3652 18.4377C20.357 18.4484 20.3494 18.457 20.3438 18.4641C20.341 18.4675 20.339 18.4713 20.3369 18.4739L20.332 18.4788C20.3308 18.4779 20.3046 18.4584 19.7549 18.0002L20.3311 18.4807C20.0659 18.7987 19.5926 18.8415 19.2744 18.5764C18.9762 18.3277 18.9201 17.8963 19.1328 17.5813L19.1748 17.5256L19.1758 17.5237L19.1777 17.5217L19.1787 17.5198C19.1841 17.5128 19.1944 17.4991 19.209 17.4788C19.2387 17.4371 19.2861 17.3671 19.3457 17.2678C19.4651 17.0689 19.6335 16.7511 19.8047 16.3059C20.1465 15.4173 20.5049 14.0086 20.5049 12.0002C20.5049 9.99187 20.1465 8.58319 19.8047 7.69457C19.6335 7.2494 19.4651 6.93158 19.3457 6.73266C19.2861 6.6334 19.2387 6.56336 19.209 6.52172L19.1787 6.48071L19.1328 6.41918C18.9201 6.10411 18.9762 5.67273 19.2744 5.42406Z"/><path d="M17.7568 8.41625C18.0897 8.21905 18.5103 8.34655 18.6953 8.70141V8.70336L18.6963 8.70434L18.6982 8.70727L18.7012 8.7141L18.71 8.73266C18.7166 8.74638 18.725 8.7635 18.7344 8.78442C18.7532 8.8266 18.7776 8.88418 18.8047 8.95629C18.8588 9.10056 18.9254 9.30584 18.9902 9.57543C19.1201 10.1156 19.2412 10.9122 19.2412 12.0002C19.2412 13.0886 19.1201 13.8858 18.9902 14.426C18.9254 14.6958 18.8588 14.9009 18.8047 15.0452C18.7777 15.1172 18.7532 15.1739 18.7344 15.2161C18.725 15.2371 18.7166 15.255 18.71 15.2688L18.7012 15.2864L18.6982 15.2932L18.6963 15.2961L18.6953 15.2981C18.6924 15.2966 18.6521 15.2736 18.0918 14.9416L18.6953 15.2981C18.5103 15.6531 18.0898 15.7824 17.7568 15.5852C17.4268 15.3896 17.3062 14.9475 17.4844 14.594L17.4893 14.5842C17.4955 14.5701 17.5075 14.5419 17.5234 14.4993C17.5555 14.4137 17.6042 14.2689 17.6543 14.0608C17.7543 13.645 17.8623 12.9707 17.8623 12.0002C17.8623 11.0302 17.7542 10.3565 17.6543 9.94067C17.6042 9.73252 17.5555 9.5877 17.5234 9.50219C17.5074 9.45954 17.4956 9.43138 17.4893 9.41723L17.4844 9.40746C17.3062 9.05402 17.4269 8.61191 17.7568 8.41625Z"/>',
+  storage: '<path d="M20 18C20 20.2091 16.4183 22 12 22C7.58172 22 4 20.2091 4 18V13.974C4.50221 14.5906 5.21495 15.1029 6.00774 15.4992C7.58004 16.2854 9.69967 16.75 12 16.75C14.3003 16.75 16.42 16.2854 17.9923 15.4992C18.7851 15.1029 19.4978 14.5906 20 13.974V18Z"/><path d="M12 10.75C14.3003 10.75 16.42 10.2854 17.9923 9.49925C18.7851 9.10285 19.4978 8.59059 20 7.97397V12C20 12.5 18.2143 13.5911 17.3214 14.1576C15.9983 14.8192 14.118 15.25 12 15.25C9.88205 15.25 8.00168 14.8192 6.67856 14.1576C5.5 13.5683 4 12.5 4 12V7.97397C4.50221 8.59059 5.21495 9.10285 6.00774 9.49925C7.58004 10.2854 9.69967 10.75 12 10.75Z"/><path d="M17.3214 8.15761C15.9983 8.81917 14.118 9.25 12 9.25C9.88205 9.25 8.00168 8.81917 6.67856 8.15761C6.16384 7.95596 5.00637 7.31492 4.2015 6.27935C4.06454 6.10313 4.00576 5.87853 4.03988 5.65798C4.06283 5.50969 4.0948 5.35695 4.13578 5.26226C4.82815 3.40554 8.0858 2 12 2C15.9142 2 19.1718 3.40554 19.8642 5.26226C19.9052 5.35695 19.9372 5.50969 19.9601 5.65798C19.9942 5.87853 19.9355 6.10313 19.7985 6.27935C18.9936 7.31492 17.8362 7.95596 17.3214 8.15761Z"/>',
+  plug: '<path d="M1.25 9C1.25 5.27208 4.27208 2.25 8 2.25H12C15.7279 2.25 18.75 5.27208 18.75 9C18.75 12.7279 15.7279 15.75 12 15.75H10C9.58579 15.75 9.25 15.4142 9.25 15C9.25 14.5858 9.58579 14.25 10 14.25H12C14.8995 14.25 17.25 11.8995 17.25 9C17.25 6.10051 14.8995 3.75 12 3.75H8C5.10051 3.75 2.75 6.10051 2.75 9C2.75 10.3451 3.25487 11.5705 4.08664 12.4998C4.36288 12.8085 4.33662 13.2826 4.02797 13.5589C3.71933 13.8351 3.24518 13.8088 2.96894 13.5002C1.90054 12.3065 1.25 10.7283 1.25 9ZM12 9.75C9.10051 9.75 6.75 12.1005 6.75 15C6.75 17.8995 9.10051 20.25 12 20.25H16C18.8995 20.25 21.25 17.8995 21.25 15C21.25 13.6549 20.7451 12.4295 19.9134 11.5002C19.6371 11.1915 19.6634 10.7174 19.972 10.4411C20.2807 10.1649 20.7548 10.1912 21.0311 10.4998C22.0995 11.6935 22.75 13.2717 22.75 15C22.75 18.7279 19.7279 21.75 16 21.75H12C8.27208 21.75 5.25 18.7279 5.25 15C5.25 11.2721 8.27208 8.25 12 8.25H14C14.4142 8.25 14.75 8.58579 14.75 9C14.75 9.41421 14.4142 9.75 14 9.75H12Z" fill-rule="evenodd" clip-rule="evenodd"/>',
+  keyboard: '<path d="M8 5H16C18.8284 5 20.2426 5 21.1213 5.87868C22 6.75736 22 8.17157 22 11V13C22 15.8284 22 17.2426 21.1213 18.1213C20.2426 19 18.8284 19 16 19H8C5.17157 19 3.75736 19 2.87868 18.1213C2 17.2426 2 15.8284 2 13V11C2 8.17157 2 6.75736 2.87868 5.87868C3.75736 5 5.17157 5 8 5ZM6 10C6.55228 10 7 9.55228 7 9C7 8.44772 6.55228 8 6 8C5.44772 8 5 8.44772 5 9C5 9.55228 5.44772 10 6 10ZM6 13C6.55228 13 7 12.5523 7 12C7 11.4477 6.55228 11 6 11C5.44772 11 5 11.4477 5 12C5 12.5523 5.44772 13 6 13ZM9 13C9.55228 13 10 12.5523 10 12C10 11.4477 9.55228 11 9 11C8.44772 11 8 11.4477 8 12C8 12.5523 8.44772 13 9 13ZM9 10C9.55228 10 10 9.55228 10 9C10 8.44772 9.55228 8 9 8C8.44772 8 8 8.44772 8 9C8 9.55228 8.44772 10 9 10ZM12 10C12.5523 10 13 9.55228 13 9C13 8.44772 12.5523 8 12 8C11.4477 8 11 8.44772 11 9C11 9.55228 11.4477 10 12 10ZM12 13C12.5523 13 13 12.5523 13 12C13 11.4477 12.5523 11 12 11C11.4477 11 11 11.4477 11 12C11 12.5523 11.4477 13 12 13ZM15 10C15.5523 10 16 9.55228 16 9C16 8.44772 15.5523 8 15 8C14.4477 8 14 8.44772 14 9C14 9.55228 14.4477 10 15 10ZM15 13C15.5523 13 16 12.5523 16 12C16 11.4477 15.5523 11 15 11C14.4477 11 14 11.4477 14 12C14 12.5523 14.4477 13 15 13ZM18 10C18.5523 10 19 9.55228 19 9C19 8.44772 18.5523 8 18 8C17.4477 8 17 8.44772 17 9C17 9.55228 17.4477 10 18 10ZM18 13C18.5523 13 19 12.5523 19 12C19 11.4477 18.5523 11 18 11C17.4477 11 17 11.4477 17 12C17 12.5523 17.4477 13 18 13ZM17.75 16C17.75 16.4142 17.4142 16.75 17 16.75H7C6.58579 16.75 6.25 16.4142 6.25 16C6.25 15.5858 6.58579 15.25 7 15.25H17C17.4142 15.25 17.75 15.5858 17.75 16Z" fill-rule="evenodd" clip-rule="evenodd"/>',
+  import: '<path d="M15.5303 10.4697C15.2374 10.1768 14.7626 10.1768 14.4697 10.4697L12.75 12.1893V4C12.75 3.58579 12.4142 3.25 12 3.25C11.5858 3.25 11.25 3.58579 11.25 4L11.25 12.1893L9.53033 10.4697C9.23744 10.1768 8.76256 10.1768 8.46967 10.4697C8.17678 10.7626 8.17678 11.2374 8.46967 11.5303L11.4697 14.5303C11.7626 14.8232 12.2374 14.8232 12.5303 14.5303L15.5303 11.5303C15.8232 11.2374 15.8232 10.7626 15.5303 10.4697Z" fill-rule="evenodd" clip-rule="evenodd"/><path d="M17.7476 12C17.2996 12 16.9077 12.2742 16.591 12.591L13.591 15.591C12.7123 16.4697 11.2877 16.4697 10.409 15.591L7.40901 12.591C7.09226 12.2742 6.70041 12 6.25245 12H4C4 16.4183 7.58172 20 12 20C16.4183 20 20 16.4183 20 12H17.7476Z"/>',
+  info: '<path d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM12 17.75C12.4142 17.75 12.75 17.4142 12.75 17V11C12.75 10.5858 12.4142 10.25 12 10.25C11.5858 10.25 11.25 10.5858 11.25 11V17C11.25 17.4142 11.5858 17.75 12 17.75ZM12 7C12.5523 7 13 7.44772 13 8C13 8.55228 12.5523 9 12 9C11.4477 9 11 8.55228 11 8C11 7.44772 11.4477 7 12 7Z" fill-rule="evenodd" clip-rule="evenodd"/>',
+  look: '<path d="M10 6V18C10 19.4001 10 20.1002 9.72752 20.635C9.48783 21.1054 9.10538 21.4878 8.63498 21.7275C8.1002 22 7.40013 22 6 22C4.59987 22 3.8998 22 3.36502 21.7275C2.89462 21.4878 2.51217 21.1054 2.27248 20.635C2 20.1002 2 19.4001 2 18V6C2 4.59987 2 3.8998 2.27248 3.36502C2.51217 2.89462 2.89462 2.51217 3.36502 2.27248C3.8998 2 4.59987 2 6 2C7.40013 2 8.1002 2 8.63498 2.27248C9.10538 2.51217 9.48783 2.89462 9.72752 3.36502C10 3.8998 10 4.59987 10 6ZM7 19.75C7.41421 19.75 7.75 19.4142 7.75 19C7.75 18.5858 7.41421 18.25 7 18.25H5C4.58579 18.25 4.25 18.5858 4.25 19C4.25 19.4142 4.58579 19.75 5 19.75H7Z" fill-rule="evenodd" clip-rule="evenodd"/><path d="M19.0599 10.6144L13.2219 16.704C12.492 17.4653 12.1271 17.8459 11.8135 17.7199C11.5 17.5939 11.5 17.0666 11.5 16.0119L11.5 7.7738C11.5012 7.11381 11.7633 6.48107 12.2291 6.01357L13.2839 4.95882L13.7141 4.62987C14.7183 3.86212 15.2204 3.47825 15.7673 3.3603C16.2175 3.26322 16.6857 3.29236 17.1204 3.4445C17.6484 3.62934 18.099 4.0725 19.0003 4.95883C19.9999 5.95839 20.4997 6.45818 20.685 7.03056C20.843 7.51871 20.847 8.04366 20.6964 8.53417C20.5199 9.10931 20.0332 9.61101 19.0599 10.6144Z"/><path d="M12.7897 22H17.8994C19.2995 22 19.9996 22 20.5344 21.7275C21.0048 21.4878 21.3872 21.1054 21.6269 20.635C21.8994 20.1002 21.8994 19.4001 21.8994 18C21.8994 16.5999 21.8994 15.8998 21.6269 15.365C21.3872 14.8946 21.0048 14.5122 20.5344 14.2725C19.9996 14 19.2995 14 17.8994 14H17.6797L11.878 19.798C11.636 20.0399 11.5 20.3391 11.5 20.6813C11.5 21.3936 12.0774 22 12.7897 22Z"/>',
+  player: '<path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM10.6935 15.8458L15.4137 13.059C16.1954 12.5974 16.1954 11.4026 15.4137 10.941L10.6935 8.15419C9.93371 7.70561 9 8.28947 9 9.21316V14.7868C9 15.7105 9.93371 16.2944 10.6935 15.8458Z" fill-rule="evenodd" clip-rule="evenodd"/>',
+  mini: '<path d="M2.95491 5.06107C2 6.3754 2 8.25027 2 12C2 15.7497 2 17.6246 2.95491 18.9389C3.26331 19.3634 3.6366 19.7367 4.06107 20.0451C5.3754 21 7.25027 21 11 21H13C16.7497 21 18.6246 21 19.9389 20.0451C20.3634 19.7367 20.7367 19.3634 21.0451 18.9389C22 17.6246 22 15.7497 22 12C22 8.25027 22 6.3754 21.0451 5.06107C20.7367 4.6366 20.3634 4.26331 19.9389 3.95491C18.6246 3 16.7497 3 13 3H11C7.25027 3 5.3754 3 4.06107 3.95491C3.6366 4.26331 3.26331 4.6366 2.95491 5.06107ZM11.174 12.4404C11 12.8692 11 13.4128 11 14.5C11 15.5872 11 16.1308 11.174 16.5596C11.406 17.1313 11.8509 17.5856 12.411 17.8224C12.8311 18 13.3636 18 14.4286 18H15.5714C16.6364 18 17.1689 18 17.589 17.8224C18.1491 17.5856 18.594 17.1313 18.826 16.5596C19 16.1308 19 15.5872 19 14.5C19 13.4128 19 12.8692 18.826 12.4404C18.594 11.8687 18.1491 11.4144 17.589 11.1776C17.1689 11 16.6364 11 15.5714 11H14.4286C13.3636 11 12.8311 11 12.411 11.1776C11.8509 11.4144 11.406 11.8687 11.174 12.4404Z" fill-rule="evenodd" clip-rule="evenodd"/>',
+  brush: '<path d="M10 6V18C10 19.4001 10 20.1002 9.72752 20.635C9.48783 21.1054 9.10538 21.4878 8.63498 21.7275C8.1002 22 7.40013 22 6 22C4.59987 22 3.8998 22 3.36502 21.7275C2.89462 21.4878 2.51217 21.1054 2.27248 20.635C2 20.1002 2 19.4001 2 18V6C2 4.59987 2 3.8998 2.27248 3.36502C2.51217 2.89462 2.89462 2.51217 3.36502 2.27248C3.8998 2 4.59987 2 6 2C7.40013 2 8.1002 2 8.63498 2.27248C9.10538 2.51217 9.48783 2.89462 9.72752 3.36502C10 3.8998 10 4.59987 10 6ZM7 19.75C7.41421 19.75 7.75 19.4142 7.75 19C7.75 18.5858 7.41421 18.25 7 18.25H5C4.58579 18.25 4.25 18.5858 4.25 19C4.25 19.4142 4.58579 19.75 5 19.75H7Z" fill-rule="evenodd" clip-rule="evenodd"/><path d="M19.0599 10.6144L13.2219 16.704C12.492 17.4653 12.1271 17.8459 11.8135 17.7199C11.5 17.5939 11.5 17.0666 11.5 16.0119L11.5 7.7738C11.5012 7.11381 11.7633 6.48107 12.2291 6.01357L13.2839 4.95882L13.7141 4.62987C14.7183 3.86212 15.2204 3.47825 15.7673 3.3603C16.2175 3.26322 16.6857 3.29236 17.1204 3.4445C17.6484 3.62934 18.099 4.0725 19.0003 4.95883C19.9999 5.95839 20.4997 6.45818 20.685 7.03056C20.843 7.51871 20.847 8.04366 20.6964 8.53417C20.5199 9.10931 20.0332 9.61101 19.0599 10.6144Z"/><path d="M12.7897 22H17.8994C19.2995 22 19.9996 22 20.5344 21.7275C21.0048 21.4878 21.3872 21.1054 21.6269 20.635C21.8994 20.1002 21.8994 19.4001 21.8994 18C21.8994 16.5999 21.8994 15.8998 21.6269 15.365C21.3872 14.8946 21.0048 14.5122 20.5344 14.2725C19.9996 14 19.2995 14 17.8994 14H17.6797L11.878 19.798C11.636 20.0399 11.5 20.3391 11.5 20.6813C11.5 21.3936 12.0774 22 12.7897 22Z"/>',
+  workshop: '<path d="M17.5777 4.43152L15.5777 3.38197C13.8221 2.46066 12.9443 2 12 2C11.0557 2 10.1779 2.46066 8.42229 3.38197L8.10057 3.5508L17.0236 8.64967L21.0403 6.64132C20.3941 5.90949 19.3515 5.36234 17.5777 4.43152Z"/><path d="M21.7484 7.96434L17.75 9.96353V13C17.75 13.4142 17.4142 13.75 17 13.75C16.5858 13.75 16.25 13.4142 16.25 13V10.7135L12.75 12.4635V21.904C13.4679 21.7252 14.2848 21.2965 15.5777 20.618L17.5777 19.5685C19.7294 18.4393 20.8052 17.8748 21.4026 16.8603C22 15.8458 22 14.5833 22 12.0585V11.9415C22 10.0489 22 8.86557 21.7484 7.96434Z"/><path d="M11.25 21.904V12.4635L2.25164 7.96434C2 8.86557 2 10.0489 2 11.9415V12.0585C2 14.5833 2 15.8458 2.5974 16.8603C3.19479 17.8748 4.27062 18.4393 6.42228 19.5685L8.42229 20.618C9.71524 21.2965 10.5321 21.7252 11.25 21.904Z"/><path d="M2.95969 6.64132L12 11.1615L15.4112 9.4559L6.52456 4.37785L6.42229 4.43152C4.64855 5.36234 3.6059 5.90949 2.95969 6.64132Z"/>',
+  clock: '<path d="M12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2ZM12 7.25C11.5858 7.25 11.25 7.58579 11.25 8V12C11.25 12.1989 11.3291 12.3896 11.4697 12.5303L13.9697 15.0303C14.2626 15.3232 14.7374 15.3232 15.0303 15.0303C15.3232 14.7374 15.3232 14.2626 15.0303 13.9697L12.75 11.6895V8C12.75 7.58579 12.4142 7.25 12 7.25Z" fill-rule="evenodd" clip-rule="evenodd"/>',
+  sliders: '<path d="M9.25 14C10.9069 14 12.25 15.3431 12.25 17C12.25 18.6569 10.9069 20 9.25 20C7.59315 20 6.25 18.6569 6.25 17C6.25 15.3431 7.59315 14 9.25 14Z"/><path d="M14.25 4C12.5931 4 11.25 5.34315 11.25 7C11.25 8.65685 12.5931 10 14.25 10C15.9069 10 17.25 8.65685 17.25 7C17.25 5.34315 15.9069 4 14.25 4Z"/><path d="M8.75 6.20852C9.16421 6.20852 9.5 6.54431 9.5 6.95852C9.5 7.37273 9.16421 7.70852 8.75 7.70852L1.75 7.70852C1.33579 7.70852 1 7.37273 1 6.95852C1 6.54431 1.33579 6.20852 1.75 6.20852H8.75Z"/><path d="M14.75 16.2085C14.3358 16.2085 14 16.5443 14 16.9585C14 17.3727 14.3358 17.7085 14.75 17.7085H21.75C22.1642 17.7085 22.5 17.3727 22.5 16.9585C22.5 16.5443 22.1642 16.2085 21.75 16.2085H14.75Z"/><path d="M1 16.9585C1 16.5443 1.33579 16.2085 1.75 16.2085H3.75C4.16421 16.2085 4.5 16.5443 4.5 16.9585C4.5 17.3727 4.16421 17.7085 3.75 17.7085H1.75C1.33579 17.7085 1 17.3727 1 16.9585Z"/><path d="M21.75 6.20852C22.1642 6.20852 22.5 6.54431 22.5 6.95852C22.5 7.37273 22.1642 7.70852 21.75 7.70852L19.75 7.70852C19.3358 7.70852 19 7.37273 19 6.95852C19 6.54431 19.3358 6.20852 19.75 6.20852H21.75Z"/>',
+  trash: '<path d="M3 6.52381C3 6.12932 3.32671 5.80952 3.72973 5.80952H8.51787C8.52437 4.9683 8.61554 3.81504 9.45037 3.01668C10.1074 2.38839 11.0081 2 12 2C12.9919 2 13.8926 2.38839 14.5496 3.01668C15.3844 3.81504 15.4756 4.9683 15.4821 5.80952H20.2703C20.6733 5.80952 21 6.12932 21 6.52381C21 6.9183 20.6733 7.2381 20.2703 7.2381H3.72973C3.32671 7.2381 3 6.9183 3 6.52381Z"/><path d="M11.5956 22H12.4044C15.1871 22 16.5785 22 17.4831 21.1141C18.3878 20.2281 18.4803 18.7749 18.6654 15.8685L18.9321 11.6806C19.0326 10.1036 19.0828 9.31511 18.6289 8.81545C18.1751 8.31579 17.4087 8.31579 15.876 8.31579H8.12404C6.59127 8.31579 5.82488 8.31579 5.37105 8.81545C4.91722 9.31511 4.96744 10.1036 5.06788 11.6806L5.33459 15.8685C5.5197 18.7749 5.61225 20.2281 6.51689 21.1141C7.42153 22 8.81289 22 11.5956 22ZM10.2463 12.1885C10.2051 11.7546 9.83753 11.4381 9.42537 11.4815C9.01321 11.5249 8.71251 11.9117 8.75372 12.3456L9.25372 17.6087C9.29494 18.0426 9.66247 18.3591 10.0746 18.3157C10.4868 18.2724 10.7875 17.8855 10.7463 17.4516L10.2463 12.1885ZM14.5746 11.4815C14.9868 11.5249 15.2875 11.9117 15.2463 12.3456L14.7463 17.6087C14.7051 18.0426 14.3375 18.3591 13.9254 18.3157C13.5132 18.2724 13.2125 17.8855 13.2537 17.4516L13.7537 12.1885C13.7949 11.7546 14.1625 11.4381 14.5746 11.4815Z" fill-rule="evenodd" clip-rule="evenodd"/>',
+  sync: '<path d="M12.0789 2.25C7.28537 2.25 3.34474 5.913 2.96052 10.5833H1.99999C1.69611 10.5833 1.42226 10.7667 1.30652 11.0477C1.19078 11.3287 1.25603 11.6517 1.47175 11.8657L3.15156 13.5324C3.44397 13.8225 3.91564 13.8225 4.20805 13.5324L5.88786 11.8657C6.10358 11.6517 6.16883 11.3287 6.05309 11.0477C5.93735 10.7667 5.6635 10.5833 5.35961 10.5833H4.46677C4.84649 6.75167 8.10476 3.75 12.0789 3.75C14.8484 3.75 17.2727 5.20845 18.6156 7.39279C18.8325 7.74565 19.2944 7.85585 19.6473 7.63892C20.0001 7.42199 20.1103 6.96007 19.8934 6.60721C18.287 3.99427 15.3873 2.25 12.0789 2.25Z"/><path d="M20.8411 10.4666C20.5489 10.1778 20.0788 10.1778 19.7867 10.4666L18.1004 12.1333C17.8841 12.3471 17.8183 12.6703 17.9339 12.9517C18.0495 13.233 18.3235 13.4167 18.6277 13.4167H19.5268C19.1455 17.2462 15.8759 20.25 11.8827 20.25C9.10023 20.25 6.66583 18.7903 5.31793 16.6061C5.10039 16.2536 4.6383 16.1442 4.2858 16.3618C3.93331 16.5793 3.8239 17.0414 4.04143 17.3939C5.65404 20.007 8.56403 21.75 11.8827 21.75C16.6906 21.75 20.6474 18.0892 21.0331 13.4167H22.0001C22.3043 13.4167 22.5783 13.233 22.6939 12.9517C22.8094 12.6703 22.7437 12.3471 22.5273 12.1333L20.8411 10.4666Z"/>',
+  eye: '<path d="M12 4C16.1819 4 19.0285 6.49933 20.7256 8.7041C21.5755 9.80824 22 10.3607 22 12C22 13.6393 21.5755 14.1918 20.7256 15.2959C19.0285 17.5007 16.1819 20 12 20C7.81811 20 4.97149 17.5007 3.27441 15.2959C2.42453 14.1918 2 13.6393 2 12C2 10.3607 2.42453 9.80824 3.27441 8.7041C4.97149 6.49933 7.81811 4 12 4ZM12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9Z" fill-rule="evenodd" clip-rule="evenodd"/>',
+  music: '<path d="M10.0909 11.9629L19.3636 8.63087V14.1707C18.8126 13.8538 18.1574 13.67 17.4545 13.67C15.4964 13.67 13.9091 15.096 13.9091 16.855C13.9091 18.614 15.4964 20.04 17.4545 20.04C19.4126 20.04 21 18.614 21 16.855C21 16.855 21 16.8551 21 16.855L21 7.49236C21 6.37238 21 5.4331 20.9123 4.68472C20.8999 4.57895 20.8852 4.4738 20.869 4.37569C20.7845 3.86441 20.6352 3.38745 20.347 2.98917C20.2028 2.79002 20.024 2.61055 19.8012 2.45628C19.7594 2.42736 19.716 2.39932 19.6711 2.3722L19.6621 2.36679C18.8906 1.90553 18.0233 1.93852 17.1298 2.14305C16.2657 2.34086 15.1944 2.74368 13.8808 3.23763L11.5963 4.09656C10.9806 4.32806 10.4589 4.52419 10.0494 4.72734C9.61376 4.94348 9.23849 5.1984 8.95707 5.57828C8.67564 5.95817 8.55876 6.36756 8.50501 6.81203C8.4545 7.22978 8.45452 7.7378 8.45455 8.33743V16.1307C7.90347 15.8138 7.24835 15.63 6.54545 15.63C4.58735 15.63 3 17.056 3 18.815C3 20.574 4.58735 22 6.54545 22C8.50355 22 10.0909 20.574 10.0909 18.815C10.0909 18.815 10.0909 18.8151 10.0909 18.815L10.0909 11.9629Z"/>',
+  text: '<path d="M3.17157 5.17157C2 6.34315 2 8.22876 2 12C2 15.7712 2 17.6569 3.17157 18.8284C4.34315 20 6.22876 20 10 20H14C17.7712 20 19.6569 20 20.8284 18.8284C22 17.6569 22 15.7712 22 12C22 8.22876 22 6.34315 20.8284 5.17157C19.6569 4 17.7712 4 14 4H10C6.22876 4 4.34315 4 3.17157 5.17157ZM6.81782 7.78733C7.11779 7.74992 7.48429 7.74996 7.88383 7.75H10.1162C10.5157 7.74996 10.8822 7.74992 11.1822 7.78733C11.5109 7.82833 11.8612 7.9242 12.1624 8.19187C12.2138 8.23753 12.2625 8.28618 12.3081 8.33756C12.5758 8.63878 12.6717 8.98915 12.7127 9.31782C12.7501 9.61779 12.7501 9.98428 12.75 10.3838L12.75 10.425C12.75 10.8392 12.4142 11.175 12 11.175C11.5858 11.175 11.25 10.8392 11.25 10.425C11.25 9.97047 11.2486 9.69931 11.2242 9.50348C11.1998 9.30765 10.9965 9.2758 10.9965 9.2758C10.8007 9.25137 10.5295 9.25001 10.075 9.25001H9.75001V14.75H11C11.4142 14.75 11.75 15.0858 11.75 15.5C11.75 15.9142 11.4142 16.25 11 16.25H7.00001C6.58579 16.25 6.25001 15.9142 6.25001 15.5C6.25001 15.0858 6.58579 14.75 7.00001 14.75H8.25001V9.25001H7.925C7.47047 9.25001 7.19931 9.25137 7.00348 9.2758C7.00348 9.2758 6.80023 9.30765 6.7758 9.50348C6.75137 9.69931 6.75001 9.97047 6.75001 10.425C6.75001 10.8392 6.41422 11.175 6.00001 11.175C5.58579 11.175 5.25001 10.8392 5.25001 10.425L5.25 10.3838C5.24996 9.98428 5.24992 9.61779 5.28733 9.31782C5.32833 8.98915 5.4242 8.63878 5.69187 8.33756C5.73753 8.28618 5.78618 8.23753 5.83756 8.19187C6.13878 7.9242 6.48915 7.82833 6.81782 7.78733Z" fill-rule="evenodd" clip-rule="evenodd"/>',
+  code: '<path d="M14.1814 4.27556C14.5815 4.38277 14.819 4.79402 14.7117 5.19412L10.7381 20.0238C10.6309 20.4239 10.2197 20.6614 9.81958 20.5542C9.41948 20.447 9.18204 20.0357 9.28925 19.6356L13.2629 4.80589C13.3701 4.40579 13.7813 4.16835 14.1814 4.27556Z"/><path d="M16.443 7.32787C16.7201 7.01999 17.1943 6.99503 17.5022 7.27212L19.2397 8.83586C19.976 9.49853 20.5868 10.0482 21.0063 10.5468C21.4473 11.071 21.7608 11.6343 21.7608 12.3296C21.7608 13.0249 21.4473 13.5881 21.0063 14.1124C20.5868 14.611 19.976 15.1607 19.2397 15.8233L17.5022 17.3871C17.1943 17.6642 16.7201 17.6392 16.443 17.3313C16.1659 17.0234 16.1909 16.5492 16.4988 16.2721L18.1952 14.7453C18.9831 14.0362 19.5143 13.5558 19.8584 13.1468C20.1887 12.7542 20.2608 12.525 20.2608 12.3296C20.2608 12.1342 20.1887 11.905 19.8584 11.5124C19.5143 11.1034 18.9831 10.623 18.1952 9.91389L16.4988 8.38706C16.1909 8.10997 16.1659 7.63575 16.443 7.32787Z"/><path d="M7.50226 8.38706C7.81015 8.10997 7.8351 7.63575 7.55801 7.32787C7.28092 7.01999 6.8067 6.99503 6.49882 7.27212L4.76133 8.83586C4.02499 9.49853 3.41418 10.0482 2.99477 10.5468C2.55374 11.071 2.24023 11.6343 2.24023 12.3296C2.24023 13.0249 2.55374 13.5881 2.99477 14.1124C3.41418 14.611 4.02497 15.1606 4.76131 15.8233L6.49882 17.3871C6.8067 17.6642 7.28092 17.6392 7.55801 17.3313C7.8351 17.0234 7.81015 16.5492 7.50226 16.2721L5.80579 14.7453C5.01792 14.0362 4.48672 13.5558 4.14262 13.1468C3.81237 12.7542 3.74023 12.525 3.74023 12.3296C3.74023 12.1342 3.81237 11.905 4.14262 11.5124C4.48672 11.1034 5.01792 10.623 5.80579 9.91389L7.50226 8.38706Z"/>',
+  reset: '<path d="M18.2577 3.50828C18.538 3.62437 18.7207 3.89785 18.7207 4.20119V8.44383C18.7207 8.85805 18.3849 9.19383 17.9707 9.19383H13.728C13.4247 9.19383 13.1512 9.0111 13.0351 8.73085C12.9191 8.45059 12.9832 8.128 13.1977 7.9135L14.8007 6.3105C12.1674 5.20912 9.01606 5.7309 6.87348 7.87348C4.04217 10.7048 4.04217 15.2952 6.87348 18.1265C9.70478 20.9578 14.2952 20.9578 17.1265 18.1265C18.7727 16.4803 19.4622 14.2401 19.1935 12.0937C19.142 11.6827 19.4335 11.3078 19.8445 11.2563C20.2555 11.2049 20.6304 11.4963 20.6819 11.9073C21.0057 14.4934 20.1746 17.1997 18.1872 19.1872C14.7701 22.6043 9.2299 22.6043 5.81282 19.1872C2.39573 15.7701 2.39573 10.2299 5.81282 6.81282C8.55119 4.07444 12.6515 3.5312 15.9309 5.18028L17.4404 3.67086C17.6549 3.45637 17.9774 3.3922 18.2577 3.50828Z"/>'
 };
 function vlIcon(name) {
-  return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (VL_ICONS[name] || VL_ICONS.dot) + "</svg>";
+  return '<svg class="sl" viewBox="0 0 24 24" aria-hidden="true">' + (VL_ICONS[name] || VL_ICONS.dot) + "</svg>";
 }
 
 const VL_TABS = {
@@ -6500,16 +6619,17 @@ const VL_TABS = {
   integrations: { icon: "plug", title: { ru: "Интеграции", en: "Integrations" }, desc: { ru: "Связь с другими приложениями.", en: "Connections with other apps." } },
   hotkeys: { icon: "keyboard", title: { ru: "Клавиши", en: "Hotkeys" }, desc: { ru: "Нажми на сочетание, чтобы назначить новое. Backspace — убрать, Esc — отмена.", en: "Click a shortcut to rebind it. Backspace clears it, Esc cancels." } },
   about: { icon: "info", title: { ru: "О приложении", en: "About" } },
+  theme: { icon: "look", title: { ru: "Тема", en: "Theme" }, desc: { ru: "Режим, акцентный цвет и цвет шапки.", en: "Mode, accent colour and header tint." } },
+  banners: { icon: "look", title: { ru: "Баннеры", en: "Banners" }, desc: { ru: "Фон за текстом песни в полноэкранном режиме.", en: "The background behind lyrics in fullscreen." } },
   look: { icon: "look", title: { ru: "Интерфейс", en: "Interface" }, desc: { ru: "Тема, цвета, шрифт и компоновка приложения.", en: "Theme, colours, font and layout." } },
   player: { icon: "player", title: { ru: "Плеер", en: "Player" }, desc: { ru: "Как выглядит и ведёт себя нижняя панель.", en: "How the bottom bar looks and behaves." } },
   miniplayer: { icon: "mini", title: { ru: "Мини плеер", en: "Mini player" }, desc: { ru: "Компактное окно с управлением.", en: "The compact window with controls." } },
   custom: { icon: "brush", title: { ru: "Фон", en: "Background" }, desc: { ru: "Свой фон, прозрачность панелей и собственный CSS.", en: "Your own background, panel opacity and CSS." } },
   workshop: { icon: "workshop", title: { ru: "Мастерская", en: "Workshop" }, desc: { ru: "Темы, фоны и эквалайзеры от других пользователей.", en: "Themes, backgrounds and equalizers from other people." } }
 };
+const VL_NAV_ICONS = {"look": "<path fill=\"currentColor\" d=\"M6.5 13C8.62132 13 9.68181 13.0002 10.3408 13.6592C10.9998 14.3182 11 15.3787 11 17.5C11 19.6213 10.9998 20.6818 10.3408 21.3408C9.68181 21.9998 8.62132 22 6.5 22C4.37868 22 3.31819 21.9998 2.65918 21.3408C2.00017 20.6818 2 19.6213 2 17.5C2 15.3787 2.00017 14.3182 2.65918 13.6592C3.31819 13.0002 4.37868 13 6.5 13Z\"/><path fill=\"currentColor\" d=\"M17.5 13C19.6213 13 20.6818 13.0002 21.3408 13.6592C21.9998 14.3182 22 15.3787 22 17.5C22 19.6213 21.9998 20.6818 21.3408 21.3408C20.6818 21.9998 19.6213 22 17.5 22C15.3787 22 14.3182 21.9998 13.6592 21.3408C13.0002 20.6818 13 19.6213 13 17.5C13 15.3787 13.0002 14.3182 13.6592 13.6592C14.3182 13.0002 15.3787 13 17.5 13Z\"/><path fill=\"currentColor\" d=\"M6.5 2C8.62132 2 9.68181 2.00017 10.3408 2.65918C10.9998 3.31819 11 4.37868 11 6.5C11 8.62132 10.9998 9.68181 10.3408 10.3408C9.68181 10.9998 8.62132 11 6.5 11C4.37868 11 3.31819 10.9998 2.65918 10.3408C2.00017 9.68181 2 8.62132 2 6.5C2 4.37868 2.00017 3.31819 2.65918 2.65918C3.31819 2.00017 4.37868 2 6.5 2Z\"/><path fill=\"currentColor\" d=\"M17.5 2C19.6213 2 20.6818 2.00017 21.3408 2.65918C21.9998 3.31819 22 4.37868 22 6.5C22 8.62132 21.9998 9.68181 21.3408 10.3408C20.6818 10.9998 19.6213 11 17.5 11C15.3787 11 14.3182 10.9998 13.6592 10.3408C13.0002 9.68181 13 8.62132 13 6.5C13 4.37868 13.0002 3.31819 13.6592 2.65918C14.3182 2.00017 15.3787 2 17.5 2Z\"/>", "theme": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M10 6V18C10 19.4001 10 20.1002 9.72752 20.635C9.48783 21.1054 9.10538 21.4878 8.63498 21.7275C8.1002 22 7.40013 22 6 22C4.59987 22 3.8998 22 3.36502 21.7275C2.89462 21.4878 2.51217 21.1054 2.27248 20.635C2 20.1002 2 19.4001 2 18V6C2 4.59987 2 3.8998 2.27248 3.36502C2.51217 2.89462 2.89462 2.51217 3.36502 2.27248C3.8998 2 4.59987 2 6 2C7.40013 2 8.1002 2 8.63498 2.27248C9.10538 2.51217 9.48783 2.89462 9.72752 3.36502C10 3.8998 10 4.59987 10 6ZM7 19.75C7.41421 19.75 7.75 19.4142 7.75 19C7.75 18.5858 7.41421 18.25 7 18.25H5C4.58579 18.25 4.25 18.5858 4.25 19C4.25 19.4142 4.58579 19.75 5 19.75H7Z\" clip-rule=\"evenodd\"/><path fill=\"currentColor\" d=\"M19.0599 10.6144L13.2219 16.704C12.492 17.4653 12.1271 17.8459 11.8135 17.7199C11.5 17.5939 11.5 17.0666 11.5 16.0119L11.5 7.7738C11.5012 7.11381 11.7633 6.48107 12.2291 6.01357L13.2839 4.95882L13.7141 4.62987C14.7183 3.86212 15.2204 3.47825 15.7673 3.3603C16.2175 3.26322 16.6857 3.29236 17.1204 3.4445C17.6484 3.62934 18.099 4.0725 19.0003 4.95883C19.9999 5.95839 20.4997 6.45818 20.685 7.03056C20.843 7.51871 20.847 8.04366 20.6964 8.53417C20.5199 9.10931 20.0332 9.61101 19.0599 10.6144Z\"/><path fill=\"currentColor\" d=\"M12.7897 22H17.8994C19.2995 22 19.9996 22 20.5344 21.7275C21.0048 21.4878 21.3872 21.1054 21.6269 20.635C21.8994 20.1002 21.8994 19.4001 21.8994 18C21.8994 16.5999 21.8994 15.8998 21.6269 15.365C21.3872 14.8946 21.0048 14.5122 20.5344 14.2725C19.9996 14 19.2995 14 17.8994 14H17.6797L11.878 19.798C11.636 20.0399 11.5 20.3391 11.5 20.6813C11.5 21.3936 12.0774 22 12.7897 22Z\"/>", "banners": "<path fill=\"currentColor\" d=\"M18 8C18 9.10457 17.1046 10 16 10C14.8954 10 14 9.10457 14 8C14 6.89543 14.8954 6 16 6C17.1046 6 18 6.89543 18 8Z\"/><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M11.9426 1.25H12.0574C14.3658 1.24999 16.1748 1.24998 17.5863 1.43975C19.031 1.63399 20.1711 2.03933 21.0659 2.93414C21.9607 3.82895 22.366 4.96897 22.5603 6.41371C22.75 7.82519 22.75 9.63423 22.75 11.9426V12.0309C22.75 13.9397 22.75 15.5023 22.6463 16.7745C22.5422 18.0531 22.3287 19.1214 21.8509 20.0087C21.6401 20.4001 21.3812 20.7506 21.0659 21.0659C20.1711 21.9607 19.031 22.366 17.5863 22.5603C16.1748 22.75 14.3658 22.75 12.0574 22.75H11.9426C9.63423 22.75 7.82519 22.75 6.41371 22.5603C4.96897 22.366 3.82895 21.9607 2.93414 21.0659C2.14086 20.2726 1.7312 19.2852 1.51335 18.0604C1.29935 16.8573 1.2602 15.3603 1.25207 13.5015C1.25 13.0287 1.25 12.5286 1.25 12.001V11.9426C1.24999 9.63424 1.24998 7.82519 1.43975 6.41371C1.63399 4.96897 2.03933 3.82895 2.93414 2.93414C3.82895 2.03933 4.96897 1.63399 6.41371 1.43975C7.82519 1.24998 9.63424 1.24999 11.9426 1.25ZM6.61358 2.92637C5.33517 3.09825 4.56445 3.42514 3.9948 3.9948C3.42514 4.56445 3.09825 5.33517 2.92637 6.61358C2.75159 7.91356 2.75 9.62178 2.75 12C2.75 12.2905 2.75 12.5715 2.75034 12.8435L3.75148 11.9675C4.66275 11.1702 6.03617 11.2159 6.89238 12.0721L11.1821 16.3618C11.8693 17.0491 12.9511 17.1428 13.7463 16.5839L14.0445 16.3744C15.1887 15.5702 16.7368 15.6634 17.7764 16.599L20.6068 19.1463C20.8917 18.548 21.0609 17.7618 21.1513 16.6527C21.2494 15.4482 21.25 13.9459 21.25 12C21.25 9.62178 21.2484 7.91356 21.0736 6.61358C20.9018 5.33517 20.5749 4.56445 20.0052 3.9948C19.4355 3.42514 18.6648 3.09825 17.3864 2.92637C16.0864 2.75159 14.3782 2.75 12 2.75C9.62178 2.75 7.91356 2.75159 6.61358 2.92637Z\" clip-rule=\"evenodd\"/>", "tracks": "<path fill=\"currentColor\" d=\"M19.2021 2.4873C20.0211 2.27862 20.8163 2.2453 21.5234 2.71582L21.5322 2.72168C21.5733 2.74929 21.6132 2.77817 21.6514 2.80762C21.8555 2.96498 22.0193 3.14846 22.1514 3.35156C22.4154 3.75783 22.5524 4.24417 22.6299 4.76562C22.6447 4.86568 22.6586 4.9732 22.6699 5.08105C22.7504 5.84471 22.75 6.80345 22.75 7.94629V17.5C22.75 19.2949 21.2949 20.75 19.5 20.75C17.7051 20.75 16.25 19.2949 16.25 17.5C16.25 15.7051 17.7051 14.25 19.5 14.25C20.1443 14.25 20.7449 14.4374 21.25 14.7607V9.1084L12.75 12.5078V19.5C12.75 21.2949 11.2949 22.75 9.5 22.75C7.70507 22.75 6.25 21.2949 6.25 19.5C6.25 17.7051 7.70507 16.25 9.5 16.25C10.1443 16.25 10.7449 16.4374 11.25 16.7607V8.80859C11.25 8.19672 11.2496 7.67822 11.2959 7.25195C11.3452 6.79843 11.453 6.38079 11.7109 5.99316C11.9689 5.60562 12.3126 5.34552 12.7119 5.125C13.0872 4.91773 13.5655 4.71764 14.1299 4.48145L16.2236 3.60449C17.4278 3.10046 18.4101 2.68915 19.2021 2.4873Z\"/><path fill=\"currentColor\" d=\"M7 1.25C7.41421 1.25 7.75 1.58579 7.75 2C7.75 2.79785 8.07852 3.34048 8.51172 3.69824C8.96643 4.07376 9.54565 4.25 10 4.25C10.4142 4.25 10.75 4.58579 10.75 5C10.75 5.41421 10.4142 5.75 10 5.75C9.27961 5.75 8.44848 5.50942 7.75 5.00488V10.5C7.75 12.2949 6.29493 13.75 4.5 13.75C2.70507 13.75 1.25 12.2949 1.25 10.5C1.25 8.70507 2.70507 7.25 4.5 7.25C5.14429 7.25 5.74487 7.43736 6.25 7.76074V2C6.25 1.58579 6.58579 1.25 7 1.25Z\"/>", "integrations": "<path fill=\"currentColor\" d=\"M15.729 3.88393C17.1633 2.44404 19.2614 2.4138 20.4229 3.57978C21.5865 4.74795 21.5552 6.85919 20.1199 8.30006L17.6961 10.7333C17.4037 11.0268 17.4047 11.5016 17.6981 11.794C17.9916 12.0863 18.4665 12.0854 18.7588 11.7919L21.1826 9.35866C23.0939 7.43995 23.3339 4.37662 21.4856 2.52117C19.6351 0.66352 16.5786 0.905633 14.6663 2.82533L9.81866 7.69179C7.90736 9.6105 7.66741 12.6739 9.51567 14.5293C9.808 14.8228 10.2829 14.8237 10.5763 14.5314C10.8698 14.239 10.8707 13.7642 10.5784 13.4707C9.41473 12.3025 9.44608 10.1913 10.8814 8.75039L15.729 3.88393Z\"/><path fill=\"currentColor\" d=\"M14.4856 9.47071C14.1933 9.17725 13.7184 9.17633 13.4249 9.46865C13.1315 9.76098 13.1305 10.2359 13.4229 10.5293C14.5865 11.6975 14.5552 13.8087 13.1199 15.2496L8.27226 20.1161C6.83794 21.556 4.73986 21.5862 3.57839 20.4202C2.41473 19.2521 2.44607 17.1408 3.88138 15.6999L6.30522 13.2667C6.59755 12.9732 6.59663 12.4983 6.30317 12.206C6.00971 11.9137 5.53483 11.9146 5.24251 12.2081L2.81867 14.6413C0.907364 16.56 0.667404 19.6234 2.51568 21.4788C4.36615 23.3365 7.4227 23.0944 9.33498 21.1747L14.1826 16.3082C16.0939 14.3895 16.3339 11.3262 14.4856 9.47071Z\"/>", "storage": "<path fill=\"currentColor\" d=\"M20 18C20 20.2091 16.4183 22 12 22C7.58172 22 4 20.2091 4 18V13.974C4.50221 14.5906 5.21495 15.1029 6.00774 15.4992C7.58004 16.2854 9.69967 16.75 12 16.75C14.3003 16.75 16.42 16.2854 17.9923 15.4992C18.7851 15.1029 19.4978 14.5906 20 13.974V18Z\"/><path fill=\"currentColor\" d=\"M12 10.75C14.3003 10.75 16.42 10.2854 17.9923 9.49925C18.7851 9.10285 19.4978 8.59059 20 7.97397V12C20 12.5 18.2143 13.5911 17.3214 14.1576C15.9983 14.8192 14.118 15.25 12 15.25C9.88205 15.25 8.00168 14.8192 6.67856 14.1576C5.5 13.5683 4 12.5 4 12V7.97397C4.50221 8.59059 5.21495 9.10285 6.00774 9.49925C7.58004 10.2854 9.69967 10.75 12 10.75Z\"/><path fill=\"currentColor\" d=\"M17.3214 8.15761C15.9983 8.81917 14.118 9.25 12 9.25C9.88205 9.25 8.00168 8.81917 6.67856 8.15761C6.16384 7.95596 5.00637 7.31492 4.2015 6.27935C4.06454 6.10313 4.00576 5.87853 4.03988 5.65798C4.06283 5.50969 4.0948 5.35695 4.13578 5.26226C4.82815 3.40554 8.0858 2 12 2C15.9142 2 19.1718 3.40554 19.8642 5.26226C19.9052 5.35695 19.9372 5.50969 19.9601 5.65798C19.9942 5.87853 19.9355 6.10313 19.7985 6.27935C18.9936 7.31492 17.8362 7.95596 17.3214 8.15761Z\"/>", "general": "<path fill=\"currentColor\" d=\"M14.1814 4.27556C14.5815 4.38277 14.819 4.79402 14.7117 5.19412L10.7381 20.0238C10.6309 20.4239 10.2197 20.6614 9.81958 20.5542C9.41948 20.447 9.18204 20.0357 9.28925 19.6356L13.2629 4.80589C13.3701 4.40579 13.7813 4.16835 14.1814 4.27556Z\"/><path fill=\"currentColor\" d=\"M16.443 7.32787C16.7201 7.01999 17.1943 6.99503 17.5022 7.27212L19.2397 8.83586C19.976 9.49853 20.5868 10.0482 21.0063 10.5468C21.4473 11.071 21.7608 11.6343 21.7608 12.3296C21.7608 13.0249 21.4473 13.5881 21.0063 14.1124C20.5868 14.611 19.976 15.1607 19.2397 15.8233L17.5022 17.3871C17.1943 17.6642 16.7201 17.6392 16.443 17.3313C16.1659 17.0234 16.1909 16.5492 16.4988 16.2721L18.1952 14.7453C18.9831 14.0362 19.5143 13.5558 19.8584 13.1468C20.1887 12.7542 20.2608 12.525 20.2608 12.3296C20.2608 12.1342 20.1887 11.905 19.8584 11.5124C19.5143 11.1034 18.9831 10.623 18.1952 9.91389L16.4988 8.38706C16.1909 8.10997 16.1659 7.63575 16.443 7.32787Z\"/><path fill=\"currentColor\" d=\"M7.50226 8.38706C7.81015 8.10997 7.8351 7.63575 7.55801 7.32787C7.28092 7.01999 6.8067 6.99503 6.49882 7.27212L4.76133 8.83586C4.02499 9.49853 3.41418 10.0482 2.99477 10.5468C2.55374 11.071 2.24023 11.6343 2.24023 12.3296C2.24023 13.0249 2.55374 13.5881 2.99477 14.1124C3.41418 14.611 4.02497 15.1606 4.76131 15.8233L6.49882 17.3871C6.8067 17.6642 7.28092 17.6392 7.55801 17.3313C7.8351 17.0234 7.81015 16.5492 7.50226 16.2721L5.80579 14.7453C5.01792 14.0362 4.48672 13.5558 4.14262 13.1468C3.81237 12.7542 3.74023 12.525 3.74023 12.3296C3.74023 12.1342 3.81237 11.905 4.14262 11.5124C4.48672 11.1034 5.01792 10.623 5.80579 9.91389L7.50226 8.38706Z\"/>", "about": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM12 17.75C12.4142 17.75 12.75 17.4142 12.75 17V11C12.75 10.5858 12.4142 10.25 12 10.25C11.5858 10.25 11.25 10.5858 11.25 11V17C11.25 17.4142 11.5858 17.75 12 17.75ZM12 7C12.5523 7 13 7.44772 13 8C13 8.55228 12.5523 9 12 9C11.4477 9 11 8.55228 11 8C11 7.44772 11.4477 7 12 7Z\" clip-rule=\"evenodd\"/>", "custom": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M10 6V18C10 19.4001 10 20.1002 9.72752 20.635C9.48783 21.1054 9.10538 21.4878 8.63498 21.7275C8.1002 22 7.40013 22 6 22C4.59987 22 3.8998 22 3.36502 21.7275C2.89462 21.4878 2.51217 21.1054 2.27248 20.635C2 20.1002 2 19.4001 2 18V6C2 4.59987 2 3.8998 2.27248 3.36502C2.51217 2.89462 2.89462 2.51217 3.36502 2.27248C3.8998 2 4.59987 2 6 2C7.40013 2 8.1002 2 8.63498 2.27248C9.10538 2.51217 9.48783 2.89462 9.72752 3.36502C10 3.8998 10 4.59987 10 6ZM7 19.75C7.41421 19.75 7.75 19.4142 7.75 19C7.75 18.5858 7.41421 18.25 7 18.25H5C4.58579 18.25 4.25 18.5858 4.25 19C4.25 19.4142 4.58579 19.75 5 19.75H7Z\" clip-rule=\"evenodd\"/><path fill=\"currentColor\" d=\"M19.0599 10.6144L13.2219 16.704C12.492 17.4653 12.1271 17.8459 11.8135 17.7199C11.5 17.5939 11.5 17.0666 11.5 16.0119L11.5 7.7738C11.5012 7.11381 11.7633 6.48107 12.2291 6.01357L13.2839 4.95882L13.7141 4.62987C14.7183 3.86212 15.2204 3.47825 15.7673 3.3603C16.2175 3.26322 16.6857 3.29236 17.1204 3.4445C17.6484 3.62934 18.099 4.0725 19.0003 4.95883C19.9999 5.95839 20.4997 6.45818 20.685 7.03056C20.843 7.51871 20.847 8.04366 20.6964 8.53417C20.5199 9.10931 20.0332 9.61101 19.0599 10.6144Z\"/><path fill=\"currentColor\" d=\"M12.7897 22H17.8994C19.2995 22 19.9996 22 20.5344 21.7275C21.0048 21.4878 21.3872 21.1054 21.6269 20.635C21.8994 20.1002 21.8994 19.4001 21.8994 18C21.8994 16.5999 21.8994 15.8998 21.6269 15.365C21.3872 14.8946 21.0048 14.5122 20.5344 14.2725C19.9996 14 19.2995 14 17.8994 14H17.6797L11.878 19.798C11.636 20.0399 11.5 20.3391 11.5 20.6813C11.5 21.3936 12.0774 22 12.7897 22Z\"/>", "account": "<path d=\"M12 13C15.866 13 19 14.7909 19 17C19 19.2091 15.866 21 12 21C8.13401 21 5 19.2091 5 17C5 14.7909 8.13401 13 12 13Z\"/><path d=\"M12 2C14.2091 2 16 3.79086 16 6C16 8.20914 14.2091 10 12 10C9.79086 10 8 8.20914 8 6C8 3.79086 9.79086 2 12 2Z\"/>", "security": "<path d=\"M5.25 10.0546V8C5.25 4.27208 8.27208 1.25 12 1.25C15.7279 1.25 18.75 4.27208 18.75 8V10.0546C19.8648 10.1379 20.5907 10.348 21.1213 10.8787C22 11.7574 22 13.1716 22 16C22 18.8284 22 20.2426 21.1213 21.1213C20.2426 22 18.8284 22 16 22H8C5.17157 22 3.75736 22 2.87868 21.1213C2 20.2426 2 18.8284 2 16C2 13.1716 2 11.7574 2.87868 10.8787C3.40931 10.348 4.13525 10.1379 5.25 10.0546ZM6.75 8C6.75 5.10051 9.10051 2.75 12 2.75C14.8995 2.75 17.25 5.10051 17.25 8V10.0036C16.867 10 16.4515 10 16 10H8C7.54849 10 7.13301 10 6.75 10.0036V8Z\" fill-rule=\"evenodd\" clip-rule=\"evenodd\"/>", "privacy": "<path d=\"M3.37752 5.08241C3 5.62028 3 7.21907 3 10.4167V11.9914C3 17.6294 7.23896 20.3655 9.89856 21.5273C10.62 21.8424 10.9807 22 12 22C13.0193 22 13.38 21.8424 14.1014 21.5273C16.761 20.3655 21 17.6294 21 11.9914V10.4167C21 7.21907 21 5.62028 20.6225 5.08241C20.245 4.54454 18.7417 4.02996 15.7351 3.00079L15.1623 2.80472C13.595 2.26824 12.8114 2 12 2C11.1886 2 10.405 2.26824 8.83772 2.80472L8.26491 3.00079C5.25832 4.02996 3.75503 4.54454 3.37752 5.08241ZM15.0595 10.4995C15.3353 10.1905 15.3085 9.71642 14.9995 9.44055C14.6905 9.16467 14.2164 9.19151 13.9405 9.50049L10.9286 12.8739L10.0595 11.9005C9.78358 11.5915 9.30947 11.5647 9.00049 11.8405C8.69151 12.1164 8.66467 12.5905 8.94055 12.8995L10.3691 14.4995C10.5114 14.6589 10.7149 14.75 10.9286 14.75C11.1422 14.75 11.3457 14.6589 11.488 14.4995L15.0595 10.4995Z\" fill-rule=\"evenodd\" clip-rule=\"evenodd\"/>", "stats": "<path d=\"M17.2929 2.29289C17 2.58579 17 3.05719 17 4V17C17 17.9428 17 18.4142 17.2929 18.7071C17.5858 19 18.0572 19 19 19C19.9428 19 20.4142 19 20.7071 18.7071C21 18.4142 21 17.9428 21 17V4C21 3.05719 21 2.58579 20.7071 2.29289C20.4142 2 19.9428 2 19 2C18.0572 2 17.5858 2 17.2929 2.29289Z\"/><path d=\"M10 7C10 6.05719 10 5.58579 10.2929 5.29289C10.5858 5 11.0572 5 12 5C12.9428 5 13.4142 5 13.7071 5.29289C14 5.58579 14 6.05719 14 7V17C14 17.9428 14 18.4142 13.7071 18.7071C13.4142 19 12.9428 19 12 19C11.0572 19 10.5858 19 10.2929 18.7071C10 18.4142 10 17.9428 10 17V7Z\"/><path d=\"M3.29289 9.29289C3 9.58579 3 10.0572 3 11V17C3 17.9428 3 18.4142 3.29289 18.7071C3.58579 19 4.05719 19 5 19C5.94281 19 6.41421 19 6.70711 18.7071C7 18.4142 7 17.9428 7 17V11C7 10.0572 7 9.58579 6.70711 9.29289C6.41421 9 5.94281 9 5 9C4.05719 9 3.58579 9 3.29289 9.29289Z\"/><path d=\"M3 21.25C2.58579 21.25 2.25 21.5858 2.25 22C2.25 22.4142 2.58579 22.75 3 22.75H21C21.4142 22.75 21.75 22.4142 21.75 22C21.75 21.5858 21.4142 21.25 21 21.25H3Z\"/>", "notifications": "<path d=\"M8.35179 20.2418C9.19288 21.311 10.5142 22 12 22C13.4858 22 14.8071 21.311 15.6482 20.2418C13.2264 20.57 10.7736 20.57 8.35179 20.2418Z\"/><path d=\"M18.7491 9V9.7041C18.7491 10.5491 18.9903 11.3752 19.4422 12.0782L20.5496 13.8012C21.5612 15.3749 20.789 17.5139 19.0296 18.0116C14.4273 19.3134 9.57274 19.3134 4.97036 18.0116C3.21105 17.5139 2.43882 15.3749 3.45036 13.8012L4.5578 12.0782C5.00972 11.3752 5.25087 10.5491 5.25087 9.7041V9C5.25087 5.13401 8.27256 2 12 2C15.7274 2 18.7491 5.13401 18.7491 9Z\"/>", "audio": "<path d=\"M9.64844 6.19164C11.9868 4.54764 13.1563 3.72547 14.1377 4.08227C14.3259 4.15074 14.5082 4.2504 14.6709 4.37231C15.5192 5.00819 15.584 6.48716 15.7129 9.44555C15.7606 10.541 15.793 11.4787 15.793 12.0002C15.793 12.5218 15.7606 13.4594 15.7129 14.5549C15.584 17.5133 15.5192 18.9923 14.6709 19.6282C14.5082 19.7501 14.3259 19.8497 14.1377 19.9182C13.1563 20.275 11.9868 19.4528 9.64844 17.8088C9.05567 17.3921 8.75916 17.1838 8.42871 17.0627C8.36014 17.0376 8.29091 17.0146 8.2207 16.9954C7.88238 16.9025 7.52711 16.9026 6.81738 16.9026C4.83047 16.9026 3.83649 16.9029 3.08398 16.2678C2.94663 16.1519 2.78259 15.9801 2.6709 15.8362C2.05918 15.0477 2.04026 14.1264 2.00293 12.2844C2.00097 12.1878 2 12.0929 2 12.0002C2 11.9076 2.00097 11.8127 2.00293 11.7161C2.04026 9.87406 2.05918 8.95276 2.6709 8.1643C2.78259 8.02038 2.94663 7.84862 3.08398 7.73266C3.83649 7.09753 4.83047 7.09789 6.81738 7.09789C7.52711 7.09789 7.88238 7.098 8.2207 7.00512C8.29091 6.98584 8.36014 6.96285 8.42871 6.93774C8.75916 6.81667 9.05567 6.6084 9.64844 6.19164Z\"/><path d=\"M19.2744 5.42406C19.5925 5.15898 20.0658 5.2018 20.3311 5.51977L19.8369 5.93188C20.3264 5.524 20.332 5.52077 20.332 5.52074L20.3369 5.5266C20.339 5.52917 20.341 5.53294 20.3438 5.53637C20.3494 5.54342 20.357 5.55207 20.3652 5.56274C20.3819 5.58427 20.4037 5.61322 20.4297 5.64965C20.4819 5.72277 20.5519 5.82636 20.6328 5.96117C20.7947 6.23097 21.0014 6.62684 21.2051 7.15649C21.6132 8.21784 22.0049 9.80904 22.0049 12.0002C22.0049 14.1914 21.6132 15.7826 21.2051 16.844C21.0014 17.3736 20.7947 17.7695 20.6328 18.0393C20.5519 18.1741 20.4819 18.2777 20.4297 18.3508C20.4037 18.3873 20.3819 18.4162 20.3652 18.4377C20.357 18.4484 20.3494 18.457 20.3438 18.4641C20.341 18.4675 20.339 18.4713 20.3369 18.4739L20.332 18.4788C20.3308 18.4779 20.3046 18.4584 19.7549 18.0002L20.3311 18.4807C20.0659 18.7987 19.5926 18.8415 19.2744 18.5764C18.9762 18.3277 18.9201 17.8963 19.1328 17.5813L19.1748 17.5256L19.1758 17.5237L19.1777 17.5217L19.1787 17.5198C19.1841 17.5128 19.1944 17.4991 19.209 17.4788C19.2387 17.4371 19.2861 17.3671 19.3457 17.2678C19.4651 17.0689 19.6335 16.7511 19.8047 16.3059C20.1465 15.4173 20.5049 14.0086 20.5049 12.0002C20.5049 9.99187 20.1465 8.58319 19.8047 7.69457C19.6335 7.2494 19.4651 6.93158 19.3457 6.73266C19.2861 6.6334 19.2387 6.56336 19.209 6.52172L19.1787 6.48071L19.1328 6.41918C18.9201 6.10411 18.9762 5.67273 19.2744 5.42406Z\"/><path d=\"M17.7568 8.41625C18.0897 8.21905 18.5103 8.34655 18.6953 8.70141V8.70336L18.6963 8.70434L18.6982 8.70727L18.7012 8.7141L18.71 8.73266C18.7166 8.74638 18.725 8.7635 18.7344 8.78442C18.7532 8.8266 18.7776 8.88418 18.8047 8.95629C18.8588 9.10056 18.9254 9.30584 18.9902 9.57543C19.1201 10.1156 19.2412 10.9122 19.2412 12.0002C19.2412 13.0886 19.1201 13.8858 18.9902 14.426C18.9254 14.6958 18.8588 14.9009 18.8047 15.0452C18.7777 15.1172 18.7532 15.1739 18.7344 15.2161C18.725 15.2371 18.7166 15.255 18.71 15.2688L18.7012 15.2864L18.6982 15.2932L18.6963 15.2961L18.6953 15.2981C18.6924 15.2966 18.6521 15.2736 18.0918 14.9416L18.6953 15.2981C18.5103 15.6531 18.0898 15.7824 17.7568 15.5852C17.4268 15.3896 17.3062 14.9475 17.4844 14.594L17.4893 14.5842C17.4955 14.5701 17.5075 14.5419 17.5234 14.4993C17.5555 14.4137 17.6042 14.2689 17.6543 14.0608C17.7543 13.645 17.8623 12.9707 17.8623 12.0002C17.8623 11.0302 17.7542 10.3565 17.6543 9.94067C17.6042 9.73252 17.5555 9.5877 17.5234 9.50219C17.5074 9.45954 17.4956 9.43138 17.4893 9.41723L17.4844 9.40746C17.3062 9.05402 17.4269 8.61191 17.7568 8.41625Z\"/>", "player": "<path d=\"M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM10.6935 15.8458L15.4137 13.059C16.1954 12.5974 16.1954 11.4026 15.4137 10.941L10.6935 8.15419C9.93371 7.70561 9 8.28947 9 9.21316V14.7868C9 15.7105 9.93371 16.2944 10.6935 15.8458Z\" fill-rule=\"evenodd\" clip-rule=\"evenodd\"/>", "miniplayer": "<path d=\"M2.95491 5.06107C2 6.3754 2 8.25027 2 12C2 15.7497 2 17.6246 2.95491 18.9389C3.26331 19.3634 3.6366 19.7367 4.06107 20.0451C5.3754 21 7.25027 21 11 21H13C16.7497 21 18.6246 21 19.9389 20.0451C20.3634 19.7367 20.7367 19.3634 21.0451 18.9389C22 17.6246 22 15.7497 22 12C22 8.25027 22 6.3754 21.0451 5.06107C20.7367 4.6366 20.3634 4.26331 19.9389 3.95491C18.6246 3 16.7497 3 13 3H11C7.25027 3 5.3754 3 4.06107 3.95491C3.6366 4.26331 3.26331 4.6366 2.95491 5.06107ZM11.174 12.4404C11 12.8692 11 13.4128 11 14.5C11 15.5872 11 16.1308 11.174 16.5596C11.406 17.1313 11.8509 17.5856 12.411 17.8224C12.8311 18 13.3636 18 14.4286 18H15.5714C16.6364 18 17.1689 18 17.589 17.8224C18.1491 17.5856 18.594 17.1313 18.826 16.5596C19 16.1308 19 15.5872 19 14.5C19 13.4128 19 12.8692 18.826 12.4404C18.594 11.8687 18.1491 11.4144 17.589 11.1776C17.1689 11 16.6364 11 15.5714 11H14.4286C13.3636 11 12.8311 11 12.411 11.1776C11.8509 11.4144 11.406 11.8687 11.174 12.4404Z\" fill-rule=\"evenodd\" clip-rule=\"evenodd\"/>", "hotkeys": "<path d=\"M8 5H16C18.8284 5 20.2426 5 21.1213 5.87868C22 6.75736 22 8.17157 22 11V13C22 15.8284 22 17.2426 21.1213 18.1213C20.2426 19 18.8284 19 16 19H8C5.17157 19 3.75736 19 2.87868 18.1213C2 17.2426 2 15.8284 2 13V11C2 8.17157 2 6.75736 2.87868 5.87868C3.75736 5 5.17157 5 8 5ZM6 10C6.55228 10 7 9.55228 7 9C7 8.44772 6.55228 8 6 8C5.44772 8 5 8.44772 5 9C5 9.55228 5.44772 10 6 10ZM6 13C6.55228 13 7 12.5523 7 12C7 11.4477 6.55228 11 6 11C5.44772 11 5 11.4477 5 12C5 12.5523 5.44772 13 6 13ZM9 13C9.55228 13 10 12.5523 10 12C10 11.4477 9.55228 11 9 11C8.44772 11 8 11.4477 8 12C8 12.5523 8.44772 13 9 13ZM9 10C9.55228 10 10 9.55228 10 9C10 8.44772 9.55228 8 9 8C8.44772 8 8 8.44772 8 9C8 9.55228 8.44772 10 9 10ZM12 10C12.5523 10 13 9.55228 13 9C13 8.44772 12.5523 8 12 8C11.4477 8 11 8.44772 11 9C11 9.55228 11.4477 10 12 10ZM12 13C12.5523 13 13 12.5523 13 12C13 11.4477 12.5523 11 12 11C11.4477 11 11 11.4477 11 12C11 12.5523 11.4477 13 12 13ZM15 10C15.5523 10 16 9.55228 16 9C16 8.44772 15.5523 8 15 8C14.4477 8 14 8.44772 14 9C14 9.55228 14.4477 10 15 10ZM15 13C15.5523 13 16 12.5523 16 12C16 11.4477 15.5523 11 15 11C14.4477 11 14 11.4477 14 12C14 12.5523 14.4477 13 15 13ZM18 10C18.5523 10 19 9.55228 19 9C19 8.44772 18.5523 8 18 8C17.4477 8 17 8.44772 17 9C17 9.55228 17.4477 10 18 10ZM18 13C18.5523 13 19 12.5523 19 12C19 11.4477 18.5523 11 18 11C17.4477 11 17 11.4477 17 12C17 12.5523 17.4477 13 18 13ZM17.75 16C17.75 16.4142 17.4142 16.75 17 16.75H7C6.58579 16.75 6.25 16.4142 6.25 16C6.25 15.5858 6.58579 15.25 7 15.25H17C17.4142 15.25 17.75 15.5858 17.75 16Z\" fill-rule=\"evenodd\" clip-rule=\"evenodd\"/>", "workshop": "<path d=\"M17.5777 4.43152L15.5777 3.38197C13.8221 2.46066 12.9443 2 12 2C11.0557 2 10.1779 2.46066 8.42229 3.38197L8.10057 3.5508L17.0236 8.64967L21.0403 6.64132C20.3941 5.90949 19.3515 5.36234 17.5777 4.43152Z\"/><path d=\"M21.7484 7.96434L17.75 9.96353V13C17.75 13.4142 17.4142 13.75 17 13.75C16.5858 13.75 16.25 13.4142 16.25 13V10.7135L12.75 12.4635V21.904C13.4679 21.7252 14.2848 21.2965 15.5777 20.618L17.5777 19.5685C19.7294 18.4393 20.8052 17.8748 21.4026 16.8603C22 15.8458 22 14.5833 22 12.0585V11.9415C22 10.0489 22 8.86557 21.7484 7.96434Z\"/><path d=\"M11.25 21.904V12.4635L2.25164 7.96434C2 8.86557 2 10.0489 2 11.9415V12.0585C2 14.5833 2 15.8458 2.5974 16.8603C3.19479 17.8748 4.27062 18.4393 6.42228 19.5685L8.42229 20.618C9.71524 21.2965 10.5321 21.7252 11.25 21.904Z\"/><path d=\"M2.95969 6.64132L12 11.1615L15.4112 9.4559L6.52456 4.37785L6.42229 4.43152C4.64855 5.36234 3.6059 5.90949 2.95969 6.64132Z\"/>"};
 const VL_NAV = [
-  { title: { ru: "Аккаунт", en: "Account" }, tabs: ["account", "security", "privacy", "stats", "notifications"] },
-  { title: { ru: "Приложение", en: "App" }, tabs: ["general", "audio", "storage", "integrations", "hotkeys", "about"] },
-  { title: { ru: "Интерфейс", en: "Interface" }, tabs: ["look", "custom", "player", "miniplayer", "workshop"] }
+  { tabs: ["look", "theme", "banners", "player", "miniplayer", "audio", "integrations", "storage", "privacy", "notifications", "hotkeys", "stats", "general", "custom", "workshop", "security", "account", "about"] }
 ];
 
 const VL_ROWS = {
@@ -6531,7 +6651,19 @@ const VL_ROWS = {
     { t: "button", icon: "reset", title: { ru: "Настройки треков", en: "Track settings" }, desc: { ru: "Скорость, эквалайзер и пространство, запомненные для отдельных треков.", en: "Speed, equalizer and space remembered for single tracks." }, label: { ru: "Сбросить", en: "Reset" }, run: () => { fxTrackMemory = {}; fxWrite("vl_track_fx", {}); fxOnTrackChange(qIndex >= 0 ? queue[qIndex] : null); toast(lang === "en" ? "Track settings reset" : "Настройки треков сброшены"); } },
     { t: "button", icon: "trash", danger: true, title: { ru: "Сбросить все настройки", en: "Reset all settings" }, desc: { ru: "Вид, звук, клавиши и мастерская вернутся к исходным. Библиотека останется.", en: "Look, sound, hotkeys and Workshop go back to defaults. Your library stays." }, label: { ru: "Сбросить", en: "Reset" }, run: () => vlResetAll() }
   ],
+  theme: [],
+  banners: [
+    { t: "switch", key: "fs_bg", icon: "look", title: { ru: "Размытая обложка в полноэкранном режиме", en: "Blurred cover in fullscreen" }, desc: { ru: "Переливающийся фон из обложки трека за текстом песни.", en: "A flowing background from the track cover behind lyrics." } },
+    { t: "stepper", key: "fs_bg_bright", min: 20, max: 100, step: 4, unit: " %", icon: "look", title: { ru: "Яркость фона обложки", en: "Cover background brightness" } },
+    { t: "stepper", key: "fs_bg_blur", min: 20, max: 120, step: 4, unit: " px", icon: "look", title: { ru: "Размытие фона обложки", en: "Cover background blur" } },
+    { t: "stepper", key: "fs_bg_speed", min: 8, max: 120, step: 2, unit: " s", icon: "look", title: { ru: "Скорость анимации", en: "Animation speed" }, desc: { ru: "Чем меньше секунд, тем быстрее переливается фон.", en: "Fewer seconds means a faster flow." } }
+  ],
   look: [
+    { t: "stepper", key: "ui_scale", min: 80, max: 130, step: 5, unit: " %", icon: "look", title: { ru: "Масштаб интерфейса", en: "Interface scale" } },
+    { t: "stepper", key: "ui_weight", min: 300, max: 700, step: 100, unit: "", icon: "look", title: { ru: "Толщина шрифта", en: "Font weight" } },
+    { t: "stepper", key: "ui_radius", min: 0, max: 24, step: 2, unit: " px", icon: "look", title: { ru: "Скругление углов", en: "Corner radius" } },
+    { t: "stepper", key: "popup_blur", min: 0, max: 60, step: 4, unit: " px", icon: "look", title: { ru: "Размытие всплывающих панелей", en: "Popup blur" }, desc: { ru: "Меню, настройки и окна поверх приложения.", en: "Menus, settings and floating windows." } },
+    { t: "switch", key: "scrollbars", icon: "look", title: { ru: "Показывать полосы прокрутки", en: "Show scrollbars" }, desc: { ru: "Тонкие полосы в списках и на страницах.", en: "Thin scrollbars in lists and pages." } },
     { t: "choice", key: "font", icon: "text", title: { ru: "Шрифт", en: "Font" }, desc: { ru: "Каким шрифтом написано всё приложение.", en: "The typeface used across the app." }, opts: [["brand", { ru: "Villife", en: "Villife" }], ["system", { ru: "Система", en: "System" }], ["serif", { ru: "Засечки", en: "Serif" }], ["mono", { ru: "Моно", en: "Mono" }]] }
   ],
   player: [
@@ -6578,6 +6710,29 @@ function vlMakeRow(def) {
       const box = el.querySelector("input");
       box.checked = vlGet(def.key) === "on";
       box.addEventListener("change", () => vlPut(def.key, box.checked ? "on" : "off"));
+      break;
+    }
+    case "stepper": {
+      el = document.createElement("div");
+      el.className = "settings-row";
+      el.innerHTML = copy() + '<span class="settings-stepper"><button type="button" data-d="-1" aria-label="-">&minus;</button><output></output><button type="button" data-d="1" aria-label="+">+</button></span>';
+      const out = el.querySelector("output");
+      const dec = el.querySelector('[data-d="-1"]');
+      const inc = el.querySelector('[data-d="1"]');
+      const paint = () => {
+        const v = Number(vlGet(def.key));
+        out.textContent = v + (def.unit || "");
+        dec.disabled = v <= def.min;
+        inc.disabled = v >= def.max;
+      };
+      paint();
+      el.querySelector(".settings-stepper").addEventListener("click", event => {
+        const b = event.target.closest("button");
+        if (!b || b.disabled) return;
+        const next = Math.min(def.max, Math.max(def.min, Number(vlGet(def.key)) + Number(b.dataset.d) * def.step));
+        vlPut(def.key, next);
+        paint();
+      });
       break;
     }
     case "range": {
@@ -6632,10 +6787,9 @@ function buildSettingsNav() {
   const host = $("settings-nav-groups");
   const current = document.querySelector(".settings-nav-item.active");
   const active = current ? current.dataset.settingsTab : (document.querySelector(".settings-section.active") || {}).dataset?.settingsPanel || "look";
-  host.innerHTML = VL_NAV.map(group =>
-    '<div class="settings-nav-group"><span class="settings-nav-label">' + esc(L(group.title)) + '</span><div class="settings-nav-list">' +
+  host.innerHTML = '<div class="settings-nav-list">' + VL_NAV.map(group =>
     group.tabs.map(id => '<button class="settings-nav-item' + (id === active ? " active" : "") + '" type="button" data-settings-tab="' + id + '">' +
-      vlIcon(VL_TABS[id].icon) + "<span>" + esc(L(VL_TABS[id].title)) + "</span></button>").join("") + "</div></div>").join("");
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + (VL_NAV_ICONS[id] || "") + "</svg><span>" + esc(L(VL_TABS[id].title)) + "</span></button>").join("")).join("") + "</div>";
 }
 
 function buildSettingsExtras() {
@@ -6647,7 +6801,7 @@ function buildSettingsExtras() {
       section = document.createElement("section");
       section.className = "settings-section";
       section.dataset.settingsPanel = id;
-      section.innerHTML = '<h2><svg viewBox="0 0 24 24" aria-hidden="true">' + (VL_ICONS[VL_TABS[id].icon] || "") + '</svg><span data-vl-title="' + id + '"></span></h2>' +
+      section.innerHTML = '<h2><svg class="sl" viewBox="0 0 24 24" aria-hidden="true">' + (VL_ICONS[VL_TABS[id].icon] || "") + '</svg><span data-vl-title="' + id + '"></span></h2>' +
         '<p class="settings-description" data-vl-desc="' + id + '"></p>';
       panel.appendChild(section);
     }
@@ -6657,6 +6811,18 @@ function buildSettingsExtras() {
     if (desc) desc.textContent = L(VL_TABS[id].desc || "");
     (VL_ROWS[id] || []).forEach(def => section.appendChild(vlMakeRow(def)));
   });
+  const lookSection = panel.querySelector('[data-settings-panel="look"]');
+  const themeSection = panel.querySelector('[data-settings-panel="theme"]');
+  if (lookSection && themeSection && !themeSection.querySelector(".theme-mode-grid")) {
+    ["theme-mode-grid", "theme-accent-section", "header-tint-row"].forEach(cls => {
+      const node = lookSection.querySelector("." + cls);
+      if (node) themeSection.appendChild(node);
+    });
+    lookSection.querySelectorAll('[data-pref="corners"], [data-pref="text"], [data-pref="dock"]').forEach(btn => {
+      const block = btn.closest(".settings-block");
+      if (block) block.remove();
+    });
+  }
   const accountHeading = document.querySelector('[data-settings-panel="account"] h2 span');
   if (accountHeading) accountHeading.textContent = L(VL_TABS.account.title);
   buildSettingsNav();
@@ -6680,6 +6846,15 @@ function vlApply(key) {
     case "power_save": updatePowerSave(); break;
     case "global_keys": vlSyncGlobalKeys(); break;
     case "font": root.dataset.font = value; break;
+    case "ui_scale": root.style.fontSize = (16 * Number(value) / 100) + "px"; break;
+    case "ui_weight": root.style.setProperty("--ui-weight", value); break;
+    case "ui_radius": root.style.setProperty("--radius", (Number(value) / 16) + "rem"); break;
+    case "popup_blur": root.style.setProperty("--popup-blur", value + "px"); break;
+    case "scrollbars": root.dataset.scrollbars = value; break;
+    case "fs_bg": root.dataset.fsBg = value; break;
+    case "fs_bg_blur": root.style.setProperty("--np-bg-blur", value + "px"); break;
+    case "fs_bg_bright": root.style.setProperty("--np-bg-bright", String(Number(value) / 100)); break;
+    case "fs_bg_speed": root.style.setProperty("--np-speed", value + "s"); break;
     case "pl_bar": root.dataset.bar = value; break;
     case "pl_time": root.dataset.plTime = value; break;
     case "pl_cover": root.dataset.plCover = value; break;
@@ -6695,7 +6870,7 @@ function vlApply(key) {
   }
 }
 function vlApplyAll() {
-  ["font", "pl_bar", "pl_time", "pl_cover", "mini_opacity", "mini_size", "mini_nav", "profile_top", "profile_playlists", "custom_css", "power_save", "title_track"].forEach(vlApply);
+  ["ui_scale", "ui_weight", "ui_radius", "popup_blur", "scrollbars", "fs_bg", "fs_bg_blur", "fs_bg_bright", "fs_bg_speed", "font", "pl_bar", "pl_time", "pl_cover", "mini_opacity", "mini_size", "mini_nav", "profile_top", "profile_playlists", "custom_css", "power_save", "title_track"].forEach(vlApply);
 }
 
 function updatePowerSave() {
@@ -6770,7 +6945,7 @@ async function fillOutputDevices() {
       devices.filter(device => device.deviceId && device.deviceId !== "default").map((device, index) =>
         '<option value="' + esc(device.deviceId) + '">' + esc(device.label || (lang === "en" ? "Device " : "Устройство ") + (index + 1)) + "</option>").join("");
     select.value = devices.some(device => device.deviceId === saved) ? saved : "";
-  } catch {}
+  } catch (error) {}
 }
 async function applyAudioOutput() {
   const id = vlGet("output") || "";
@@ -6778,7 +6953,7 @@ async function applyAudioOutput() {
     if (typeof element.setSinkId === "function") element.setSinkId(id).catch(() => {});
   });
   if (audioContext && typeof audioContext.setSinkId === "function") {
-    try { await audioContext.setSinkId(id); } catch {}
+    try { await audioContext.setSinkId(id); } catch (error) {}
   }
 }
 
@@ -6884,7 +7059,7 @@ function vlSyncGlobalKeys() {
     const clean = {};
     Object.keys(map).forEach(name => { if (map[name] && /(^|\+)(Ctrl|Alt)\+/.test(map[name])) clean[name] = map[name]; });
     sendWindowCommand("hotkeys:" + JSON.stringify(clean));
-  } catch {}
+  } catch (error) {}
 }
 if (window.chrome && window.chrome.webview) {
   window.chrome.webview.addEventListener("message", event => {
@@ -7010,7 +7185,7 @@ function saveSession() {
     const from = mode === "queue" ? Math.max(0, qIndex - 5) : qIndex;
     const to = mode === "queue" ? qIndex + 50 : qIndex + 1;
     fxWrite("vl_session", { queue: queue.slice(from, to), index: qIndex - from, time: Math.floor(audio.currentTime || 0) });
-  } catch {}
+  } catch (error) {}
 }
 function restoreSession() {
   const mode = vlGet("restore");
@@ -7025,7 +7200,7 @@ function restoreSession() {
   qIndex = index;
   loadTrack(track);
   const time = Number(data.time) || 0;
-  if (time > 1) audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = time; } catch {} }, { once: true });
+  if (time > 1) audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = time; } catch (error) {} }, { once: true });
   renderPlayer();
   refreshViews();
 }
@@ -7183,7 +7358,7 @@ function vlAdoptAccount(user) {
     account.email = user.email || "";
     localStorage.setItem("account", JSON.stringify(account));
     if (typeof renderAccount === "function") renderAccount();
-  } catch {}
+  } catch (error) {}
 }
 
 async function vlSyncCsrf() {
@@ -7205,7 +7380,8 @@ async function villifeSignOut() {
       credentials: "include",
       headers: { "X-CSRF-Token": await vlSyncCsrf() }
     });
-  } catch {}
+  } catch (error) {
+  }
   vlSyncUser = null;
   vlCsrfTokenValue = "";
   localStorage.removeItem("account");
@@ -7466,7 +7642,7 @@ async function wsFetch(path, options) {
   }
   const response = await fetch(VL_SYNC_API + path, init);
   let data = null;
-  try { data = await response.json(); } catch {}
+  try { data = await response.json(); } catch (error) {}
   if (!response.ok) {
     const failure = new Error((data && data.error) || String(response.status));
     failure.status = response.status;
@@ -7683,7 +7859,7 @@ function wsRender() {
   if (focused) {
     const input = root.querySelector(".ws-search-input");
     input.focus();
-    try { input.setSelectionRange(caret, caret); } catch {}
+    try { input.setSelectionRange(caret, caret); } catch (error) {}
   }
 }
 function wsPublishForm() {
