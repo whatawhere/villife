@@ -425,6 +425,65 @@ async function proxyHls(targetUrl, base, depth, env, request) {
     : { "X-Villife-Cache": "MISS" });
 }
 
+function streamError(code, message, status, request, retryable) {
+  return json({ ok: false, error: { code: code, message: message, retryable: !!retryable } }, status, request);
+}
+
+async function streamInfo(numeric) {
+  const response = await soundcloud("tracks/" + numeric);
+  if (!response.ok) return null;
+  const track = await response.json().catch(() => null);
+  const list = (track && track.media && track.media.transcodings) || [];
+  return {
+    hls: list.find(item => item && item.url && item.format && String(item.format.protocol || "").toLowerCase() === "hls"),
+    progressive: list.find(item => item && item.url && item.format && String(item.format.protocol || "").toLowerCase() === "progressive")
+  };
+}
+
+function transcodingUrl(item) {
+  return item.url + (item.url.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
+}
+
+function expiryOf(item) {
+  try {
+    const value = new URL(item.url).searchParams.get("expires");
+    if (value && /^\d+$/.test(value)) return new Date(Number(value) * 1000).toISOString();
+  } catch (error) {}
+  return null;
+}
+
+async function deliverV1(numeric, protocol, env, request) {
+  const info = await streamInfo(numeric);
+  if (!info) return streamError("TRACK_UNAVAILABLE", "The track is unavailable", 502, request, true);
+  const sendProgressive = async item => {
+    let targetUrl;
+    try {
+      targetUrl = new URL(transcodingUrl(item));
+    } catch (error) {
+      return streamError("UPSTREAM_ERROR", "The audio url is invalid", 502, request, true);
+    }
+    let delivered = await proxyAudio(targetUrl, 0, env, request);
+    if (delivered.status === 502) {
+      const fresh = await freshTranscoding(numeric, "progressive");
+      if (fresh) {
+        try {
+          delivered = await proxyAudio(new URL(fresh), 0, env, request);
+        } catch (error) {}
+      }
+    }
+    if (delivered.status === 502) return streamError("UPSTREAM_ERROR", "The audio source failed", 502, request, true);
+    return delivered;
+  };
+  if (protocol !== "hls" && info.progressive) return sendProgressive(info.progressive);
+  if (info.hls) {
+    const source = transcodingUrl(info.hls);
+    const playlist = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=128000\n" + new URL(request.url).origin + "/hls?url=" + encodeURIComponent(source) + "\n";
+    return okResponse(new TextEncoder().encode(playlist), "application/vnd.apple.mpegurl", null, request);
+  }
+  if (protocol !== "progressive" && info.progressive) return sendProgressive(info.progressive);
+  return streamError("STREAM_UNAVAILABLE", "The audio stream is unavailable", 502, request, true);
+}
+
 export default {
   async fetch(request, env) {
     const reply = (value, status) => json(value, status, request);
@@ -436,6 +495,69 @@ export default {
     const trackLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(40, Math.floor(rawLimit)) : 24;
     const playlistLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(24, Math.floor(rawLimit)) : 12;
     const id = url.searchParams.get("id") || "";
+    if (url.pathname === "/v1/stream/status") {
+      return reply({ ok: true, worker: "9", r2: !!media(env) });
+    }
+    if (url.pathname === "/v1/stream/resolve") {
+      const numeric = String(id).replace(/^sc:/, "");
+      if (!/^\d+$/.test(numeric)) return streamError("TRACK_UNAVAILABLE", "Invalid track id", 400, request, false);
+      const info = await streamInfo(numeric);
+      if (!info) return streamError("TRACK_UNAVAILABLE", "The track is unavailable", 502, request, true);
+      const item = info.hls || info.progressive;
+      if (!item) return streamError("STREAM_UNAVAILABLE", "The audio stream is unavailable", 502, request, true);
+      const payload = {
+        ok: true,
+        track_id: "sc:" + numeric,
+        protocol: info.hls ? "hls" : "progressive",
+        supports_range: true,
+        endpoints: {
+          stream: "/v1/stream/" + numeric,
+          refresh: "/v1/stream/" + numeric + "/refresh",
+          hls: "/v1/stream/" + numeric + "/hls"
+        }
+      };
+      const expires = expiryOf(item);
+      if (expires) payload.expires_at = expires;
+      return reply(payload);
+    }
+    if (url.pathname === "/v1/stream/warm") {
+      const limited = rateLimit(request, "warm", 120);
+      if (limited) return limited;
+      const numeric = String(id).replace(/^sc:/, "");
+      if (!/^\d+$/.test(numeric)) return streamError("TRACK_UNAVAILABLE", "Invalid track id", 400, request, false);
+      const info = await streamInfo(numeric);
+      const item = info && (info.hls || info.progressive);
+      if (!item) return reply({ ok: true, ready: false });
+      const source = transcodingUrl(item);
+      try {
+        const target = new URL(source);
+        const probe = await safeFetch(target.toString(), { method: "GET", headers: { Range: "bytes=0-0" } }, ["soundcloud.com", "sndcdn.com", "soundcloud.cloud"]);
+        return reply({ ok: true, ready: probe.ok || probe.status === 206 });
+      } catch (error) {
+        return reply({ ok: true, ready: false });
+      }
+    }
+    const v1Stream = /^\/v1\/stream\/(\d+)$/.exec(url.pathname);
+    if (v1Stream) {
+      const limited = rateLimit(request, "stream", 120);
+      if (limited) return limited;
+      return deliverV1(v1Stream[1], url.searchParams.get("protocol") || "auto", env, request);
+    }
+    const v1Refresh = /^\/v1\/stream\/(\d+)\/refresh$/.exec(url.pathname);
+    if (v1Refresh) {
+      const limited = rateLimit(request, "stream", 120);
+      if (limited) return limited;
+      const protocol = url.searchParams.get("protocol") === "hls" ? "hls" : "progressive";
+      const fresh = await freshTranscoding(v1Refresh[1], protocol);
+      if (!fresh) return streamError("STREAM_EXPIRED", "The stream url could not be refreshed", 502, request, true);
+      return reply({ ok: true, protocol: protocol, refreshed: true });
+    }
+    const v1Hls = /^\/v1\/stream\/(\d+)\/hls$/.exec(url.pathname);
+    if (v1Hls) {
+      const limited = rateLimit(request, "hls", 300);
+      if (limited) return limited;
+      return deliverV1(v1Hls[1], "hls", env, request);
+    }
     if (url.pathname === "/search") {
       const limited = rateLimit(request, "search", 180);
       if (limited) return limited;

@@ -1,0 +1,176 @@
+const slash = String.fromCharCode(47);
+const origin = "https:" + slash + slash + "source.villife.org";
+const timeoutMs = 12000;
+const progressiveId = "sc:255769483";
+const hlsId = "sc:2398021050";
+const failures = [];
+let passed = 0;
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+function equals(actual, expected, label) {
+  assert(actual === expected, label + ": expected " + expected + ", got " + actual);
+}
+
+function matches(value, pattern, label) {
+  assert(typeof value === "string" && pattern.test(value), label + ": got " + value);
+}
+
+async function bounded(fn) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fn(controller.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function prefix(response, max) {
+  if (!response.body) return new Uint8Array(0);
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (total < max) {
+      const part = await reader.read();
+      if (part.done) break;
+      chunks.push(part.value);
+      total += part.value.byteLength;
+    }
+  } finally {
+    try { await reader.cancel(); } catch (error) {}
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+function looksLikeMpeg(bytes) {
+  return (bytes.length >= 3 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) ||
+    (bytes.length >= 2 && bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
+}
+
+function httpsUrl(host, pathname) {
+  return "https:" + slash + slash + host + pathname;
+}
+
+async function test(name, fn) {
+  try {
+    await fn();
+    passed += 1;
+    console.log("PASS " + name);
+  } catch (error) {
+    const message = error && error.message ? error.message : String(error);
+    failures.push(name + ": " + message);
+    console.log("FAIL " + name + ": " + message);
+  }
+}
+
+async function main() {
+  await test("search returns JSON array and respects limit=3", () => bounded(async signal => {
+    const response = await fetch(origin + "/search?q=test&limit=3", { signal });
+    equals(response.status, 200, "search status");
+    const data = await response.json();
+    assert(Array.isArray(data), "search body is a JSON array");
+    assert(data.length > 0 && data.length <= 3, "search count within limit: got " + data.length);
+  }));
+
+  await test("stream auto for progressive id returns audio/mpeg", () => bounded(async signal => {
+    const response = await fetch(origin + "/stream?id=" + progressiveId, { signal });
+    equals(response.status, 200, "stream auto status");
+    matches(response.headers.get("content-type"), /audio\/mpeg/i, "stream auto content-type");
+  }));
+
+  await test("stream with protocol=progressive returns audio/mpeg", () => bounded(async signal => {
+    const response = await fetch(origin + "/stream?id=" + progressiveId + "&protocol=progressive", { signal });
+    equals(response.status, 200, "stream progressive status");
+    matches(response.headers.get("content-type"), /audio\/mpeg/i, "stream progressive content-type");
+  }));
+
+  await test("stream for HLS-only id returns application/vnd.apple.mpegurl", () => bounded(async signal => {
+    const response = await fetch(origin + "/stream?id=" + hlsId, { signal });
+    equals(response.status, 200, "stream hls status");
+    matches(response.headers.get("content-type"), /application\/vnd\.apple\.mpegurl/i, "stream hls content-type");
+  }));
+
+  await test("stream without Range returns 200 and audio bytes", () => bounded(async signal => {
+    const response = await fetch(origin + "/stream?id=" + progressiveId, { signal });
+    equals(response.status, 200, "no-range status");
+    matches(response.headers.get("content-type"), /audio\/mpeg/i, "no-range content-type");
+    const bytes = await prefix(response, 64);
+    assert(bytes.length > 0, "no-range audio bytes are non-empty");
+    assert(looksLikeMpeg(bytes), "no-range bytes have MPEG sync");
+  }));
+
+  await test("Range bytes=0-1023 returns 206 with 1024 bytes", () => bounded(async signal => {
+    const response = await fetch(origin + "/stream?id=" + progressiveId, {
+      signal,
+      headers: { Range: "bytes=0-1023" }
+    });
+    equals(response.status, 206, "range status");
+    equals(response.headers.get("content-length"), "1024", "range content-length");
+    matches(response.headers.get("content-range"), /^bytes 0-1023\/\d+$/, "range content-range");
+    const bytes = await prefix(response, 2048);
+    equals(bytes.length, 1024, "range byte count");
+  }));
+
+  await test("Range bytes=999999999- returns 416 with unsatisfied Content-Range", () => bounded(async signal => {
+    const response = await fetch(origin + "/stream?id=" + progressiveId, {
+      signal,
+      headers: { Range: "bytes=999999999-" }
+    });
+    equals(response.status, 416, "bad range status");
+    matches(response.headers.get("content-range"), /^bytes \*\/\d+$/, "bad range content-range");
+  }));
+
+  await test("expired signed HLS URL recovers to mpegurl and never audio/mpeg", () => bounded(async signal => {
+    const stream = await fetch(origin + "/stream?id=" + hlsId, { signal });
+    equals(stream.status, 200, "hls stream status");
+    const playlist = await stream.text();
+    const found = /hls\?url=([^\s]+)/.exec(playlist);
+    assert(!!found, "master url found in stream playlist");
+    const master = decodeURIComponent(found[1]);
+    const expired = master + (master.indexOf("?") >= 0 ? "&expires=1" : "?expires=1");
+    const response = await fetch(origin + "/hls?url=" + encodeURIComponent(expired), { signal });
+    equals(response.status, 200, "expired hls status");
+    const type = response.headers.get("content-type") || "";
+    assert(!/audio\/mpeg/i.test(type), "expired hls never returns audio/mpeg");
+    matches(type, /application\/vnd\.apple\.mpegurl/i, "expired hls content-type");
+    const body = await response.text();
+    assert(body.includes("EXTM3U"), "recovered playlist body");
+  }));
+
+  await test("invalid host in hls url returns 403", () => bounded(async signal => {
+    const target = httpsUrl("invalid.example.test", "/master.m3u8");
+    const response = await fetch(origin + "/hls?url=" + encodeURIComponent(target), { signal });
+    equals(response.status, 403, "invalid host status");
+  }));
+
+  await test("warm returns JSON with boolean ready", () => bounded(async signal => {
+    const response = await fetch(origin + "/warm?id=" + progressiveId, { signal });
+    equals(response.status, 200, "warm status");
+    const data = await response.json();
+    assert(data && typeof data === "object", "warm body is a JSON object");
+    assert(typeof data.ready === "boolean", "warm ready is a boolean");
+  }));
+
+  await test("debug without key returns 404", () => bounded(async signal => {
+    const response = await fetch(origin + "/debug", { signal });
+    equals(response.status, 404, "debug status");
+  }));
+}
+
+main().then(() => {
+  console.log(passed + " passed, " + failures.length + " failed");
+  if (failures.length) process.exitCode = 1;
+}).catch(error => {
+  console.log("FATAL " + (error && error.message ? error.message : String(error)));
+  process.exitCode = 1;
+});
