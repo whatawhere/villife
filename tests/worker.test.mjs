@@ -224,6 +224,28 @@ async function main() {
     assert(data.error && typeof data.error.code === "string", "v1 unavailable error code");
   }));
 
+  await test("playlist returns tracks", () => bounded(async signal => {
+    const response = await fetch(origin + "/playlist?id=sc-set%3A352480527", { signal });
+    equals(response.status, 200, "playlist status");
+    const data = await response.json();
+    assert(data && Array.isArray(data.tracks), "playlist tracks array");
+  }));
+
+  await test("lyrics returns controlled result", () => bounded(async signal => {
+    const response = await fetch(origin + "/lyrics?track_name=bohemian%20rhapsody&artist_name=queen", { signal });
+    equals(response.status, 200, "lyrics status");
+    const data = await response.json();
+    equals(typeof data.found, "boolean", "lyrics found type");
+  }));
+
+  await test("spotify track returns metadata object", () => bounded(async signal => {
+    const response = await fetch(origin + "/spotify/track?id=4uLU6hMCjMI75M1A2tKUQC", { signal });
+    equals(response.status, 200, "spotify status");
+    const data = await response.json();
+    assert(data && data.id === "spotify:4uLU6hMCjMI75M1A2tKUQC", "spotify id");
+    assert(Array.isArray(data.tracks), "spotify tracks array");
+  }));
+
   await test("debug without key returns 404", () => bounded(async signal => {
     const response = await fetch(origin + "/debug", { signal });
     equals(response.status, 404, "debug status");

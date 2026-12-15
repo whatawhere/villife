@@ -677,6 +677,81 @@ export default {
       }
       return delivered;
     }
+    if (url.pathname === "/playlist") {
+      const limited = rateLimit(request, "search", 180);
+      if (limited) return limited;
+      const numeric = String(id).replace(/^sc-set:/, "");
+      if (!/^\d+$/.test(numeric)) return reply({ error: "invalid playlist id" }, 400);
+      const response = await soundcloud("playlists/" + numeric);
+      if (!response.ok) return reply({ error: "playlist unavailable" }, 502);
+      const data = await response.json().catch(() => null);
+      if (!data) return reply({ error: "bad upstream response" }, 502);
+      const tracks = Array.isArray(data.tracks)
+        ? data.tracks.filter(item => item && item.streamable !== false).map(item => proxyArt(mapTrack(item), url.origin))
+        : [];
+      const cover = data.artwork_url || (tracks[0] && tracks[0].artwork) || (data.user && data.user.avatar_url) || "";
+      return reply({
+        id: "sc-set:" + numeric,
+        title: data.title || "",
+        artist: (data.user && data.user.username) || "",
+        artwork: cover ? proxyArt({ artwork: artwork(cover) }, url.origin).artwork : "",
+        tracks: tracks,
+        trackCount: tracks.length
+      });
+    }
+    if (url.pathname === "/lyrics") {
+      const limited = rateLimit(request, "search", 180);
+      if (limited) return limited;
+      const title = url.searchParams.get("track_name") || "";
+      const artist = url.searchParams.get("artist_name") || "";
+      if (!title || !artist) return reply({ error: "track name and artist are required" }, 400);
+      const duration = Number(url.searchParams.get("duration")) || 0;
+      const root = "https://lrclib.net/api/";
+      const exact = root + "get?track_name=" + encodeURIComponent(title) + "&artist_name=" + encodeURIComponent(artist) + (duration > 0 ? "&duration=" + duration : "");
+      let match = null;
+      try {
+        const exactResponse = await safeFetch(new URL(exact), { headers: { Accept: "application/json" } }, ["lrclib.net"]);
+        if (exactResponse.ok) match = await exactResponse.json();
+      } catch (error) {}
+      if (!match || (!match.syncedLyrics && !match.plainLyrics)) {
+        try {
+          const searchUrl = root + "search?track_name=" + encodeURIComponent(title) + "&artist_name=" + encodeURIComponent(artist);
+          const searchResponse = await safeFetch(new URL(searchUrl), { headers: { Accept: "application/json" } }, ["lrclib.net"]);
+          const list = searchResponse.ok ? await searchResponse.json() : null;
+          if (Array.isArray(list)) match = list.find(item => item && (item.syncedLyrics || item.plainLyrics)) || null;
+        } catch (error) {}
+      }
+      const synced = (match && match.syncedLyrics) || "";
+      const plain = (match && match.plainLyrics) || "";
+      return reply({
+        found: !!(synced || plain),
+        trackName: (match && match.trackName) || title,
+        artistName: (match && match.artistName) || artist,
+        syncedLyrics: synced,
+        plainLyrics: plain
+      });
+    }
+    if (url.pathname === "/spotify/track" || url.pathname === "/spotify/playlist") {
+      const limited = rateLimit(request, "search", 180);
+      if (limited) return limited;
+      if (!/^[A-Za-z0-9]{22}$/.test(id)) return reply({ error: "invalid Spotify id" }, 400);
+      const kind = url.pathname === "/spotify/track" ? "track" : "playlist";
+      try {
+        const target = new URL("https://open.spotify.com/oembed?url=https://open.spotify.com/" + kind + "/" + id);
+        const response = await safeFetch(target, { headers: { Accept: "application/json" } }, ["open.spotify.com"]);
+        if (!response.ok) return reply({ error: "Spotify metadata unavailable" }, 502);
+        const data = await response.json();
+        return reply({
+          id: "spotify:" + id,
+          title: data.title || "",
+          artist: data.author_name || "",
+          artwork: data.thumbnail_url || "",
+          tracks: []
+        });
+      } catch (error) {
+        return reply({ error: "Spotify metadata unavailable" }, 502);
+      }
+    }
     if (url.pathname === "/debug") {
       if (!env.PURGE_SECRET || request.headers.get("X-Purge-Key") !== env.PURGE_SECRET) return reply({ error: "not found" }, 404);
       const bucket = media(env);

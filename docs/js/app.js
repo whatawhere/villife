@@ -1959,8 +1959,8 @@ function artistLinkFrom(target) {
 }
 
 function openArtistFromLink(link) {
-  if (link.dataset.artist) openArtist("/api/artist?id=" + encodeURIComponent(link.dataset.artist));
-  else openArtist("/api/artist?name=" + encodeURIComponent(link.dataset.artistName));
+  if (link.dataset.artist) openArtist(searchApi() + "/artist?id=" + encodeURIComponent(link.dataset.artist));
+  else openArtist(searchApi() + "/artist?name=" + encodeURIComponent(link.dataset.artistName));
 }
 
 function sameTrack(first, second) {
@@ -2587,7 +2587,7 @@ function renderFavoritePlaylists() {
 function loadFavoriteArtistAvatars(artists) {
   artists.forEach((item, index) => {
     if (item.artistId) return;
-    getJson("/api/artist?name=" + encodeURIComponent(item.name)).then(data => {
+    getJson(searchApi() + "/artist?name=" + encodeURIComponent(item.name)).then(data => {
       const avatar = data.artist && data.artist.avatar;
       if (!avatar) return;
       const art = $("favorites-artists").querySelector('[data-artist-index="' + index + '"] .favorite-artist-art');
@@ -2890,7 +2890,7 @@ async function openPlaylist(playlist) {
       (!track.title || !track.artist || !track.artwork || !(Number(track.duration) > 0)));
   if (!playlist.isFavorites && (!activePlaylistTracks.length || hasIncompleteSoundCloudMetadata)) {
     try {
-      const endpoint = playlist.source === "spotify" ? "/api/spotify/playlist" : "/api/playlist";
+      const endpoint = playlist.source === "spotify" ? searchApi() + "/spotify/playlist" : searchApi() + "/playlist";
       const data = await getJson(endpoint + "?id=" + encodeURIComponent(playlist.id.replace(/^spotify:/, "")));
       if (loadId !== playlistLoadId) return;
       activePlaylistTracks = Array.isArray(data.tracks) ? data.tracks : data;
@@ -3802,7 +3802,7 @@ function loadTrackLyrics(track) {
   const query = "?track_name=" + encodeURIComponent(track.title || "") +
     "&artist_name=" + encodeURIComponent(track.artist || "") +
     "&duration=" + encodeURIComponent(String(Number(track.duration) || 0));
-  getJson("/api/lyrics" + query).then(data => {
+  getJson(searchApi() + "/lyrics" + query).then(data => {
     if (requestId !== lyricsRequestId || activeLyricsTrackId !== track.id) return;
     lyricsCache[track.id] = data;
     renderLyrics(data, true);
@@ -4374,7 +4374,7 @@ async function resolveSpotifyTrack(metadata, fetchCanonicalMetadata) {
   let canonicalMetadataLoaded = !fetchCanonicalMetadata;
   if (fetchCanonicalMetadata) {
     try {
-      spotifyTrack = await getJson("/api/spotify/track?id=" +
+      spotifyTrack = await getJson(searchApi() + "/spotify/track?id=" +
         encodeURIComponent(String(metadata.id || "").replace(/^spotify:/, "")));
       canonicalMetadataLoaded = true;
     } catch (error) {
@@ -4427,7 +4427,7 @@ function ensureSpotifyTrackResolved(track) {
 async function importSpotifyTrack(id) {
   const spotifyId = "spotify:" + id;
   const existing = lib.find(track => track.id === spotifyId);
-  const metadata = await getJson("/api/spotify/track?id=" + encodeURIComponent(id));
+  const metadata = await getJson(searchApi() + "/spotify/track?id=" + encodeURIComponent(id));
   const resolved = await resolveSpotifyTrack(metadata);
   if (existing) Object.assign(existing, resolved);
   else lib.unshift(resolved);
@@ -4437,7 +4437,7 @@ async function importSpotifyTrack(id) {
 async function importSpotifyPlaylist(id, onProgress) {
   const spotifyId = "spotify:" + id;
   if (savedPlaylists.some(playlist => playlist.id === spotifyId)) return "duplicate";
-  const metadata = await getJson("/api/spotify/playlist?id=" + encodeURIComponent(id));
+  const metadata = await getJson(searchApi() + "/spotify/playlist?id=" + encodeURIComponent(id));
   const sourceTracks = Array.isArray(metadata.tracks) ? metadata.tracks : [];
   if (!sourceTracks.length) throw new Error("Spotify playlist has no publicly available tracks.");
 
@@ -5173,8 +5173,8 @@ function renderUserProfile() {
       ? '<img src="' + esc(artist.track.artwork) + '" alt="" loading="lazy" draggable="false">'
       : '<span class="profile-artist-initial">' + esc(artist.name.slice(0, 1).toLocaleUpperCase()) + "</span>";
     const endpoint = artist.artistId && artist.source !== "spotify"
-      ? "/api/artist?id=" + encodeURIComponent(artist.artistId)
-      : "/api/artist?name=" + encodeURIComponent(artist.name);
+      ? searchApi() + "/artist?id=" + encodeURIComponent(artist.artistId)
+      : searchApi() + "/artist?name=" + encodeURIComponent(artist.name);
     const plays = artist.count > 1 && lang !== "en"
       ? profileCount(artist.count, ["прослушивание", "прослушивания", "прослушиваний"])
       : artist.count > 1 ? profileCount(artist.count, ["play", "plays", "plays"]) : words.artist;
@@ -6471,11 +6471,11 @@ function openTrackArtist(track) {
     ? track.artistNames
     : String(track.artist || "").split(",").map(name => name.trim()).filter(Boolean);
   if (track.artistId && track.source !== "spotify") {
-    openArtist("/api/artist?id=" + encodeURIComponent(track.artistId));
+    openArtist(searchApi() + "/artist?id=" + encodeURIComponent(track.artistId));
     return;
   }
   if (names[0]) {
-    openArtist("/api/artist?name=" + encodeURIComponent(names[0]));
+    openArtist(searchApi() + "/artist?name=" + encodeURIComponent(names[0]));
     return;
   }
   toast(t("artist_error"));
