@@ -3107,6 +3107,7 @@ function showSkeleton() {
 }
 
 const SEARCH_CACHE_KEY = "search_cache_v2";
+const warmedIds = new Set();
 const SEARCH_CACHE_TTL = 300000;
 const SEARCH_CACHE_LIMIT = 20;
 
@@ -3195,14 +3196,12 @@ function trackSrc(tr) {
 }
 
 function warmTracks(tracks) {
-  tracks.forEach(track => {
-    if (!track || !/^sc:/.test(track.id || "") || !track.stream) return;
+  tracks.filter(track => track && /^sc:\d+$/.test(String(track.id || "")) && !warmedIds.has(track.id)).slice(0, 2).forEach(track => {
+    warmedIds.add(track.id);
     getJson(searchApi() + "/v1/stream/resolve?id=" + encodeURIComponent(track.id)).then(info => {
-      if (!info.ok) throw new Error(info.error && info.error.code ? info.error.code : "resolve failed");
-      return getJson(searchApi() + "/v1/stream/warm?id=" + encodeURIComponent(track.id)).then(result => {
-        if (!result.ready) console.error("Track preloading is unavailable.", track.id);
-      });
-    }).catch(error => console.error("Track preloading failed.", track.id, error));
+      if (!info.ok) return;
+      return getJson(searchApi() + "/v1/stream/warm?id=" + encodeURIComponent(track.id)).catch(() => {});
+    }).catch(() => {});
   });
 }
 

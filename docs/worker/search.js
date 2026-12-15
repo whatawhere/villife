@@ -847,7 +847,7 @@ export default {
       return reply(list);
     }
     if (url.pathname === "/image") {
-      const limited = rateLimit(request, "image", 240);
+      const limited = rateLimit(request, "image", 600);
       if (limited) return limited;
       const target = url.searchParams.get("url") || "";
       let targetUrl;
