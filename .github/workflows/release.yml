@@ -242,39 +242,6 @@ jobs:
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
           body: |
             ${{ inputs.changelog }}
-
-            Windows, macOS and Linux builds of Villife.
-
-            **Windows**
-            - `VillifeSetup.exe` - installer. Copies the app to `Program Files\Villife`, adds a Start menu shortcut and installs Microsoft Edge WebView2 Runtime if it is missing.
-            - `Villife-win-x64.zip` - portable build. Extract and run `Villife.exe`. Keep the `src` and `webview2` folders next to the executable.
-
-            **macOS**
-            - `Villife-macOS-arm64.dmg` - Apple silicon
-            - `Villife-macOS-x64.dmg` - Intel
-            - `Villife-macOS-arm64.zip` and `Villife-macOS-x64.zip` - the `.app` without an installer
-
-            macOS builds are not notarized yet, so open them with right click and choose Open the first time.
-
-            **Linux**
-            - `Villife-linux-x64.AppImage` - runs without installation
-            - `Villife-linux-amd64.deb` - `sudo apt install ./Villife-linux-amd64.deb`
-
-            The Windows app needs the Microsoft Edge WebView2 Runtime. The Windows installer takes care of it.
-
-            **Windows may warn about the download.** The installer is not signed yet, so SmartScreen can block it. Right click the file, open Properties, tick Unblock at the bottom, press Apply, then run it.
-
-            Windows archive contents:
-
-            ```
-            Villife.exe
-            Villife.exe.config
-            villife.ico
-            src/index.html, src/css/app.css, src/js/app.js
-            webview2/Microsoft.Web.WebView2.Core.dll
-            webview2/Microsoft.Web.WebView2.WinForms.dll
-            webview2/WebView2Loader.dll
-            ```
           files: |
             release-out/VillifeSetup.exe
             release-out/VillifeSetup.exe.sha256
