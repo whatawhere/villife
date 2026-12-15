@@ -3189,8 +3189,8 @@ async function doSearch(q) {
 function trackSrc(tr) {
   if (tr.source === "spotify")
     return tr.spotifyMetadataVersion === 4 ? tr.stream || tr.preview || "" : tr.preview || "";
-  if (tr.stream || tr.preview) return tr.stream || tr.preview;
   if (/^sc:\d+$/.test(String(tr.id || ""))) return searchApi() + "/v1/stream/" + encodeURIComponent(tr.id.slice(3));
+  if (tr.stream || tr.preview) return tr.stream || tr.preview;
   return "";
 }
 
