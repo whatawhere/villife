@@ -703,49 +703,47 @@ export default {
       const duration = Number(url.searchParams.get("duration")) || 0;
       const root = "https://lrclib.net/api/";
       const exact = root + "get?track_name=" + encodeURIComponent(title) + "&artist_name=" + encodeURIComponent(artist) + (duration > 0 ? "&duration=" + duration : "");
-      let match = null;
-      try {
-        const exactResponse = await safeFetch(new URL(exact), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000) }, ["lrclib.net"]);
-        if (exactResponse.ok) match = await exactResponse.json();
-      } catch (error) {}
-      if (!match || (!match.syncedLyrics && !match.plainLyrics)) {
+      const searchUrl = root + "search?track_name=" + encodeURIComponent(title) + "&artist_name=" + encodeURIComponent(artist);
+      const lyricaUrl = "https://test-0k.onrender.com/lyrics/?artist=" + encodeURIComponent(artist) + "&song=" + encodeURIComponent(title) + "&timestamps=true";
+      const make = (synced, plain, item, source) => (synced || plain) ? { synced: synced, plain: plain, trackName: (item && item.trackName) || title, artistName: (item && item.artistName) || artist, source: source } : null;
+      const fetchJson = (target, hosts) => safeFetch(new URL(target), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(3000) }, hosts);
+      const lrclibExact = (async () => {
         try {
-          const searchUrl = root + "search?track_name=" + encodeURIComponent(title) + "&artist_name=" + encodeURIComponent(artist);
-          const searchResponse = await safeFetch(new URL(searchUrl), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000) }, ["lrclib.net"]);
-          const list = searchResponse.ok ? await searchResponse.json() : null;
-          if (Array.isArray(list)) match = list.find(item => item && (item.syncedLyrics || item.plainLyrics)) || null;
-        } catch (error) {}
-      }
-      let synced = (match && match.syncedLyrics) || "";
-      let plain = (match && match.plainLyrics) || "";
-      let source = "lrclib";
-      if (!synced && !plain) {
+          const response = await fetchJson(exact, ["lrclib.net"]);
+          if (!response.ok) return null;
+          const data = await response.json();
+          return make(data.syncedLyrics || "", data.plainLyrics || "", data, "lrclib");
+        } catch (error) { return null; }
+      })();
+      const lrclibSearch = (async () => {
         try {
-          const lyrica = new URL("https://test-0k.onrender.com/lyrics/?artist=" + encodeURIComponent(artist) + "&song=" + encodeURIComponent(title) + "&timestamps=true");
-          const lyricaResponse = await safeFetch(lyrica, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000) }, ["onrender.com"]);
-          if (lyricaResponse.ok) {
-            const result = await lyricaResponse.json();
-            const item = result && result.status === "success" ? result.data : null;
-            if (item) {
-              const timed = Array.isArray(item.timed_lyrics) ? item.timed_lyrics : [];
-              const lrc = timed.map(line => "[" + lrcTime(line.start_time) + "]" + String(line.text || "")).join("\n");
-              const text = String(item.lyrics || "");
-              if (lrc || text) {
-                synced = lrc;
-                plain = text;
-                source = "lyrica";
-              }
-            }
-          }
-        } catch (error) {}
-      }
+          const response = await fetchJson(searchUrl, ["lrclib.net"]);
+          if (!response.ok) return null;
+          const list = await response.json();
+          const data = Array.isArray(list) ? list.find(item => item && (item.syncedLyrics || item.plainLyrics)) : null;
+          return data ? make(data.syncedLyrics || "", data.plainLyrics || "", data, "lrclib") : null;
+        } catch (error) { return null; }
+      })();
+      const lyrica = (async () => {
+        try {
+          const response = await fetchJson(lyricaUrl, ["onrender.com"]);
+          if (!response.ok) return null;
+          const result = await response.json();
+          const item = result && result.status === "success" ? result.data : null;
+          if (!item) return null;
+          const timed = Array.isArray(item.timed_lyrics) ? item.timed_lyrics : [];
+          const lrc = timed.map(line => "[" + lrcTime(line.start_time) + "]" + String(line.text || "")).join("\n");
+          return make(lrc, String(item.lyrics || ""), { trackName: item.title, artistName: item.artist }, "lyrica");
+        } catch (error) { return null; }
+      })();
+      const found = await lrclibExact || await lrclibSearch || await lyrica || null;
       return reply({
-        found: !!(synced || plain),
-        source: source,
-        trackName: (match && match.trackName) || title,
-        artistName: (match && match.artistName) || artist,
-        syncedLyrics: synced,
-        plainLyrics: plain
+        found: !!found,
+        source: found ? found.source : "",
+        trackName: found ? found.trackName : title,
+        artistName: found ? found.artistName : artist,
+        syncedLyrics: found ? found.synced : "",
+        plainLyrics: found ? found.plain : ""
       });
     }
     if (url.pathname === "/spotify/track" || url.pathname === "/spotify/playlist") {
