@@ -942,6 +942,32 @@ namespace Villife
                             mime = "application/json; charset=utf-8";
                         }
                     }
+                    else if (path == "/api/stream/resolve")
+                    {
+                        var id = GetParam(query, "id");
+                        if (!Regex.IsMatch(id, @"^(?:sc:)?[0-9]+$"))
+                        {
+                            status = 400;
+                            body = Encoding.UTF8.GetBytes("{\"error\":\"invalid track id\"}");
+                            mime = "application/json; charset=utf-8";
+                        }
+                        else
+                        {
+                            try
+                            {
+                                var numeric = id.StartsWith("sc:", StringComparison.OrdinalIgnoreCase) ? id.Substring(3) : id;
+                                body = Encoding.UTF8.GetBytes(HttpGet("https://source.villife.org/v1/stream/resolve?id=" + Uri.EscapeDataString(numeric)));
+                                mime = "application/json; charset=utf-8";
+                            }
+                            catch (Exception e)
+                            {
+                                Trace.TraceError("Stream resolve failed: " + e);
+                                status = 502;
+                                body = Encoding.UTF8.GetBytes("{\"error\":\"stream resolve failed\"}");
+                                mime = "application/json; charset=utf-8";
+                            }
+                        }
+                    }
                     else if (path == "/api/stream")
                     {
                         var id = GetParam(query, "id");

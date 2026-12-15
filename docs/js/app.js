@@ -1048,8 +1048,24 @@ function abortPendingCrossfade(error) {
   else renderPlayer();
 }
 
-function isHlsStreamSrc(src) {
-  return /\/v1\/stream\/|\/api\/stream\?id=/.test(String(src || ""));
+function isHlsStreamSrc(src, id) {
+  if (!/\/v1\/stream\/|\/api\/stream\?id=/.test(String(src || ""))) return false;
+  const protocol = id ? streamProtocols.get(id) : null;
+  return protocol ? protocol === "hls" : true;
+}
+
+async function resolveStreamProtocol(track) {
+  if (!track) return "other";
+  if (streamProtocols.has(track.id)) return streamProtocols.get(track.id);
+  if (!/^sc:\d+$/.test(String(track.id || ""))) return "other";
+  try {
+    const info = await getJson(searchApi() + "/v1/stream/resolve?id=" + encodeURIComponent(track.id));
+    if (info.ok && info.protocol) {
+      streamProtocols.set(track.id, info.protocol);
+      return info.protocol;
+    }
+  } catch (error) {}
+  return "hls";
 }
 
 function preloadNextTrack() {
@@ -1065,7 +1081,7 @@ function preloadNextTrack() {
       });
     }
     const src = waveNextPick && trackSrc(waveNextPick);
-    if (!src || isHlsStreamSrc(src)) return;
+    if (!src || isHlsStreamSrc(src, waveNextPick && waveNextPick.id)) return;
     if (standbyAudio.dataset.src === src) return;
     standbyAudio.pause();
     standbyAudio.dataset.src = src;
@@ -1077,7 +1093,7 @@ function preloadNextTrack() {
     const index = (qIndex + attempt + 1) % queue.length;
     const nextTrack = queue[index];
     const src = nextTrack && trackSrc(nextTrack);
-    if (!src || index === qIndex || isHlsStreamSrc(src)) continue;
+    if (!src || index === qIndex || isHlsStreamSrc(src, nextTrack && nextTrack.id)) continue;
     if (standbyAudio.dataset.src === src) return;
     standbyAudio.pause();
     standbyAudio.dataset.src = src;
@@ -1089,7 +1105,14 @@ function preloadNextTrack() {
 
 async function beginCrossfade(list, index, duration = 4) {
   const source = list[index] && trackSrc(list[index]);
-  if (!list[index] || !source || index < 0 || isHlsStreamSrc(source)) {
+  if (!list[index] || !source || index < 0) {
+    playAt(list, index);
+    return;
+  }
+  const beforeRequestId = playbackRequestId;
+  const protocol = await resolveStreamProtocol(list[index]);
+  if (beforeRequestId !== playbackRequestId) return;
+  if (protocol === "hls") {
     playAt(list, index);
     return;
   }
@@ -3200,6 +3223,7 @@ function warmTracks(tracks) {
     warmedIds.add(track.id);
     getJson(searchApi() + "/v1/stream/resolve?id=" + encodeURIComponent(track.id)).then(info => {
       if (!info.ok) return;
+      if (info.protocol) streamProtocols.set(track.id, info.protocol);
       return getJson(searchApi() + "/v1/stream/warm?id=" + encodeURIComponent(track.id)).catch(() => {});
     }).catch(() => {});
   });
@@ -3209,6 +3233,7 @@ let playbackStallTimer = null;
 let playbackRetrySrc = "";
 let unavailableSkipCount = 0;
 const unavailableIds = new Set();
+const streamProtocols = new Map();
 function handlePlaybackError(error) {
   if (error && error.name === "AbortError") return;
   if (crossfadePending) cancelCrossfade();
@@ -3332,6 +3357,7 @@ async function startTrack(list, index, requestId, preserveQueueList) {
         skipUnavailable();
         return;
       }
+      if (info.protocol) streamProtocols.set(tr.id, info.protocol);
       unavailableSkipCount = 0;
     } catch (error) {
       if (requestId !== playbackRequestId) return;

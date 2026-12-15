@@ -202,6 +202,45 @@ async function main() {
     else matches(type, /application\/vnd\.apple\.mpegurl/i, "v1 stream content-type");
   }));
 
+  await test("v1 progressive stream supports range", () => bounded(async signal => {
+    if (await resolvedProtocol(progressiveId) !== "progressive") return;
+    const response = await fetch(origin + "/v1/stream/" + progressiveId.slice(3), {
+      signal,
+      headers: { Range: "bytes=0-1023" }
+    });
+    equals(response.status, 206, "v1 range status");
+    equals(response.headers.get("content-length"), "1024", "v1 range content-length");
+    matches(response.headers.get("content-range"), /^bytes 0-1023\/\d+$/, "v1 range content-range");
+    const bytes = await prefix(response, 2048);
+    equals(bytes.length, 1024, "v1 range byte count");
+  }));
+
+  await test("v1 hls segment loads through proxy", () => bounded(async signal => {
+    if (await resolvedProtocol(hlsId) !== "hls") return;
+    const master = await fetch(origin + "/v1/stream/" + hlsId.slice(3), { signal });
+    equals(master.status, 200, "v1 hls master status");
+    const playlist = await master.text();
+    const found = /hls\?url=([^\s]+)/.exec(playlist);
+    assert(!!found, "v1 hls master url found");
+    const media = await fetch(origin + "/hls?url=" + found[1], { signal });
+    equals(media.status, 200, "v1 hls media status");
+    const body = await media.text();
+    assert(body.includes("EXTM3U"), "v1 hls media playlist body");
+  }));
+
+  await test("v1 expired url recovers", () => bounded(async signal => {
+    const stream = await fetch(origin + "/v1/stream/" + hlsId.slice(3), { signal });
+    const playlist = await stream.text();
+    const found = /hls\?url=([^\s]+)/.exec(playlist);
+    assert(!!found, "v1 master url found");
+    const master = decodeURIComponent(found[1]);
+    const expired = master + (master.indexOf("?") >= 0 ? "&expires=1" : "?expires=1");
+    const response = await fetch(origin + "/hls?url=" + encodeURIComponent(expired), { signal });
+    equals(response.status, 200, "v1 expired recovery status");
+    const type = response.headers.get("content-type") || "";
+    matches(type, /application\/vnd\.apple\.mpegurl/i, "v1 expired recovery type");
+  }));
+
   await test("v1 refresh returns ok", () => bounded(async signal => {
     const response = await fetch(origin + "/v1/stream/" + progressiveId.slice(3) + "/refresh", { signal });
     equals(response.status, 200, "v1 refresh status");
