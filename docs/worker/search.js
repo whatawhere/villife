@@ -425,6 +425,14 @@ async function proxyHls(targetUrl, base, depth, env, request) {
     : { "X-Villife-Cache": "MISS" });
 }
 
+function lrcTime(ms) {
+  const total = Math.max(0, Number(ms) || 0);
+  const minutes = Math.floor(total / 60000);
+  const seconds = Math.floor((total % 60000) / 1000);
+  const hundredths = Math.floor((total % 1000) / 10);
+  return String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0") + "." + String(hundredths).padStart(2, "0");
+}
+
 function streamProtocol(value) {
   const protocol = String(value || "auto").toLowerCase();
   return protocol === "auto" || protocol === "hls" || protocol === "progressive" ? protocol : null;
@@ -708,10 +716,32 @@ export default {
           if (Array.isArray(list)) match = list.find(item => item && (item.syncedLyrics || item.plainLyrics)) || null;
         } catch (error) {}
       }
-      const synced = (match && match.syncedLyrics) || "";
-      const plain = (match && match.plainLyrics) || "";
+      let synced = (match && match.syncedLyrics) || "";
+      let plain = (match && match.plainLyrics) || "";
+      let source = "lrclib";
+      if (!synced && !plain) {
+        try {
+          const lyrica = new URL("https://test-0k.onrender.com/lyrics/?artist=" + encodeURIComponent(artist) + "&song=" + encodeURIComponent(title) + "&timestamps=true");
+          const lyricaResponse = await safeFetch(lyrica, { headers: { Accept: "application/json" } }, ["onrender.com"]);
+          if (lyricaResponse.ok) {
+            const result = await lyricaResponse.json();
+            const item = result && result.status === "success" ? result.data : null;
+            if (item) {
+              const timed = Array.isArray(item.timed_lyrics) ? item.timed_lyrics : [];
+              const lrc = timed.map(line => "[" + lrcTime(line.start_time) + "]" + String(line.text || "")).join("\n");
+              const text = String(item.lyrics || "");
+              if (lrc || text) {
+                synced = lrc;
+                plain = text;
+                source = "lyrica";
+              }
+            }
+          }
+        } catch (error) {}
+      }
       return reply({
         found: !!(synced || plain),
+        source: source,
         trackName: (match && match.trackName) || title,
         artistName: (match && match.artistName) || artist,
         syncedLyrics: synced,

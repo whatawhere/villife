@@ -254,6 +254,7 @@ async function main() {
     equals(response.status, 200, "lyrics status");
     const data = await response.json();
     equals(typeof data.found, "boolean", "lyrics found type");
+    assert(typeof data.source === "string", "lyrics source");
   }));
 
   await test("spotify track returns metadata object", () => bounded(async signal => {
