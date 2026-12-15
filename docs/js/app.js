@@ -3209,6 +3209,7 @@ function warmTracks(tracks) {
 let playbackStallTimer = null;
 let playbackRetrySrc = "";
 let unavailableSkipCount = 0;
+const unavailableIds = new Set();
 function handlePlaybackError(error) {
   if (error && error.name === "AbortError") return;
   if (crossfadePending) cancelCrossfade();
@@ -3290,6 +3291,15 @@ function playAt(list, index, source, preserveQueueList) {
 async function startTrack(list, index, requestId, preserveQueueList) {
   const tr = list[index];
   if (!tr) return;
+  if (unavailableIds.has(tr.id)) {
+    if (unavailableSkipCount < 5) {
+      unavailableSkipCount += 1;
+      step(1);
+    } else {
+      toast(t("playback_error"));
+    }
+    return;
+  }
   if (tr.source === "spotify" && tr.spotifyMetadataVersion !== 4) {
     try {
       await ensureSpotifyTrackResolved(tr);
@@ -3309,6 +3319,7 @@ async function startTrack(list, index, requestId, preserveQueueList) {
   if (requestId !== playbackRequestId) return;
   if (/^sc:\d+$/.test(String(tr.id || ""))) {
     const skipUnavailable = () => {
+      unavailableIds.add(tr.id);
       toast(t("playback_error"));
       if (unavailableSkipCount < 5) {
         unavailableSkipCount += 1;
