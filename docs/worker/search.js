@@ -787,6 +787,30 @@ export default {
     if (url.pathname === "/artist") {
       const limited = rateLimit(request, "search", 180);
       if (limited) return limited;
+      const rawId = url.searchParams.get("id") || "";
+      if (rawId) {
+        const numeric = String(rawId).replace(/^sc:/, "");
+        const empty = { artist: { name: "", avatar: "", followers: 0 }, tracks: [] };
+        if (!/^\d+$/.test(numeric)) return reply(empty);
+        const userResponse = await soundcloud("users/" + numeric);
+        if (!userResponse.ok) return reply(empty);
+        const user = await userResponse.json().catch(() => null);
+        if (!user) return reply(empty);
+        const tracksResponse = await soundcloud("users/" + numeric + "/tracks?limit=200");
+        const trackData = await tracksResponse.json().catch(() => null);
+        const tracks = (trackData && Array.isArray(trackData.collection) ? trackData.collection : [])
+          .filter(item => item && item.streamable !== false && item.media && Array.isArray(item.media.transcodings) && item.media.transcodings.some(entry => entry && entry.url && entry.format && /^(hls|progressive)$/i.test(String(entry.format.protocol || ""))))
+          .map(item => proxyArt(mapTrack(item), url.origin));
+        return reply({
+          artist: {
+            id: "sc:" + numeric,
+            name: user.username || "",
+            avatar: artwork(user.avatar_url || ""),
+            followers: Number(user.followers_count || 0)
+          },
+          tracks: tracks
+        });
+      }
       const name = url.searchParams.get("name") || "";
       if (!name) return reply([], 200);
       const response = await soundcloud("search/users?q=" + encodeURIComponent(name) + "&limit=5");

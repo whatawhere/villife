@@ -264,6 +264,18 @@ async function main() {
     assert(Array.isArray(data.tracks), "spotify tracks array");
   }));
 
+  await test("artist by id returns artist and tracks", () => bounded(async signal => {
+    const found = await fetch(origin + "/artist?name=3g0th2002", { signal });
+    equals(found.status, 200, "artist search status");
+    const list = await found.json();
+    assert(Array.isArray(list) && list.length > 0, "artist search results");
+    const response = await fetch(origin + "/artist?id=" + encodeURIComponent(list[0].id), { signal });
+    equals(response.status, 200, "artist detail status");
+    const data = await response.json();
+    assert(data.artist && Array.isArray(data.tracks), "artist detail shape");
+    assert(data.artist.name.length > 0, "artist name");
+  }));
+
   await test("debug without key returns 404", () => bounded(async signal => {
     const response = await fetch(origin + "/debug", { signal });
     equals(response.status, 404, "debug status");
