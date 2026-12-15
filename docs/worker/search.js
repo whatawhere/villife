@@ -794,6 +794,7 @@ export default {
     if (url.pathname === "/warm") {
       const limited = rateLimit(request, "warm", 120);
       if (limited) return limited;
+      if (!id) return reply({ ready: true });
       const numeric = String(id).replace(/^sc:/, "");
       if (!/^\d+$/.test(numeric)) return reply({ error: "invalid id" }, 400);
       const trackResponse = await soundcloud("tracks/" + numeric);
