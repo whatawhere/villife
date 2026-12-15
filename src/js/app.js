@@ -3229,7 +3229,7 @@ function loadTrack(tr) {
     window.__villifeHls.destroy();
     window.__villifeHls = null;
   }
-  if (window.Hls && window.Hls.isSupported() && /\/api\/stream\?id=/.test(src)) {
+  if (window.Hls && window.Hls.isSupported() && (/\/api\/stream\?id=/.test(src) || /\/v1\/stream\//.test(src))) {
     const hls = new window.Hls({
       enableWorker: false,
       lowLatencyMode: false,
