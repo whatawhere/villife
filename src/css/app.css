@@ -3684,3 +3684,5 @@ body::before {
   #settings-nav-groups > .settings-nav-group,
   #settings-nav-groups .settings-nav-list { width: 100%; min-width: 0; }
 }
+
+.settings-overlay .language-choice-row::before, .settings-overlay .language-choice-row[data-lang="en"]::before { display: none !important; }

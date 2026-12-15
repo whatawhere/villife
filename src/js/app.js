@@ -17,9 +17,9 @@ const homeText = {
     playlist_save_error: "Не удалось сохранить плейлист. Попробуй ещё раз.",
     shuffle_label: "Перемешивание", repeat_off: "Повтор выключен", repeat_all: "Повтор очереди", repeat_one: "Повтор трека",
     wave_back: "Назад", wave_prev: "Предыдущий трек", wave_empty_title: "С чего начнём?",
-    wave_empty_description: "Добавь в избранное несколько треков — и мы подберём музыку в том же настроении.",
+    wave_empty_description: "Добавь в избранное несколько треков — и мы подберём музыку в том же настроении",
     wave_empty_filtered_title: "Пока новых треков нет",
-    wave_empty_filtered_description: "Загляни в поиск или верни треки в список рекомендаций.",
+    wave_empty_filtered_description: "Загляни в поиск или верни треки в список рекомендаций",
     wave_find_music: "Найти музыку", wave_playing: "Играет для тебя",
     favorite_added: "Добавлено в избранное", favorite_removed: "Убрано из избранного",
     search_favorite_add: "В избранное", search_favorite_remove: "Убрать из избранного",
@@ -34,7 +34,7 @@ const homeText = {
     menu_share: "Поделиться", menu_share_copied: "Ссылка скопирована",
     menu_pin_liked: "Закрепить любимые", menu_unpin_liked: "Открепить любимые", menu_clear: "Очистить",
     liked_pinned: "Любимые закреплены", liked_unpinned: "Любимые откреплены", liked_cleared: "Любимые очищены",
-    liked_clear_title: "Очистить любимые?", liked_clear_confirm: "Все треки будут убраны из любимых. Это действие нельзя отменить.",
+    liked_clear_title: "Очистить любимые?", liked_clear_confirm: "Все треки будут убраны из любимых. Это действие нельзя отменить",
     menu_artist: "Открыть исполнителя", menu_about: "О треке",
     menu_playlist_added: "Трек добавлен в плейлист", menu_playlist_exists: "Трек уже есть в плейлисте",
     menu_duration: "Длительность", menu_source: "Источник", menu_copy_id: "Скопировать ID",
@@ -58,9 +58,9 @@ const homeText = {
     playlist_save_error: "Could not save this playlist.",
     shuffle_label: "Shuffle", repeat_off: "Repeat off", repeat_all: "Repeat queue", repeat_one: "Repeat track",
     wave_back: "Back", wave_prev: "Previous track", wave_empty_title: "Where should we start?",
-    wave_empty_description: "Like a few tracks and we’ll find more music with the same feel.",
+    wave_empty_description: "Like a few tracks and we’ll find more music with the same feel",
     wave_empty_filtered_title: "No new tracks for now",
-    wave_empty_filtered_description: "Explore Search or bring tracks back to your recommendations.",
+    wave_empty_filtered_description: "Explore Search or bring tracks back to your recommendations",
     wave_find_music: "Find music", wave_playing: "Playing for you",
     favorite_added: "Added to favorites", favorite_removed: "Removed from favorites",
     search_favorite_add: "Add to favorites", search_favorite_remove: "Remove from favorites",
@@ -75,7 +75,7 @@ const homeText = {
     menu_share: "Share", menu_share_copied: "Link copied",
     menu_pin_liked: "Pin favorites", menu_unpin_liked: "Unpin favorites", menu_clear: "Clear",
     liked_pinned: "Favorites pinned", liked_unpinned: "Favorites unpinned", liked_cleared: "Favorites cleared",
-    liked_clear_title: "Clear favorites?", liked_clear_confirm: "Every track will be removed from your favorites. This cannot be undone.",
+    liked_clear_title: "Clear favorites?", liked_clear_confirm: "Every track will be removed from your favorites. This cannot be undone",
     menu_artist: "Open artist", menu_about: "About track",
     menu_playlist_added: "Track added to playlist", menu_playlist_exists: "Track is already in this playlist",
     menu_duration: "Duration", menu_source: "Source", menu_copy_id: "Copy ID",
@@ -270,97 +270,97 @@ const settingsText = {
   ru: {
     pref_dock: "Положение панели", pref_left: "Слева", pref_right: "Справа", pref_top: "Сверху", pref_bottom: "Снизу", pref_density: "Плотность списков", pref_comfort: "Обычная", pref_compact: "Компактная", pref_corners: "Скругление", pref_sharp: "Малое", pref_normal: "Среднее", pref_round: "Большое", pref_text: "Размер текста", pref_s: "Мелкий", pref_m: "Обычный", pref_l: "Крупный", pref_search: "Строка поиска", pref_show: "Показывать", pref_hide: "Скрыть",
     bg_title: "Фон приложения", bg_choose: "Выбрать фото", bg_clear: "Убрать фото", bg_dim: "Яркость фото", bg_blur: "Размытие фона", bg_panels: "Непрозрачность панелей",
-    settings_title: "Настройки", settings_close: "Закрыть настройки", settings_sections_label: "Разделы настроек", settings_search_placeholder: "Поиск в настройках", settings_search_empty_title: "Ничего не найдено", settings_search_empty_description: "Попробуй другой запрос", settings_group_general: "Приложение", settings_group_data: "Данные", settings_group_other: "Прочее", settings_interface_description: "Выбери язык и настрой вид приложения.", settings_description: "Настройки Villife", settings_interface: "Интерфейс",
-    settings_collection: "Импорт и экспорт", settings_collection_description: "Перенеси плейлисты из Spotify и сохрани копию библиотеки.",
+    settings_title: "Настройки", settings_close: "Закрыть настройки", settings_sections_label: "Разделы настроек", settings_search_placeholder: "Поиск в настройках", settings_search_empty_title: "Ничего не найдено", settings_search_empty_description: "Попробуй изменить запрос", settings_group_general: "Приложение", settings_group_data: "Данные", settings_group_other: "Прочее", settings_interface_description: "Язык приложения и внешний вид", settings_description: "Настройки Villife", settings_interface: "Интерфейс",
+    settings_collection: "Импорт и экспорт", settings_collection_description: "Перенос плейлистов из Spotify и резервная копия твоей библиотеки",
     settings_theme: "Тема", settings_storage: "Хранилище", settings_playback: "Воспроизведение",
-    settings_advanced: "Дополнительно", settings_about: "Об приложении", settings_language_description: "Выбери язык интерфейса Villife.",
-    settings_theme_description: "Выбери оформление приложения.", settings_theme_system: "Как в Windows",
-    settings_theme_light: "Светлая", settings_theme_dark: "Тёмная", settings_storage_description: "Треки и настройки хранятся локально в этом приложении.",
-    settings_accent_title: "Акцентный цвет", settings_accent_description: "Выбери цвет для выделения элементов интерфейса.",
+    settings_advanced: "Дополнительно", settings_about: "Об приложении", settings_language_description: "На каком языке показан весь интерфейс Villife",
+    settings_theme_description: "Светлое, тёмное или как в Windows", settings_theme_system: "Как в Windows",
+    settings_theme_light: "Светлая", settings_theme_dark: "Тёмная", settings_storage_description: "Треки и настройки хранятся на этом устройстве",
+    settings_accent_title: "Акцентный цвет", settings_accent_description: "Основной цвет кнопок и активных элементов",
     settings_accent_default: "По умолчанию", settings_accent_blue: "Синий", settings_accent_violet: "Фиолетовый",
     settings_accent_pink: "Розовый", settings_accent_green: "Зелёный", settings_accent_orange: "Оранжевый",
-    settings_header_tint: "Цвет шапки", settings_header_tint_description: "Выбери цвет верхней части плеера.",
+    settings_header_tint: "Цвет шапки", settings_header_tint_description: "Цвет подсветки в верхней части плеера",
     settings_saved_tracks: "Треки в библиотеке", settings_saved_playlists: "Плейлисты",
     settings_storage_used: "Занято настройками и данными", settings_import: "Импортировать из Spotify",
     settings_export: "Экспортировать библиотеку",
     settings_open_storage: "Открыть расположение", settings_website: "Сайт Villife",
-    nav_account: "Профиль", settings_account: "Аккаунт", settings_account_description: "Профиль хранится только на этом устройстве.",
+    nav_account: "Профиль", settings_account: "Аккаунт", settings_account_description: "Профиль хранится только на этом устройстве",
     account_name: "Имя", account_name_ph: "Как тебя зовут", account_username: "Юзернейм", account_username_ph: "имя_пользователя",
     account_birth: "Дата рождения", account_provider: "Почтовый сервис", account_email: "Почта", account_email_ph: "you@example.com",
     account_save: "Сохранить", account_clear: "Удалить профиль", account_open: "Открыть",
     account_no_profile: "Профиль не создан", account_saved: "Профиль сохранён", account_cleared: "Профиль удалён", account_empty: "Заполни хотя бы одно поле",
-    settings_clear_library: "Очистить библиотеку", settings_playback_description: "Управляй громкостью и поведением плеера.",
-    settings_volume: "Громкость", settings_volume_description: "Настрой уровень звука плеера.",
-    settings_crossfade: "Плавный переход между треками",
-    settings_crossfade_description: "Плавно соединять конец одного трека с началом следующего.",
-    settings_autoplay: "Следующий трек автоматически",
-    settings_autoplay_description: "Включать следующий трек, когда закончится текущий.",
+    settings_clear_library: "Очистить библиотеку", settings_playback_description: "Громкость и поведение плеера при воспроизведении",
+    settings_volume: "Громкость", settings_volume_description: "Уровень громкости звука в плеере",
+    settings_crossfade: "Кроссфейд",
+    settings_crossfade_description: "Плавный переход между треками",
+    settings_autoplay: "Автовоспроизведение",
+    settings_autoplay_description: "Автоматически включать следующий трек",
     settings_sleep_timer: "Таймер сна",
-    settings_sleep_timer_description: "Остановить воспроизведение через выбранное время.",
+    settings_sleep_timer_description: "Остановка музыки по таймеру",
     settings_timer_off: "Выключен",
     settings_sleep_status: "Остановка через {minutes} мин.",
-    settings_sleep_stopped: "Таймер завершён — воспроизведение остановлено.",
-    settings_advanced_description: "Дополнительные параметры интерфейса.", settings_reduced_motion: "Уменьшить анимации",
-    settings_reduced_motion_description: "Сделать переходы короче и спокойнее",
-    settings_ambient_transparency: "Прозрачность заднего фона",
-    settings_ambient_transparency_description: "Настрой прозрачность размытой обложки играющего трека.",
+    settings_sleep_stopped: "Таймер завершён — воспроизведение остановлено",
+    settings_advanced_description: "Дополнительные параметры внешнего вида и поведения", settings_reduced_motion: "Уменьшить анимации",
+    settings_reduced_motion_description: "Переходы становятся короче и спокойнее",
+    settings_ambient_transparency: "Прозрачность фона",
+    settings_ambient_transparency_description: "Интенсивность размытой обложки на фоне",
     settings_about_eyebrow: "VILLIFE · ПЛЕЕР ДЛЯ WINDOWS",
     settings_app_subtitle: "Музыкальный плеер для Windows",
-    settings_about_description: "Треки, плейлисты, текст песен и воспроизведение.",
+    settings_about_description: "Треки, плейлисты, тексты песен и воспроизведение",
     settings_about_collection: "Твоя коллекция", settings_about_tracks: "треков",
     settings_about_playlists: "плейлистов", settings_about_local: "Локально",
     settings_about_discover: "Поиск и воспроизведение",
-    settings_about_discover_description: "Треки, альбомы, плейлисты и текст песни.",
+    settings_about_discover_description: "Треки, альбомы, плейлисты и тексты песен",
     settings_clear_title: "Очистить библиотеку?", settings_clear_cancel: "Отмена", settings_clear_action: "Очистить",
-    settings_clear_confirm: "Очистить библиотеку и сохранённые плейлисты? Избранное останется. Это действие нельзя отменить.",
+    settings_clear_confirm: "Очистить библиотеку и сохранённые плейлисты? Избранное останется. Это действие нельзя отменить",
     settings_export_error: "Не удалось экспортировать библиотеку"
   },
   en: {
     pref_dock: "Panel position", pref_left: "Left", pref_right: "Right", pref_top: "Top", pref_bottom: "Bottom", pref_density: "List density", pref_comfort: "Comfortable", pref_compact: "Compact", pref_corners: "Corners", pref_sharp: "Small", pref_normal: "Medium", pref_round: "Large", pref_text: "Text size", pref_s: "Small", pref_m: "Default", pref_l: "Large", pref_search: "Search bar", pref_show: "Show", pref_hide: "Hide",
     bg_title: "App background", bg_choose: "Choose photo", bg_clear: "Remove photo", bg_dim: "Photo brightness", bg_blur: "Background blur", bg_panels: "Panel opacity",
-    settings_title: "Settings", settings_close: "Close settings", settings_sections_label: "Settings sections", settings_search_placeholder: "Search settings", settings_search_empty_title: "No settings found", settings_search_empty_description: "Try a different search", settings_group_general: "App", settings_group_data: "Data", settings_group_other: "Other", settings_interface_description: "Choose a language and adjust how the app looks.", settings_description: "Villife settings", settings_interface: "Interface",
-    settings_collection: "Import & export", settings_collection_description: "Import tracks from Spotify and keep a backup of your library.",
+    settings_title: "Settings", settings_close: "Close settings", settings_sections_label: "Settings sections", settings_search_placeholder: "Search settings", settings_search_empty_title: "No settings found", settings_search_empty_description: "Try changing your search", settings_group_general: "App", settings_group_data: "Data", settings_group_other: "Other", settings_interface_description: "App language and appearance", settings_description: "Villife settings", settings_interface: "Interface",
+    settings_collection: "Import & export", settings_collection_description: "Moving playlists over from Spotify and a backup copy of your library",
     settings_theme: "Theme", settings_storage: "Storage", settings_playback: "Playback",
-    settings_advanced: "Advanced", settings_about: "About", settings_language_description: "Choose the Villife interface language.",
-    settings_theme_description: "Choose the app appearance.", settings_theme_system: "System",
-    settings_theme_light: "Light", settings_theme_dark: "Dark", settings_storage_description: "Tracks and settings are stored locally in this app.",
-    settings_accent_title: "Accent color", settings_accent_description: "Choose a color to highlight interface elements.",
+    settings_advanced: "Advanced", settings_about: "About", settings_language_description: "The language used across the Villife interface",
+    settings_theme_description: "Light, dark or the same as Windows", settings_theme_system: "System",
+    settings_theme_light: "Light", settings_theme_dark: "Dark", settings_storage_description: "Tracks and settings are stored on this device",
+    settings_accent_title: "Accent color", settings_accent_description: "Used for buttons, sliders and selected items",
     settings_accent_default: "Default", settings_accent_blue: "Blue", settings_accent_violet: "Violet",
     settings_accent_pink: "Pink", settings_accent_green: "Green", settings_accent_orange: "Orange",
-    settings_header_tint: "Header colour", settings_header_tint_description: "Choose the colour of the player header.",
+    settings_header_tint: "Header colour", settings_header_tint_description: "The colour of the glow at the top of the player",
     settings_saved_tracks: "Tracks in library", settings_saved_playlists: "Playlists",
     settings_storage_used: "Space used by settings and data", settings_import: "Import from Spotify",
     settings_export: "Export library",
     settings_open_storage: "Open storage location", settings_website: "Villife website",
-    nav_account: "Profile", settings_account: "Account", settings_account_description: "Your profile stays on this device.",
+    nav_account: "Profile", settings_account: "Account", settings_account_description: "Your profile is stored on this device only",
     account_name: "Name", account_name_ph: "Your name", account_username: "Username", account_username_ph: "username",
     account_birth: "Date of birth", account_provider: "Email provider", account_email: "Email", account_email_ph: "you@example.com",
     account_save: "Save", account_clear: "Delete profile", account_open: "Open",
     account_no_profile: "No profile yet", account_saved: "Profile saved", account_cleared: "Profile deleted", account_empty: "Fill in at least one field",
-    settings_clear_library: "Clear library", settings_playback_description: "Control volume and player behavior.",
-    settings_volume: "Volume", settings_volume_description: "Set the player's playback volume.",
+    settings_clear_library: "Clear library", settings_playback_description: "Volume and how the player behaves during playback",
+    settings_volume: "Volume", settings_volume_description: "Overall player volume",
     settings_crossfade: "Crossfade between tracks",
-    settings_crossfade_description: "Blend the end of one track into the beginning of the next.",
+    settings_crossfade_description: "The end of one track fades into the start of the next",
     settings_autoplay: "Automatically play next track",
-    settings_autoplay_description: "Continue the queue when a track ends",
+    settings_autoplay_description: "When a track ends, the next one starts right away",
     settings_sleep_timer: "Sleep timer",
-    settings_sleep_timer_description: "Stop playback after the selected time.",
+    settings_sleep_timer_description: "The music stops by itself after the chosen time",
     settings_timer_off: "Off",
-    settings_sleep_status: "Playback stops in {minutes} min.",
-    settings_sleep_stopped: "Timer finished — playback has stopped.",
-    settings_advanced_description: "Additional interface options.", settings_reduced_motion: "Reduce motion",
-    settings_reduced_motion_description: "Use shorter, calmer transitions",
+    settings_sleep_status: "Playback stops in {minutes} min",
+    settings_sleep_stopped: "Timer finished — playback has stopped",
+    settings_advanced_description: "Extra options for appearance and behaviour", settings_reduced_motion: "Reduce motion",
+    settings_reduced_motion_description: "Transitions become shorter and calmer",
     settings_ambient_transparency: "Background transparency",
-    settings_ambient_transparency_description: "Adjust how transparent the blurred artwork looks while a track plays.",
+    settings_ambient_transparency_description: "How visible the blurred cover of the playing track is in the background",
     settings_about_eyebrow: "VILLIFE · PLAYER FOR WINDOWS",
     settings_app_subtitle: "Music player for Windows",
-    settings_about_description: "Tracks, playlists, lyrics, and playback.",
+    settings_about_description: "Tracks, playlists, lyrics and playback",
     settings_about_collection: "Your collection", settings_about_tracks: "tracks",
     settings_about_playlists: "playlists", settings_about_local: "On this device",
     settings_about_discover: "Search and playback",
-    settings_about_discover_description: "Tracks, albums, playlists, and lyrics.",
+    settings_about_discover_description: "Tracks, albums, playlists and lyrics",
     settings_clear_title: "Clear your library?", settings_clear_cancel: "Cancel", settings_clear_action: "Clear library",
-    settings_clear_confirm: "Clear the library and saved playlists? Favorites will remain. This cannot be undone.",
+    settings_clear_confirm: "Clear the library and saved playlists? Favorites will remain. This cannot be undone",
     settings_export_error: "Could not export the library"
   }
 };
@@ -1586,15 +1586,8 @@ function applyTheme() {
     button.classList.toggle("selected", button.dataset.themeChoice === (saved || "dark"));
   });
   const savedAccent = localStorage.getItem("accent") || "default";
-  const accent = Object.prototype.hasOwnProperty.call(themeAccentColors, savedAccent) ? savedAccent : "default";
-  if (themeAccentColors[accent]) document.documentElement.style.setProperty("--ring", themeAccentColors[accent]);
-  else document.documentElement.style.removeProperty("--ring");
-  const tint = localStorage.getItem("header_tint");
-  if (tint && /^#[0-9a-fA-F]{6}$/.test(tint)) document.documentElement.style.setProperty("--header-tint", tint);
-  else document.documentElement.style.removeProperty("--header-tint");
-  if (typeof applyFavAccent === "function") applyFavAccent();
-  const tintInput = $("settings-header-tint");
-  if (tintInput) tintInput.value = tint && /^#[0-9a-fA-F]{6}$/.test(tint) ? tint : "#c88050";
+  const accent = savedAccent === "custom" || Object.prototype.hasOwnProperty.call(themeAccentColors, savedAccent) ? savedAccent : "default";
+  applyAccentNow();
   document.querySelectorAll("[data-theme-accent-choice]").forEach(button => {
     const selected = button.dataset.themeAccentChoice === accent;
     button.classList.toggle("selected", selected);
@@ -4458,6 +4451,30 @@ async function importSpotifyTrack(id) {
   return "added";
 }
 
+function resolvePlaylistInBackground(tracks, onProgress) {
+  let next = 0;
+  let completed = 0;
+  let sinceSave = 0;
+  const worker = async () => {
+    while (true) {
+      const index = next++;
+      if (index >= tracks.length) return;
+      const track = tracks[index];
+      try {
+        if (!(track.spotifyMetadataVersion === 4 && (track.stream || track.preview))) {
+          Object.assign(track, await resolveSpotifyTrack(track, true));
+        }
+      } catch (error) {
+        console.error("Could not resolve Spotify playlist track.", track.id, error);
+      }
+      completed++;
+      if (onProgress) onProgress(completed, tracks.length);
+      if (++sinceSave >= 8) { sinceSave = 0; savePlaylists(); }
+    }
+  };
+  Promise.all(Array(Math.min(8, tracks.length)).fill(0).map(worker)).then(() => savePlaylists());
+}
+
 async function importSpotifyPlaylist(id, onProgress) {
   const spotifyId = "spotify:" + id;
   if (savedPlaylists.some(playlist => playlist.id === spotifyId)) return "duplicate";
@@ -4465,24 +4482,7 @@ async function importSpotifyPlaylist(id, onProgress) {
   const sourceTracks = Array.isArray(metadata.tracks) ? metadata.tracks : [];
   if (!sourceTracks.length) throw new Error("Spotify playlist has no publicly available tracks.");
 
-  const tracks = new Array(sourceTracks.length);
-  let next = 0;
-  let completed = 0;
-  const worker = async () => {
-    while (true) {
-      const index = next++;
-      if (index >= sourceTracks.length) return;
-      try {
-        tracks[index] = await resolveSpotifyTrack(sourceTracks[index], true);
-      } catch (error) {
-        console.error("Could not import Spotify playlist track.", sourceTracks[index].id, error);
-        tracks[index] = sourceTracks[index];
-      }
-      completed++;
-      if (onProgress) onProgress(completed, sourceTracks.length);
-    }
-  };
-  await Promise.all(Array(Math.min(4, sourceTracks.length)).fill(0).map(worker));
+  const tracks = sourceTracks.map(track => Object.assign({}, track, { source: "spotify" }));
   savedPlaylists.unshift({
     id: spotifyId,
     title: metadata.title,
@@ -4491,6 +4491,8 @@ async function importSpotifyPlaylist(id, onProgress) {
     source: "spotify",
     tracks: tracks
   });
+  savePlaylists();
+  resolvePlaylistInBackground(tracks, onProgress);
   return "added";
 }
 
@@ -4507,21 +4509,25 @@ async function importTracks() {
   let failed = 0;
   let done = 0;
   status.innerHTML = '<span class="spinner"></span>' + t("processing") + " 0/" + refs.length;
-  for (const ref of refs) {
-    try {
-      const result = ref.type === "track"
-        ? await importSpotifyTrack(ref.id)
-        : await importSpotifyPlaylist(ref.id, (current, total) => {
-          status.textContent = t("processing") + " · " + current + "/" + total;
-        });
-      if (result === "added") added++;
-    } catch (error) {
-      console.error("Spotify import failed for " + ref.type + " " + ref.id + ".", error);
-      failed++;
+  let cursor = 0;
+  const refWorker = async () => {
+    while (true) {
+      const ref = refs[cursor++];
+      if (!ref) return;
+      try {
+        const result = ref.type === "track"
+          ? await importSpotifyTrack(ref.id)
+          : await importSpotifyPlaylist(ref.id);
+        if (result === "added") added++;
+      } catch (error) {
+        console.error("Spotify import failed for " + ref.type + " " + ref.id + ".", error);
+        failed++;
+      }
+      done++;
+      status.innerHTML = '<span class="spinner"></span>' + t("processing") + " " + done + "/" + refs.length;
     }
-    done++;
-    status.innerHTML = '<span class="spinner"></span>' + t("processing") + " " + done + "/" + refs.length;
-  }
+  };
+  await Promise.all(Array(Math.min(4, refs.length)).fill(0).map(refWorker));
   saveLib();
   savePlaylists();
   renderLibrary();
@@ -5406,34 +5412,68 @@ document.querySelectorAll("[data-theme-accent-choice]").forEach(button => {
   });
 });
 
+(function initAccentPlus() {
+  const btn = document.querySelector(".theme-accent-plus");
+  if (!btn) return;
+  const input = document.createElement("input");
+  input.type = "color";
+  input.value = vlGet("accent_custom");
+  btn.appendChild(input);
+  const paint = () => btn.style.setProperty("--custom-accent", input.value);
+  paint();
+  btn.addEventListener("click", event => { if (event.target !== input) input.click(); });
+  input.addEventListener("click", event => event.stopPropagation());
+  input.addEventListener("input", () => {
+    paint();
+    localStorage.setItem("accent", "custom");
+    vlPut("accent_custom", input.value);
+    applyTheme();
+  });
+})();
+
+function hexToHsl(hex) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex || "")) return null;
+  const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0, sat = 0;
+  if (d) {
+    sat = d / (1 - Math.abs(2 * l - 1));
+    h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = Math.round(h * 60 + 360) % 360;
+  }
+  return h + " " + Math.round(sat * 100) + "% " + Math.round(l * 100) + "%";
+}
 function applyFavAccent() {
   const root = document.documentElement;
   const accent = localStorage.getItem("accent") || "default";
-  const tint = localStorage.getItem("header_tint");
-  let hsl = themeAccentColors[accent] || null;
-  if (!hsl && tint && /^#[0-9a-fA-F]{6}$/.test(tint)) {
-    const r = parseInt(tint.slice(1, 3), 16) / 255, g = parseInt(tint.slice(3, 5), 16) / 255, b = parseInt(tint.slice(5, 7), 16) / 255;
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
-    let h = 0, sat = 0;
-    if (d) {
-      sat = d / (1 - Math.abs(2 * l - 1));
-      h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-      h = Math.round(h * 60 + 360) % 360;
-    }
-    hsl = h + " " + Math.max(60, Math.round(sat * 100)) + "% 50%";
+  let hsl = null;
+  if (vlGet("fav_follow") !== "off") {
+    if (accent === "custom") {
+      const c = hexToHsl(vlGet("accent_custom"));
+      if (c) { const p = c.split(" "); hsl = p[0] + " " + Math.max(60, parseInt(p[1])) + "% 50%"; }
+    } else hsl = themeAccentColors[accent] || null;
   }
   root.style.setProperty("--fav-accent", hsl || "345 90% 45%");
 }
-applyFavAccent();
-
-const headerTintInput = $("settings-header-tint");
-if (headerTintInput) {
-  headerTintInput.addEventListener("input", () => {
-    if (!/^#[0-9a-fA-F]{6}$/.test(headerTintInput.value)) return;
-    localStorage.setItem("header_tint", headerTintInput.value);
-    document.documentElement.style.setProperty("--header-tint", headerTintInput.value);
-    applyFavAccent();
-  });
+function applyAccentNow() {
+  const root = document.documentElement;
+  const accent = localStorage.getItem("accent") || "default";
+  const hsl = accent === "custom" ? hexToHsl(vlGet("accent_custom")) : (themeAccentColors[accent] || null);
+  if (hsl) root.style.setProperty("--ring", hsl);
+  else root.style.removeProperty("--ring");
+  applyFavAccent();
+  applyHeaderTint();
+}
+function applyHeaderTint() {
+  const root = document.documentElement;
+  const mode = vlGet("hdr_mode");
+  if (mode === "custom") root.style.setProperty("--header-tint", vlGet("hdr_color"));
+  else if (mode === "accent") {
+    const accent = localStorage.getItem("accent") || "default";
+    const hsl = accent === "custom" ? hexToHsl(vlGet("accent_custom")) : (themeAccentColors[accent] || "0 0% 60%");
+    root.style.setProperty("--header-tint", "hsl(" + hsl + ")");
+  } else root.style.removeProperty("--header-tint");
+  root.style.setProperty("--hdr-amt", vlGet("hdr_amount") + "%");
 }
 
 if ($("sidebar-login")) {
@@ -6610,7 +6650,7 @@ const VL_DEFAULTS = {
   history: "on", sync: "on", profile_top: "on", profile_playlists: "on", toasts: "on", track_toast: "off",
   discord: "on", title_track: "off", pl_bar: "normal", pl_time: "on", pl_cover: "m", restore: "none",
   mini_opacity: "100", mini_size: "normal", mini_nav: "on", custom_css: "", global_keys: "on", auto_update: "on",
-  ui_scale: "100", ui_weight: "400", ui_radius: "10", popup_blur: "24", scrollbars: "off", fs_bg: "on", fs_bg_blur: "54", fs_bg_bright: "72", fs_bg_speed: "54"
+  ui_scale: "100", ui_weight: "400", ui_radius: "10", popup_blur: "24", scrollbars: "off", fs_bg: "on", fs_bg_blur: "54", fs_bg_bright: "72", fs_bg_speed: "54", hdr_mode: "off", hdr_color: "#c88050", hdr_amount: "55", accent_custom: "#8b5cf6", grad_amount: "100", fav_follow: "on", glass: "off", compact: "off", track_art: "on", track_art_shape: "round", track_art_size: "44", track_title_size: "14", track_dur: "on", track_hover: "soft", track_playing_accent: "off", track_dividers: "off", track_gap: "0", home_hero: "on", det_op: "55", det_blur: "64", det_h: "440", det_cover: "150", det_radius: "12", app_bg: "black", vignette: "off", motion: "normal", toast_pos: "top", tile_w: "208", pl_art_radius: "10"
 };
 const L = value => (value && typeof value === "object") ? (value[lang === "en" ? "en" : "ru"] || value.ru) : value;
 
@@ -6663,88 +6703,122 @@ function vlIcon(name) {
 const VL_TABS = {
   account: { icon: "person", title: { ru: "Профиль", en: "Profile" } },
   security: { icon: "lock", title: { ru: "Безопасность", en: "Security" } },
-  privacy: { icon: "shield", title: { ru: "Приватность", en: "Privacy" }, desc: { ru: "Что приложение запоминает и показывает в профиле.", en: "What the app remembers and shows on your profile." } },
-  stats: { icon: "chart", title: { ru: "Статистика", en: "Statistics" }, desc: { ru: "Твоё прослушивание — считается только на этом устройстве.", en: "Your listening, counted on this device only." } },
-  notifications: { icon: "bell", title: { ru: "Уведомления", en: "Notifications" }, desc: { ru: "Подсказки и сообщения внутри приложения.", en: "In-app hints and messages." } },
-  general: { icon: "gear", title: { ru: "Расширенные", en: "Advanced" }, desc: { ru: "Язык, библиотека и поведение приложения.", en: "Language, library and app behaviour." } },
-  audio: { icon: "audio", title: { ru: "Аудио", en: "Audio" }, desc: { ru: "Громкость, переходы и обработка звука.", en: "Volume, transitions and sound processing." } },
-  storage: { icon: "storage", title: { ru: "Хранилище", en: "Storage" }, desc: { ru: "Треки и настройки хранятся локально в этом приложении.", en: "Tracks and settings are stored locally in this app." } },
-  integrations: { icon: "plug", title: { ru: "Интеграции", en: "Integrations" }, desc: { ru: "Связь с другими приложениями.", en: "Connections with other apps." } },
-  hotkeys: { icon: "keyboard", title: { ru: "Клавиши", en: "Hotkeys" }, desc: { ru: "Нажми на сочетание, чтобы назначить новое. Backspace — убрать, Esc — отмена.", en: "Click a shortcut to rebind it. Backspace clears it, Esc cancels." } },
+  privacy: { icon: "shield", title: { ru: "Приватность", en: "Privacy" }, desc: { ru: "Что приложение запоминает о тебе и что показывает в твоём профиле", en: "What the app remembers about you and what it shows on your profile" } },
+  stats: { icon: "chart", title: { ru: "Статистика", en: "Statistics" }, desc: { ru: "Сколько и что ты слушал, данные считаются только на этом устройстве", en: "How much and what you listened to, counted on this device only" } },
+  notifications: { icon: "bell", title: { ru: "Уведомления", en: "Notifications" }, desc: { ru: "Какие подсказки и сообщения показывать внутри приложения", en: "Which hints and messages are shown inside the app" } },
+  general: { icon: "gear", title: { ru: "Расширенные", en: "Advanced" }, desc: { ru: "Язык, библиотека и общее поведение приложения", en: "Language, library and general app behaviour" } },
+  audio: { icon: "audio", title: { ru: "Аудио", en: "Audio" }, desc: { ru: "Громкость, переходы между треками и обработка звука", en: "Volume, transitions between tracks and sound processing" } },
+  storage: { icon: "storage", title: { ru: "Хранилище", en: "Storage" }, desc: { ru: "Треки и настройки хранятся на этом устройстве", en: "Tracks and settings are stored on this device" } },
+  integrations: { icon: "plug", title: { ru: "Интеграции", en: "Integrations" }, desc: { ru: "Подключение Spotify и других сервисов", en: "Connect Spotify and other services" } },
+  hotkeys: { icon: "keyboard", title: { ru: "Клавиши", en: "Hotkeys" }, desc: { ru: "Нажми на сочетание, чтобы назначить другое, Backspace убирает его, Esc отменяет", en: "Click a shortcut to change it, Backspace clears it, Esc cancels" } },
   about: { icon: "info", title: { ru: "О приложении", en: "About" } },
-  theme: { icon: "look", title: { ru: "Тема", en: "Theme" }, desc: { ru: "Режим, акцентный цвет и цвет шапки.", en: "Mode, accent colour and header tint." } },
-  banners: { icon: "look", title: { ru: "Баннеры", en: "Banners" }, desc: { ru: "Фон за текстом песни в полноэкранном режиме.", en: "The background behind lyrics in fullscreen." } },
-  look: { icon: "look", title: { ru: "Интерфейс", en: "Interface" }, desc: { ru: "Тема, цвета, шрифт и компоновка приложения.", en: "Theme, colours, font and layout." } },
-  player: { icon: "player", title: { ru: "Плеер", en: "Player" }, desc: { ru: "Как выглядит и ведёт себя нижняя панель.", en: "How the bottom bar looks and behaves." } },
-  miniplayer: { icon: "mini", title: { ru: "Мини плеер", en: "Mini player" }, desc: { ru: "Компактное окно с управлением.", en: "The compact window with controls." } },
-  custom: { icon: "brush", title: { ru: "Фон", en: "Background" }, desc: { ru: "Свой фон, прозрачность панелей и собственный CSS.", en: "Your own background, panel opacity and CSS." } },
-  workshop: { icon: "workshop", title: { ru: "Мастерская", en: "Workshop" }, desc: { ru: "Темы, фоны и эквалайзеры от других пользователей.", en: "Themes, backgrounds and equalizers from other people." } }
+  theme: { icon: "look", title: { ru: "Тема", en: "Theme" }, desc: { ru: "Светлая или тёмная тема, акцентный цвет и подсветка шапки", en: "Light or dark theme, accent colour and header glow" } },
+  tracks: { icon: "music", title: { ru: "Треки", en: "Tracks" }, desc: { ru: "Как выглядят строки с треками в списках", en: "How track rows look in lists" } },
+  banners: { icon: "look", title: { ru: "Баннеры", en: "Banners" }, desc: { ru: "Баннеры плейлистов, главной и фон полноэкранного режима", en: "Playlist and home banners and the fullscreen background" } },
+  look: { icon: "look", title: { ru: "Интерфейс", en: "Interface" }, desc: { ru: "Масштаб, шрифт, скругления и скорость анимаций", en: "Scale, font, corner radius and animation speed" } },
+  player: { icon: "player", title: { ru: "Плеер", en: "Player" }, desc: { ru: "Как выглядит нижняя панель с управлением", en: "How the bottom control bar looks" } },
+  miniplayer: { icon: "mini", title: { ru: "Мини плеер", en: "Mini player" }, desc: { ru: "Маленькое окно с управлением, которое можно держать поверх других", en: "A small control window you can keep on top of other apps" } },
+  custom: { icon: "brush", title: { ru: "Фон", en: "Background" }, desc: { ru: "Цвет фона, прозрачность панелей и свой CSS", en: "Background colour, panel opacity and custom CSS" } },
+  workshop: { icon: "workshop", title: { ru: "Мастерская", en: "Workshop" }, desc: { ru: "Темы, фоны и эквалайзеры от других пользователей", en: "Themes, backgrounds and equalizers from other users" } }
 };
 const VL_NAV_ICONS = {"look": "<path fill=\"currentColor\" d=\"M6.5 13C8.62132 13 9.68181 13.0002 10.3408 13.6592C10.9998 14.3182 11 15.3787 11 17.5C11 19.6213 10.9998 20.6818 10.3408 21.3408C9.68181 21.9998 8.62132 22 6.5 22C4.37868 22 3.31819 21.9998 2.65918 21.3408C2.00017 20.6818 2 19.6213 2 17.5C2 15.3787 2.00017 14.3182 2.65918 13.6592C3.31819 13.0002 4.37868 13 6.5 13Z\"/><path fill=\"currentColor\" d=\"M17.5 13C19.6213 13 20.6818 13.0002 21.3408 13.6592C21.9998 14.3182 22 15.3787 22 17.5C22 19.6213 21.9998 20.6818 21.3408 21.3408C20.6818 21.9998 19.6213 22 17.5 22C15.3787 22 14.3182 21.9998 13.6592 21.3408C13.0002 20.6818 13 19.6213 13 17.5C13 15.3787 13.0002 14.3182 13.6592 13.6592C14.3182 13.0002 15.3787 13 17.5 13Z\"/><path fill=\"currentColor\" d=\"M6.5 2C8.62132 2 9.68181 2.00017 10.3408 2.65918C10.9998 3.31819 11 4.37868 11 6.5C11 8.62132 10.9998 9.68181 10.3408 10.3408C9.68181 10.9998 8.62132 11 6.5 11C4.37868 11 3.31819 10.9998 2.65918 10.3408C2.00017 9.68181 2 8.62132 2 6.5C2 4.37868 2.00017 3.31819 2.65918 2.65918C3.31819 2.00017 4.37868 2 6.5 2Z\"/><path fill=\"currentColor\" d=\"M17.5 2C19.6213 2 20.6818 2.00017 21.3408 2.65918C21.9998 3.31819 22 4.37868 22 6.5C22 8.62132 21.9998 9.68181 21.3408 10.3408C20.6818 10.9998 19.6213 11 17.5 11C15.3787 11 14.3182 10.9998 13.6592 10.3408C13.0002 9.68181 13 8.62132 13 6.5C13 4.37868 13.0002 3.31819 13.6592 2.65918C14.3182 2.00017 15.3787 2 17.5 2Z\"/>", "theme": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M10 6V18C10 19.4001 10 20.1002 9.72752 20.635C9.48783 21.1054 9.10538 21.4878 8.63498 21.7275C8.1002 22 7.40013 22 6 22C4.59987 22 3.8998 22 3.36502 21.7275C2.89462 21.4878 2.51217 21.1054 2.27248 20.635C2 20.1002 2 19.4001 2 18V6C2 4.59987 2 3.8998 2.27248 3.36502C2.51217 2.89462 2.89462 2.51217 3.36502 2.27248C3.8998 2 4.59987 2 6 2C7.40013 2 8.1002 2 8.63498 2.27248C9.10538 2.51217 9.48783 2.89462 9.72752 3.36502C10 3.8998 10 4.59987 10 6ZM7 19.75C7.41421 19.75 7.75 19.4142 7.75 19C7.75 18.5858 7.41421 18.25 7 18.25H5C4.58579 18.25 4.25 18.5858 4.25 19C4.25 19.4142 4.58579 19.75 5 19.75H7Z\" clip-rule=\"evenodd\"/><path fill=\"currentColor\" d=\"M19.0599 10.6144L13.2219 16.704C12.492 17.4653 12.1271 17.8459 11.8135 17.7199C11.5 17.5939 11.5 17.0666 11.5 16.0119L11.5 7.7738C11.5012 7.11381 11.7633 6.48107 12.2291 6.01357L13.2839 4.95882L13.7141 4.62987C14.7183 3.86212 15.2204 3.47825 15.7673 3.3603C16.2175 3.26322 16.6857 3.29236 17.1204 3.4445C17.6484 3.62934 18.099 4.0725 19.0003 4.95883C19.9999 5.95839 20.4997 6.45818 20.685 7.03056C20.843 7.51871 20.847 8.04366 20.6964 8.53417C20.5199 9.10931 20.0332 9.61101 19.0599 10.6144Z\"/><path fill=\"currentColor\" d=\"M12.7897 22H17.8994C19.2995 22 19.9996 22 20.5344 21.7275C21.0048 21.4878 21.3872 21.1054 21.6269 20.635C21.8994 20.1002 21.8994 19.4001 21.8994 18C21.8994 16.5999 21.8994 15.8998 21.6269 15.365C21.3872 14.8946 21.0048 14.5122 20.5344 14.2725C19.9996 14 19.2995 14 17.8994 14H17.6797L11.878 19.798C11.636 20.0399 11.5 20.3391 11.5 20.6813C11.5 21.3936 12.0774 22 12.7897 22Z\"/>", "banners": "<path fill=\"currentColor\" d=\"M18 8C18 9.10457 17.1046 10 16 10C14.8954 10 14 9.10457 14 8C14 6.89543 14.8954 6 16 6C17.1046 6 18 6.89543 18 8Z\"/><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M11.9426 1.25H12.0574C14.3658 1.24999 16.1748 1.24998 17.5863 1.43975C19.031 1.63399 20.1711 2.03933 21.0659 2.93414C21.9607 3.82895 22.366 4.96897 22.5603 6.41371C22.75 7.82519 22.75 9.63423 22.75 11.9426V12.0309C22.75 13.9397 22.75 15.5023 22.6463 16.7745C22.5422 18.0531 22.3287 19.1214 21.8509 20.0087C21.6401 20.4001 21.3812 20.7506 21.0659 21.0659C20.1711 21.9607 19.031 22.366 17.5863 22.5603C16.1748 22.75 14.3658 22.75 12.0574 22.75H11.9426C9.63423 22.75 7.82519 22.75 6.41371 22.5603C4.96897 22.366 3.82895 21.9607 2.93414 21.0659C2.14086 20.2726 1.7312 19.2852 1.51335 18.0604C1.29935 16.8573 1.2602 15.3603 1.25207 13.5015C1.25 13.0287 1.25 12.5286 1.25 12.001V11.9426C1.24999 9.63424 1.24998 7.82519 1.43975 6.41371C1.63399 4.96897 2.03933 3.82895 2.93414 2.93414C3.82895 2.03933 4.96897 1.63399 6.41371 1.43975C7.82519 1.24998 9.63424 1.24999 11.9426 1.25ZM6.61358 2.92637C5.33517 3.09825 4.56445 3.42514 3.9948 3.9948C3.42514 4.56445 3.09825 5.33517 2.92637 6.61358C2.75159 7.91356 2.75 9.62178 2.75 12C2.75 12.2905 2.75 12.5715 2.75034 12.8435L3.75148 11.9675C4.66275 11.1702 6.03617 11.2159 6.89238 12.0721L11.1821 16.3618C11.8693 17.0491 12.9511 17.1428 13.7463 16.5839L14.0445 16.3744C15.1887 15.5702 16.7368 15.6634 17.7764 16.599L20.6068 19.1463C20.8917 18.548 21.0609 17.7618 21.1513 16.6527C21.2494 15.4482 21.25 13.9459 21.25 12C21.25 9.62178 21.2484 7.91356 21.0736 6.61358C20.9018 5.33517 20.5749 4.56445 20.0052 3.9948C19.4355 3.42514 18.6648 3.09825 17.3864 2.92637C16.0864 2.75159 14.3782 2.75 12 2.75C9.62178 2.75 7.91356 2.75159 6.61358 2.92637Z\" clip-rule=\"evenodd\"/>", "tracks": "<path fill=\"currentColor\" d=\"M19.2021 2.4873C20.0211 2.27862 20.8163 2.2453 21.5234 2.71582L21.5322 2.72168C21.5733 2.74929 21.6132 2.77817 21.6514 2.80762C21.8555 2.96498 22.0193 3.14846 22.1514 3.35156C22.4154 3.75783 22.5524 4.24417 22.6299 4.76562C22.6447 4.86568 22.6586 4.9732 22.6699 5.08105C22.7504 5.84471 22.75 6.80345 22.75 7.94629V17.5C22.75 19.2949 21.2949 20.75 19.5 20.75C17.7051 20.75 16.25 19.2949 16.25 17.5C16.25 15.7051 17.7051 14.25 19.5 14.25C20.1443 14.25 20.7449 14.4374 21.25 14.7607V9.1084L12.75 12.5078V19.5C12.75 21.2949 11.2949 22.75 9.5 22.75C7.70507 22.75 6.25 21.2949 6.25 19.5C6.25 17.7051 7.70507 16.25 9.5 16.25C10.1443 16.25 10.7449 16.4374 11.25 16.7607V8.80859C11.25 8.19672 11.2496 7.67822 11.2959 7.25195C11.3452 6.79843 11.453 6.38079 11.7109 5.99316C11.9689 5.60562 12.3126 5.34552 12.7119 5.125C13.0872 4.91773 13.5655 4.71764 14.1299 4.48145L16.2236 3.60449C17.4278 3.10046 18.4101 2.68915 19.2021 2.4873Z\"/><path fill=\"currentColor\" d=\"M7 1.25C7.41421 1.25 7.75 1.58579 7.75 2C7.75 2.79785 8.07852 3.34048 8.51172 3.69824C8.96643 4.07376 9.54565 4.25 10 4.25C10.4142 4.25 10.75 4.58579 10.75 5C10.75 5.41421 10.4142 5.75 10 5.75C9.27961 5.75 8.44848 5.50942 7.75 5.00488V10.5C7.75 12.2949 6.29493 13.75 4.5 13.75C2.70507 13.75 1.25 12.2949 1.25 10.5C1.25 8.70507 2.70507 7.25 4.5 7.25C5.14429 7.25 5.74487 7.43736 6.25 7.76074V2C6.25 1.58579 6.58579 1.25 7 1.25Z\"/>", "integrations": "<path fill=\"currentColor\" d=\"M15.729 3.88393C17.1633 2.44404 19.2614 2.4138 20.4229 3.57978C21.5865 4.74795 21.5552 6.85919 20.1199 8.30006L17.6961 10.7333C17.4037 11.0268 17.4047 11.5016 17.6981 11.794C17.9916 12.0863 18.4665 12.0854 18.7588 11.7919L21.1826 9.35866C23.0939 7.43995 23.3339 4.37662 21.4856 2.52117C19.6351 0.66352 16.5786 0.905633 14.6663 2.82533L9.81866 7.69179C7.90736 9.6105 7.66741 12.6739 9.51567 14.5293C9.808 14.8228 10.2829 14.8237 10.5763 14.5314C10.8698 14.239 10.8707 13.7642 10.5784 13.4707C9.41473 12.3025 9.44608 10.1913 10.8814 8.75039L15.729 3.88393Z\"/><path fill=\"currentColor\" d=\"M14.4856 9.47071C14.1933 9.17725 13.7184 9.17633 13.4249 9.46865C13.1315 9.76098 13.1305 10.2359 13.4229 10.5293C14.5865 11.6975 14.5552 13.8087 13.1199 15.2496L8.27226 20.1161C6.83794 21.556 4.73986 21.5862 3.57839 20.4202C2.41473 19.2521 2.44607 17.1408 3.88138 15.6999L6.30522 13.2667C6.59755 12.9732 6.59663 12.4983 6.30317 12.206C6.00971 11.9137 5.53483 11.9146 5.24251 12.2081L2.81867 14.6413C0.907364 16.56 0.667404 19.6234 2.51568 21.4788C4.36615 23.3365 7.4227 23.0944 9.33498 21.1747L14.1826 16.3082C16.0939 14.3895 16.3339 11.3262 14.4856 9.47071Z\"/>", "storage": "<path fill=\"currentColor\" d=\"M20 18C20 20.2091 16.4183 22 12 22C7.58172 22 4 20.2091 4 18V13.974C4.50221 14.5906 5.21495 15.1029 6.00774 15.4992C7.58004 16.2854 9.69967 16.75 12 16.75C14.3003 16.75 16.42 16.2854 17.9923 15.4992C18.7851 15.1029 19.4978 14.5906 20 13.974V18Z\"/><path fill=\"currentColor\" d=\"M12 10.75C14.3003 10.75 16.42 10.2854 17.9923 9.49925C18.7851 9.10285 19.4978 8.59059 20 7.97397V12C20 12.5 18.2143 13.5911 17.3214 14.1576C15.9983 14.8192 14.118 15.25 12 15.25C9.88205 15.25 8.00168 14.8192 6.67856 14.1576C5.5 13.5683 4 12.5 4 12V7.97397C4.50221 8.59059 5.21495 9.10285 6.00774 9.49925C7.58004 10.2854 9.69967 10.75 12 10.75Z\"/><path fill=\"currentColor\" d=\"M17.3214 8.15761C15.9983 8.81917 14.118 9.25 12 9.25C9.88205 9.25 8.00168 8.81917 6.67856 8.15761C6.16384 7.95596 5.00637 7.31492 4.2015 6.27935C4.06454 6.10313 4.00576 5.87853 4.03988 5.65798C4.06283 5.50969 4.0948 5.35695 4.13578 5.26226C4.82815 3.40554 8.0858 2 12 2C15.9142 2 19.1718 3.40554 19.8642 5.26226C19.9052 5.35695 19.9372 5.50969 19.9601 5.65798C19.9942 5.87853 19.9355 6.10313 19.7985 6.27935C18.9936 7.31492 17.8362 7.95596 17.3214 8.15761Z\"/>", "general": "<path fill=\"currentColor\" d=\"M14.1814 4.27556C14.5815 4.38277 14.819 4.79402 14.7117 5.19412L10.7381 20.0238C10.6309 20.4239 10.2197 20.6614 9.81958 20.5542C9.41948 20.447 9.18204 20.0357 9.28925 19.6356L13.2629 4.80589C13.3701 4.40579 13.7813 4.16835 14.1814 4.27556Z\"/><path fill=\"currentColor\" d=\"M16.443 7.32787C16.7201 7.01999 17.1943 6.99503 17.5022 7.27212L19.2397 8.83586C19.976 9.49853 20.5868 10.0482 21.0063 10.5468C21.4473 11.071 21.7608 11.6343 21.7608 12.3296C21.7608 13.0249 21.4473 13.5881 21.0063 14.1124C20.5868 14.611 19.976 15.1607 19.2397 15.8233L17.5022 17.3871C17.1943 17.6642 16.7201 17.6392 16.443 17.3313C16.1659 17.0234 16.1909 16.5492 16.4988 16.2721L18.1952 14.7453C18.9831 14.0362 19.5143 13.5558 19.8584 13.1468C20.1887 12.7542 20.2608 12.525 20.2608 12.3296C20.2608 12.1342 20.1887 11.905 19.8584 11.5124C19.5143 11.1034 18.9831 10.623 18.1952 9.91389L16.4988 8.38706C16.1909 8.10997 16.1659 7.63575 16.443 7.32787Z\"/><path fill=\"currentColor\" d=\"M7.50226 8.38706C7.81015 8.10997 7.8351 7.63575 7.55801 7.32787C7.28092 7.01999 6.8067 6.99503 6.49882 7.27212L4.76133 8.83586C4.02499 9.49853 3.41418 10.0482 2.99477 10.5468C2.55374 11.071 2.24023 11.6343 2.24023 12.3296C2.24023 13.0249 2.55374 13.5881 2.99477 14.1124C3.41418 14.611 4.02497 15.1606 4.76131 15.8233L6.49882 17.3871C6.8067 17.6642 7.28092 17.6392 7.55801 17.3313C7.8351 17.0234 7.81015 16.5492 7.50226 16.2721L5.80579 14.7453C5.01792 14.0362 4.48672 13.5558 4.14262 13.1468C3.81237 12.7542 3.74023 12.525 3.74023 12.3296C3.74023 12.1342 3.81237 11.905 4.14262 11.5124C4.48672 11.1034 5.01792 10.623 5.80579 9.91389L7.50226 8.38706Z\"/>", "about": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM12 17.75C12.4142 17.75 12.75 17.4142 12.75 17V11C12.75 10.5858 12.4142 10.25 12 10.25C11.5858 10.25 11.25 10.5858 11.25 11V17C11.25 17.4142 11.5858 17.75 12 17.75ZM12 7C12.5523 7 13 7.44772 13 8C13 8.55228 12.5523 9 12 9C11.4477 9 11 8.55228 11 8C11 7.44772 11.4477 7 12 7Z\" clip-rule=\"evenodd\"/>", "custom": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M10 6V18C10 19.4001 10 20.1002 9.72752 20.635C9.48783 21.1054 9.10538 21.4878 8.63498 21.7275C8.1002 22 7.40013 22 6 22C4.59987 22 3.8998 22 3.36502 21.7275C2.89462 21.4878 2.51217 21.1054 2.27248 20.635C2 20.1002 2 19.4001 2 18V6C2 4.59987 2 3.8998 2.27248 3.36502C2.51217 2.89462 2.89462 2.51217 3.36502 2.27248C3.8998 2 4.59987 2 6 2C7.40013 2 8.1002 2 8.63498 2.27248C9.10538 2.51217 9.48783 2.89462 9.72752 3.36502C10 3.8998 10 4.59987 10 6ZM7 19.75C7.41421 19.75 7.75 19.4142 7.75 19C7.75 18.5858 7.41421 18.25 7 18.25H5C4.58579 18.25 4.25 18.5858 4.25 19C4.25 19.4142 4.58579 19.75 5 19.75H7Z\" clip-rule=\"evenodd\"/><path fill=\"currentColor\" d=\"M19.0599 10.6144L13.2219 16.704C12.492 17.4653 12.1271 17.8459 11.8135 17.7199C11.5 17.5939 11.5 17.0666 11.5 16.0119L11.5 7.7738C11.5012 7.11381 11.7633 6.48107 12.2291 6.01357L13.2839 4.95882L13.7141 4.62987C14.7183 3.86212 15.2204 3.47825 15.7673 3.3603C16.2175 3.26322 16.6857 3.29236 17.1204 3.4445C17.6484 3.62934 18.099 4.0725 19.0003 4.95883C19.9999 5.95839 20.4997 6.45818 20.685 7.03056C20.843 7.51871 20.847 8.04366 20.6964 8.53417C20.5199 9.10931 20.0332 9.61101 19.0599 10.6144Z\"/><path fill=\"currentColor\" d=\"M12.7897 22H17.8994C19.2995 22 19.9996 22 20.5344 21.7275C21.0048 21.4878 21.3872 21.1054 21.6269 20.635C21.8994 20.1002 21.8994 19.4001 21.8994 18C21.8994 16.5999 21.8994 15.8998 21.6269 15.365C21.3872 14.8946 21.0048 14.5122 20.5344 14.2725C19.9996 14 19.2995 14 17.8994 14H17.6797L11.878 19.798C11.636 20.0399 11.5 20.3391 11.5 20.6813C11.5 21.3936 12.0774 22 12.7897 22Z\"/>", "account": "<path d=\"M12 13C15.866 13 19 14.7909 19 17C19 19.2091 15.866 21 12 21C8.13401 21 5 19.2091 5 17C5 14.7909 8.13401 13 12 13Z\"/><path d=\"M12 2C14.2091 2 16 3.79086 16 6C16 8.20914 14.2091 10 12 10C9.79086 10 8 8.20914 8 6C8 3.79086 9.79086 2 12 2Z\"/>", "security": "<path d=\"M5.25 10.0546V8C5.25 4.27208 8.27208 1.25 12 1.25C15.7279 1.25 18.75 4.27208 18.75 8V10.0546C19.8648 10.1379 20.5907 10.348 21.1213 10.8787C22 11.7574 22 13.1716 22 16C22 18.8284 22 20.2426 21.1213 21.1213C20.2426 22 18.8284 22 16 22H8C5.17157 22 3.75736 22 2.87868 21.1213C2 20.2426 2 18.8284 2 16C2 13.1716 2 11.7574 2.87868 10.8787C3.40931 10.348 4.13525 10.1379 5.25 10.0546ZM6.75 8C6.75 5.10051 9.10051 2.75 12 2.75C14.8995 2.75 17.25 5.10051 17.25 8V10.0036C16.867 10 16.4515 10 16 10H8C7.54849 10 7.13301 10 6.75 10.0036V8Z\" fill-rule=\"evenodd\" clip-rule=\"evenodd\"/>", "privacy": "<path d=\"M3.37752 5.08241C3 5.62028 3 7.21907 3 10.4167V11.9914C3 17.6294 7.23896 20.3655 9.89856 21.5273C10.62 21.8424 10.9807 22 12 22C13.0193 22 13.38 21.8424 14.1014 21.5273C16.761 20.3655 21 17.6294 21 11.9914V10.4167C21 7.21907 21 5.62028 20.6225 5.08241C20.245 4.54454 18.7417 4.02996 15.7351 3.00079L15.1623 2.80472C13.595 2.26824 12.8114 2 12 2C11.1886 2 10.405 2.26824 8.83772 2.80472L8.26491 3.00079C5.25832 4.02996 3.75503 4.54454 3.37752 5.08241ZM15.0595 10.4995C15.3353 10.1905 15.3085 9.71642 14.9995 9.44055C14.6905 9.16467 14.2164 9.19151 13.9405 9.50049L10.9286 12.8739L10.0595 11.9005C9.78358 11.5915 9.30947 11.5647 9.00049 11.8405C8.69151 12.1164 8.66467 12.5905 8.94055 12.8995L10.3691 14.4995C10.5114 14.6589 10.7149 14.75 10.9286 14.75C11.1422 14.75 11.3457 14.6589 11.488 14.4995L15.0595 10.4995Z\" fill-rule=\"evenodd\" clip-rule=\"evenodd\"/>", "stats": "<path d=\"M17.2929 2.29289C17 2.58579 17 3.05719 17 4V17C17 17.9428 17 18.4142 17.2929 18.7071C17.5858 19 18.0572 19 19 19C19.9428 19 20.4142 19 20.7071 18.7071C21 18.4142 21 17.9428 21 17V4C21 3.05719 21 2.58579 20.7071 2.29289C20.4142 2 19.9428 2 19 2C18.0572 2 17.5858 2 17.2929 2.29289Z\"/><path d=\"M10 7C10 6.05719 10 5.58579 10.2929 5.29289C10.5858 5 11.0572 5 12 5C12.9428 5 13.4142 5 13.7071 5.29289C14 5.58579 14 6.05719 14 7V17C14 17.9428 14 18.4142 13.7071 18.7071C13.4142 19 12.9428 19 12 19C11.0572 19 10.5858 19 10.2929 18.7071C10 18.4142 10 17.9428 10 17V7Z\"/><path d=\"M3.29289 9.29289C3 9.58579 3 10.0572 3 11V17C3 17.9428 3 18.4142 3.29289 18.7071C3.58579 19 4.05719 19 5 19C5.94281 19 6.41421 19 6.70711 18.7071C7 18.4142 7 17.9428 7 17V11C7 10.0572 7 9.58579 6.70711 9.29289C6.41421 9 5.94281 9 5 9C4.05719 9 3.58579 9 3.29289 9.29289Z\"/><path d=\"M3 21.25C2.58579 21.25 2.25 21.5858 2.25 22C2.25 22.4142 2.58579 22.75 3 22.75H21C21.4142 22.75 21.75 22.4142 21.75 22C21.75 21.5858 21.4142 21.25 21 21.25H3Z\"/>", "notifications": "<path d=\"M8.35179 20.2418C9.19288 21.311 10.5142 22 12 22C13.4858 22 14.8071 21.311 15.6482 20.2418C13.2264 20.57 10.7736 20.57 8.35179 20.2418Z\"/><path d=\"M18.7491 9V9.7041C18.7491 10.5491 18.9903 11.3752 19.4422 12.0782L20.5496 13.8012C21.5612 15.3749 20.789 17.5139 19.0296 18.0116C14.4273 19.3134 9.57274 19.3134 4.97036 18.0116C3.21105 17.5139 2.43882 15.3749 3.45036 13.8012L4.5578 12.0782C5.00972 11.3752 5.25087 10.5491 5.25087 9.7041V9C5.25087 5.13401 8.27256 2 12 2C15.7274 2 18.7491 5.13401 18.7491 9Z\"/>", "audio": "<path d=\"M9.64844 6.19164C11.9868 4.54764 13.1563 3.72547 14.1377 4.08227C14.3259 4.15074 14.5082 4.2504 14.6709 4.37231C15.5192 5.00819 15.584 6.48716 15.7129 9.44555C15.7606 10.541 15.793 11.4787 15.793 12.0002C15.793 12.5218 15.7606 13.4594 15.7129 14.5549C15.584 17.5133 15.5192 18.9923 14.6709 19.6282C14.5082 19.7501 14.3259 19.8497 14.1377 19.9182C13.1563 20.275 11.9868 19.4528 9.64844 17.8088C9.05567 17.3921 8.75916 17.1838 8.42871 17.0627C8.36014 17.0376 8.29091 17.0146 8.2207 16.9954C7.88238 16.9025 7.52711 16.9026 6.81738 16.9026C4.83047 16.9026 3.83649 16.9029 3.08398 16.2678C2.94663 16.1519 2.78259 15.9801 2.6709 15.8362C2.05918 15.0477 2.04026 14.1264 2.00293 12.2844C2.00097 12.1878 2 12.0929 2 12.0002C2 11.9076 2.00097 11.8127 2.00293 11.7161C2.04026 9.87406 2.05918 8.95276 2.6709 8.1643C2.78259 8.02038 2.94663 7.84862 3.08398 7.73266C3.83649 7.09753 4.83047 7.09789 6.81738 7.09789C7.52711 7.09789 7.88238 7.098 8.2207 7.00512C8.29091 6.98584 8.36014 6.96285 8.42871 6.93774C8.75916 6.81667 9.05567 6.6084 9.64844 6.19164Z\"/><path d=\"M19.2744 5.42406C19.5925 5.15898 20.0658 5.2018 20.3311 5.51977L19.8369 5.93188C20.3264 5.524 20.332 5.52077 20.332 5.52074L20.3369 5.5266C20.339 5.52917 20.341 5.53294 20.3438 5.53637C20.3494 5.54342 20.357 5.55207 20.3652 5.56274C20.3819 5.58427 20.4037 5.61322 20.4297 5.64965C20.4819 5.72277 20.5519 5.82636 20.6328 5.96117C20.7947 6.23097 21.0014 6.62684 21.2051 7.15649C21.6132 8.21784 22.0049 9.80904 22.0049 12.0002C22.0049 14.1914 21.6132 15.7826 21.2051 16.844C21.0014 17.3736 20.7947 17.7695 20.6328 18.0393C20.5519 18.1741 20.4819 18.2777 20.4297 18.3508C20.4037 18.3873 20.3819 18.4162 20.3652 18.4377C20.357 18.4484 20.3494 18.457 20.3438 18.4641C20.341 18.4675 20.339 18.4713 20.3369 18.4739L20.332 18.4788C20.3308 18.4779 20.3046 18.4584 19.7549 18.0002L20.3311 18.4807C20.0659 18.7987 19.5926 18.8415 19.2744 18.5764C18.9762 18.3277 18.9201 17.8963 19.1328 17.5813L19.1748 17.5256L19.1758 17.5237L19.1777 17.5217L19.1787 17.5198C19.1841 17.5128 19.1944 17.4991 19.209 17.4788C19.2387 17.4371 19.2861 17.3671 19.3457 17.2678C19.4651 17.0689 19.6335 16.7511 19.8047 16.3059C20.1465 15.4173 20.5049 14.0086 20.5049 12.0002C20.5049 9.99187 20.1465 8.58319 19.8047 7.69457C19.6335 7.2494 19.4651 6.93158 19.3457 6.73266C19.2861 6.6334 19.2387 6.56336 19.209 6.52172L19.1787 6.48071L19.1328 6.41918C18.9201 6.10411 18.9762 5.67273 19.2744 5.42406Z\"/><path d=\"M17.7568 8.41625C18.0897 8.21905 18.5103 8.34655 18.6953 8.70141V8.70336L18.6963 8.70434L18.6982 8.70727L18.7012 8.7141L18.71 8.73266C18.7166 8.74638 18.725 8.7635 18.7344 8.78442C18.7532 8.8266 18.7776 8.88418 18.8047 8.95629C18.8588 9.10056 18.9254 9.30584 18.9902 9.57543C19.1201 10.1156 19.2412 10.9122 19.2412 12.0002C19.2412 13.0886 19.1201 13.8858 18.9902 14.426C18.9254 14.6958 18.8588 14.9009 18.8047 15.0452C18.7777 15.1172 18.7532 15.1739 18.7344 15.2161C18.725 15.2371 18.7166 15.255 18.71 15.2688L18.7012 15.2864L18.6982 15.2932L18.6963 15.2961L18.6953 15.2981C18.6924 15.2966 18.6521 15.2736 18.0918 14.9416L18.6953 15.2981C18.5103 15.6531 18.0898 15.7824 17.7568 15.5852C17.4268 15.3896 17.3062 14.9475 17.4844 14.594L17.4893 14.5842C17.4955 14.5701 17.5075 14.5419 17.5234 14.4993C17.5555 14.4137 17.6042 14.2689 17.6543 14.0608C17.7543 13.645 17.8623 12.9707 17.8623 12.0002C17.8623 11.0302 17.7542 10.3565 17.6543 9.94067C17.6042 9.73252 17.5555 9.5877 17.5234 9.50219C17.5074 9.45954 17.4956 9.43138 17.4893 9.41723L17.4844 9.40746C17.3062 9.05402 17.4269 8.61191 17.7568 8.41625Z\"/>", "player": "<path d=\"M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM10.6935 15.8458L15.4137 13.059C16.1954 12.5974 16.1954 11.4026 15.4137 10.941L10.6935 8.15419C9.93371 7.70561 9 8.28947 9 9.21316V14.7868C9 15.7105 9.93371 16.2944 10.6935 15.8458Z\" fill-rule=\"evenodd\" clip-rule=\"evenodd\"/>", "miniplayer": "<path d=\"M2.95491 5.06107C2 6.3754 2 8.25027 2 12C2 15.7497 2 17.6246 2.95491 18.9389C3.26331 19.3634 3.6366 19.7367 4.06107 20.0451C5.3754 21 7.25027 21 11 21H13C16.7497 21 18.6246 21 19.9389 20.0451C20.3634 19.7367 20.7367 19.3634 21.0451 18.9389C22 17.6246 22 15.7497 22 12C22 8.25027 22 6.3754 21.0451 5.06107C20.7367 4.6366 20.3634 4.26331 19.9389 3.95491C18.6246 3 16.7497 3 13 3H11C7.25027 3 5.3754 3 4.06107 3.95491C3.6366 4.26331 3.26331 4.6366 2.95491 5.06107ZM11.174 12.4404C11 12.8692 11 13.4128 11 14.5C11 15.5872 11 16.1308 11.174 16.5596C11.406 17.1313 11.8509 17.5856 12.411 17.8224C12.8311 18 13.3636 18 14.4286 18H15.5714C16.6364 18 17.1689 18 17.589 17.8224C18.1491 17.5856 18.594 17.1313 18.826 16.5596C19 16.1308 19 15.5872 19 14.5C19 13.4128 19 12.8692 18.826 12.4404C18.594 11.8687 18.1491 11.4144 17.589 11.1776C17.1689 11 16.6364 11 15.5714 11H14.4286C13.3636 11 12.8311 11 12.411 11.1776C11.8509 11.4144 11.406 11.8687 11.174 12.4404Z\" fill-rule=\"evenodd\" clip-rule=\"evenodd\"/>", "hotkeys": "<path d=\"M8 5H16C18.8284 5 20.2426 5 21.1213 5.87868C22 6.75736 22 8.17157 22 11V13C22 15.8284 22 17.2426 21.1213 18.1213C20.2426 19 18.8284 19 16 19H8C5.17157 19 3.75736 19 2.87868 18.1213C2 17.2426 2 15.8284 2 13V11C2 8.17157 2 6.75736 2.87868 5.87868C3.75736 5 5.17157 5 8 5ZM6 10C6.55228 10 7 9.55228 7 9C7 8.44772 6.55228 8 6 8C5.44772 8 5 8.44772 5 9C5 9.55228 5.44772 10 6 10ZM6 13C6.55228 13 7 12.5523 7 12C7 11.4477 6.55228 11 6 11C5.44772 11 5 11.4477 5 12C5 12.5523 5.44772 13 6 13ZM9 13C9.55228 13 10 12.5523 10 12C10 11.4477 9.55228 11 9 11C8.44772 11 8 11.4477 8 12C8 12.5523 8.44772 13 9 13ZM9 10C9.55228 10 10 9.55228 10 9C10 8.44772 9.55228 8 9 8C8.44772 8 8 8.44772 8 9C8 9.55228 8.44772 10 9 10ZM12 10C12.5523 10 13 9.55228 13 9C13 8.44772 12.5523 8 12 8C11.4477 8 11 8.44772 11 9C11 9.55228 11.4477 10 12 10ZM12 13C12.5523 13 13 12.5523 13 12C13 11.4477 12.5523 11 12 11C11.4477 11 11 11.4477 11 12C11 12.5523 11.4477 13 12 13ZM15 10C15.5523 10 16 9.55228 16 9C16 8.44772 15.5523 8 15 8C14.4477 8 14 8.44772 14 9C14 9.55228 14.4477 10 15 10ZM15 13C15.5523 13 16 12.5523 16 12C16 11.4477 15.5523 11 15 11C14.4477 11 14 11.4477 14 12C14 12.5523 14.4477 13 15 13ZM18 10C18.5523 10 19 9.55228 19 9C19 8.44772 18.5523 8 18 8C17.4477 8 17 8.44772 17 9C17 9.55228 17.4477 10 18 10ZM18 13C18.5523 13 19 12.5523 19 12C19 11.4477 18.5523 11 18 11C17.4477 11 17 11.4477 17 12C17 12.5523 17.4477 13 18 13ZM17.75 16C17.75 16.4142 17.4142 16.75 17 16.75H7C6.58579 16.75 6.25 16.4142 6.25 16C6.25 15.5858 6.58579 15.25 7 15.25H17C17.4142 15.25 17.75 15.5858 17.75 16Z\" fill-rule=\"evenodd\" clip-rule=\"evenodd\"/>", "workshop": "<path d=\"M17.5777 4.43152L15.5777 3.38197C13.8221 2.46066 12.9443 2 12 2C11.0557 2 10.1779 2.46066 8.42229 3.38197L8.10057 3.5508L17.0236 8.64967L21.0403 6.64132C20.3941 5.90949 19.3515 5.36234 17.5777 4.43152Z\"/><path d=\"M21.7484 7.96434L17.75 9.96353V13C17.75 13.4142 17.4142 13.75 17 13.75C16.5858 13.75 16.25 13.4142 16.25 13V10.7135L12.75 12.4635V21.904C13.4679 21.7252 14.2848 21.2965 15.5777 20.618L17.5777 19.5685C19.7294 18.4393 20.8052 17.8748 21.4026 16.8603C22 15.8458 22 14.5833 22 12.0585V11.9415C22 10.0489 22 8.86557 21.7484 7.96434Z\"/><path d=\"M11.25 21.904V12.4635L2.25164 7.96434C2 8.86557 2 10.0489 2 11.9415V12.0585C2 14.5833 2 15.8458 2.5974 16.8603C3.19479 17.8748 4.27062 18.4393 6.42228 19.5685L8.42229 20.618C9.71524 21.2965 10.5321 21.7252 11.25 21.904Z\"/><path d=\"M2.95969 6.64132L12 11.1615L15.4112 9.4559L6.52456 4.37785L6.42229 4.43152C4.64855 5.36234 3.6059 5.90949 2.95969 6.64132Z\"/>"};
 const VL_NAV = [
-  { tabs: ["look", "theme", "banners", "player", "miniplayer", "audio", "integrations", "storage", "privacy", "notifications", "hotkeys", "stats", "general", "custom", "workshop", "security", "account", "about"] }
+  { tabs: ["look", "theme", "banners", "tracks", "player", "miniplayer", "audio", "integrations", "storage", "privacy", "notifications", "hotkeys", "stats", "general", "custom", "workshop", "security", "account", "about"] }
 ];
 
 const VL_ROWS = {
   general: [
-    { t: "choice", key: "add_to_playlist", icon: "music", title: { ru: "Добавление в плейлист", en: "Adding to a playlist" }, desc: { ru: "Куда встаёт трек, добавленный в плейлист.", en: "Where a track lands when added to a playlist." }, opts: [["start", { ru: "В начало", en: "To the top" }], ["end", { ru: "В конец", en: "To the end" }]] },
-    { t: "switch", key: "auto_update", icon: "sync", title: { ru: "Проверять обновления", en: "Check for updates" }, desc: { ru: "При запуске Villife смотрит, не вышла ли новая версия, и предлагает обновиться.", en: "On launch Villife looks for a newer version and offers to update." } },
-    { t: "button", icon: "sync", title: { ru: "Обновления", en: "Updates" }, desc: { ru: "Проверить, есть ли версия новее установленной.", en: "Check whether a newer version is available." }, label: { ru: "Проверить", en: "Check" }, run: () => vlUpdateCheck(true) },
-    { t: "switch", key: "global_keys", icon: "keyboard", title: { ru: "Клавиши вне окна", en: "Keys outside the window" }, desc: { ru: "Горячие клавиши из колонки «Везде» работают, даже когда окно Villife не в фокусе или свёрнуто.", en: "Shortcuts from the “Anywhere” column work even when Villife is not focused or is minimized." } },
-    { t: "choice", key: "power_save", icon: "clock", title: { ru: "Экономия ресурсов", en: "Power saving" }, desc: { ru: "Когда отключать анимации и размытие.", en: "When to turn off animations and blur." }, opts: [["off", { ru: "Выключено", en: "Off" }], ["minimized", { ru: "При сворачивании", en: "When minimized" }], ["background", { ru: "В фоне", en: "In background" }]] },
-    { t: "button", icon: "sync", title: { ru: "Синхронизировать", en: "Sync now" }, desc: { ru: "Подтянуть медиатеку с других устройств.", en: "Pull your library from other devices." }, label: { ru: "Синхронизировать", en: "Sync" }, run: () => vlSyncNow() }
+    { t: "choice", key: "add_to_playlist", icon: "music", title: { ru: "Добавление в плейлист", en: "Adding to a playlist" }, desc: { ru: "Новые треки попадают в начало или в конец плейлиста", en: "New tracks go to the start or the end of the playlist" }, opts: [["start", { ru: "В начало", en: "To the top" }], ["end", { ru: "В конец", en: "To the end" }]] },
+    { t: "switch", key: "auto_update", icon: "sync", title: { ru: "Проверять обновления", en: "Check for updates" }, desc: { ru: "При запуске Villife сам проверит, есть ли новая версия, и предложит её установить", en: "Villife looks for a new version on launch and offers to install it" } },
+    { t: "button", icon: "sync", title: { ru: "Обновления", en: "Updates" }, label: { ru: "Проверить", en: "Check" }, run: () => vlUpdateCheck(true) },
+    { t: "switch", key: "global_keys", icon: "keyboard", title: { ru: "Клавиши вне окна", en: "Keys outside the window" }, desc: { ru: "Сочетания из колонки «Везде» работают, даже когда Villife свёрнут или открыт другой экран", en: "Shortcuts from the Global column work even when Villife is minimized or another app is in focus" } },
+    { t: "choice", key: "power_save", icon: "clock", title: { ru: "Экономия ресурсов", en: "Power saving" }, desc: { ru: "В выбранные моменты Villife отключает анимации и размытие, чтобы меньше нагружать компьютер", en: "At the chosen moments Villife turns off animations and blur to go easier on your computer" }, opts: [["off", { ru: "Выключено", en: "Off" }], ["minimized", { ru: "При сворачивании", en: "When minimized" }], ["background", { ru: "В фоне", en: "In background" }]] },
+    { t: "button", icon: "sync", title: { ru: "Синхронизировать", en: "Sync now" }, label: { ru: "Синхронизировать", en: "Sync" }, run: () => vlSyncNow() }
   ],
   audio: [
-    { t: "switch", key: "normalize", icon: "sliders", title: { ru: "Нормализация громкости", en: "Volume normalization" }, desc: { ru: "Выравнивает громкость треков, чтобы они звучали примерно одинаково.", en: "Evens out loud and quiet tracks." } },
-    { t: "switch", key: "mono", icon: "audio", title: { ru: "Моно", en: "Mono audio" }, desc: { ru: "Свести левый и правый канал в один.", en: "Mix left and right channels into one." } },
-    { t: "switch", key: "muffle", icon: "audio", title: { ru: "Эффект приглушённого звука", en: "Muffled sound effect" }, desc: { ru: "Трек звучит приглушённо, будто играет за стеной.", en: "The track sounds muffled, as if playing in the next room." } },
+    { t: "switch", key: "normalize", icon: "sliders", title: { ru: "Нормализация громкости", en: "Equal track loudness" }, desc: { ru: "Единый уровень громкости для всех треков", en: "Quiet and loud tracks are levelled so you don't keep adjusting the volume" } },
+    { t: "switch", key: "mono", icon: "audio", title: { ru: "Монозвук", en: "Mono" }, desc: { ru: "Сведение левого и правого каналов в один", en: "Left and right channels are mixed into one, handy for a single earbud or speaker" } },
+    { t: "switch", key: "muffle", icon: "audio", title: { ru: "Приглушать в фоне", en: "Muffle when minimized" }, desc: { ru: "Снижать громкость при сворачивании окна", en: "The sound gets duller while the Villife window is minimized" } },
     { t: "output" }
   ],
   storage: [
-    { t: "button", icon: "reset", title: { ru: "Настройки треков", en: "Track settings" }, desc: { ru: "Скорость, эквалайзер и пространство, запомненные для отдельных треков.", en: "Speed, equalizer and space remembered for single tracks." }, label: { ru: "Сбросить", en: "Reset" }, run: () => { fxTrackMemory = {}; fxWrite("vl_track_fx", {}); fxOnTrackChange(qIndex >= 0 ? queue[qIndex] : null); toast(lang === "en" ? "Track settings reset" : "Настройки треков сброшены"); } },
-    { t: "button", icon: "trash", danger: true, title: { ru: "Сбросить все настройки", en: "Reset all settings" }, desc: { ru: "Вид, звук, клавиши и мастерская вернутся к исходным. Библиотека останется.", en: "Look, sound, hotkeys and Workshop go back to defaults. Your library stays." }, label: { ru: "Сбросить", en: "Reset" }, run: () => vlResetAll() }
+    { t: "button", icon: "reset", title: { ru: "Настройки треков", en: "Track settings" }, label: { ru: "Сбросить", en: "Reset" }, run: () => { fxTrackMemory = {}; fxWrite("vl_track_fx", {}); fxOnTrackChange(qIndex >= 0 ? queue[qIndex] : null); toast(lang === "en" ? "Track settings reset" : "Настройки треков сброшены"); } },
+    { t: "button", icon: "trash", danger: true, title: { ru: "Сбросить все настройки", en: "Reset all settings" }, label: { ru: "Сбросить", en: "Reset" }, run: () => vlResetAll() }
   ],
-  theme: [],
+  tracks: [
+    { t: "switch", key: "track_art", icon: "look", title: { ru: "Обложки в списках", en: "Covers in lists" }, desc: { ru: "Показывать маленькую обложку слева от каждого трека", en: "Show a small cover to the left of every track" } },
+    { t: "choice", key: "track_art_shape", icon: "look", opts: [["round", { ru: "Скруглённые", en: "Rounded" }], ["square", { ru: "Квадратные", en: "Square" }], ["circle", { ru: "Круглые", en: "Round" }]], title: { ru: "Форма обложек", en: "Cover shape" }, desc: { ru: "Какой формы будут обложки в списках треков", en: "The shape of covers in track lists" } },
+    { t: "stepper", key: "track_art_size", icon: "look", min: 32, max: 72, step: 4, unit: " px", title: { ru: "Размер обложек", en: "Cover size" }, desc: { ru: "Насколько крупными будут обложки в списках треков", en: "How large covers are in track lists" } },
+    { t: "stepper", key: "track_title_size", icon: "look", min: 12, max: 18, step: 1, unit: " px", title: { ru: "Размер названия", en: "Title size" }, desc: { ru: "Размер шрифта у названия трека в списках", en: "Font size of the track title in lists" } },
+    { t: "switch", key: "track_dur", icon: "look", title: { ru: "Длительность треков", en: "Track duration" }, desc: { ru: "Показывать справа время звучания каждого трека", en: "Show the length of every track on the right" } },
+    { t: "choice", key: "track_hover", icon: "look", opts: [["soft", { ru: "Мягкая", en: "Soft" }], ["accent", { ru: "Акцент", en: "Accent" }], ["off", { ru: "Нет", en: "Off" }]], title: { ru: "Подсветка при наведении", en: "Hover highlight" }, desc: { ru: "Как выделяется строка трека, когда ты наводишь на неё курсор", en: "How a track row is highlighted when the cursor is over it" } },
+    { t: "switch", key: "track_playing_accent", icon: "look", title: { ru: "Цвет играющего трека", en: "Playing track colour" }, desc: { ru: "Название трека, который сейчас играет, окрашивается в акцентный цвет", en: "The title of the track that is playing is painted in the accent colour" } },
+    { t: "switch", key: "track_dividers", icon: "look", title: { ru: "Линии между треками", en: "Lines between tracks" }, desc: { ru: "Тонкая линия между строками помогает не потеряться в длинном списке", en: "A thin line between rows makes long lists easier to follow" } },
+    { t: "stepper", key: "track_gap", icon: "look", min: 0, max: 12, step: 2, unit: " px", title: { ru: "Отступ между треками", en: "Spacing between tracks" }, desc: { ru: "Расстояние между строками в списке", en: "The distance between rows in a list" } }
+  ],
+  theme: [
+    { t: "choice", key: "hdr_mode", icon: "look", title: { ru: "Подсветка шапки", en: "Header glow" }, desc: { ru: "Свечение в верхней части окна", en: "A coloured glow at the top of the window" }, opts: [["off", { ru: "Нет", en: "Off" }], ["accent", { ru: "Акцент", en: "Accent" }], ["custom", { ru: "Свой", en: "Custom" }]] },
+    { t: "color", key: "hdr_color", icon: "look", title: { ru: "Цвет подсветки", en: "Glow colour" }, desc: { ru: "Цвет свечения для режима «Свой»", en: "The colour of the glow when Custom is selected" } },
+    { t: "stepper", key: "hdr_amount", min: 10, max: 100, step: 5, unit: " %", icon: "look", title: { ru: "Яркость подсветки", en: "Glow strength" }, desc: { ru: "Интенсивность свечения в шапке", en: "How visible the glow in the header is" } },
+    { t: "stepper", key: "grad_amount", min: 0, max: 100, step: 10, unit: " %", icon: "look", title: { ru: "Градиент страниц", en: "Page gradient" }, desc: { ru: "Заливка в верхней части страниц плейлистов и артистов", en: "A coloured fill at the top of playlist, artist and Favourites pages" } },
+    { t: "switch", key: "fav_follow", icon: "look", title: { ru: "Акцент для «Любимых»", en: "Favourites colour" }, desc: { ru: "Использовать акцентный цвет для обложки и фона «Любимых»", en: "The Favourites cover and background follow the chosen accent colour" } },
+    { t: "switch", key: "glass", icon: "look", title: { ru: "Эффект стекла", en: "Glass panels" }, desc: { ru: "Полупрозрачные панели с размытием фона", en: "Panels become translucent and blur what is behind them" } },
+    { t: "switch", key: "compact", icon: "look", title: { ru: "Компактный режим", en: "Compact lists" }, desc: { ru: "Уменьшенная высота строк в списках треков", en: "Track rows get shorter, so more fit on screen" } }
+  ],
   banners: [
-    { t: "switch", key: "fs_bg", icon: "look", title: { ru: "Размытая обложка в полноэкранном режиме", en: "Blurred cover in fullscreen" }, desc: { ru: "Переливающийся фон из обложки трека за текстом песни.", en: "A flowing background from the track cover behind lyrics." } },
-    { t: "stepper", key: "fs_bg_bright", min: 20, max: 100, step: 4, unit: " %", icon: "look", title: { ru: "Яркость фона обложки", en: "Cover background brightness" } },
-    { t: "stepper", key: "fs_bg_blur", min: 20, max: 120, step: 4, unit: " px", icon: "look", title: { ru: "Размытие фона обложки", en: "Cover background blur" } },
-    { t: "stepper", key: "fs_bg_speed", min: 8, max: 120, step: 2, unit: " s", icon: "look", title: { ru: "Скорость анимации", en: "Animation speed" }, desc: { ru: "Чем меньше секунд, тем быстрее переливается фон.", en: "Fewer seconds means a faster flow." } }
+    { t: "switch", key: "fs_bg", icon: "look", title: { ru: "Фон из обложки", en: "Cover background" }, desc: { ru: "В полноэкранном режиме за текстом песни переливается размытая обложка трека", en: "In fullscreen a blurred cover of the track flows behind the lyrics" } },
+    { t: "stepper", key: "fs_bg_bright", min: 20, max: 100, step: 4, unit: " %", icon: "look", title: { ru: "Яркость фона", en: "Background brightness" }, desc: { ru: "Насколько светлым будет фон из обложки", en: "How bright the cover background is" } },
+    { t: "stepper", key: "fs_bg_blur", min: 20, max: 120, step: 4, unit: " px", icon: "look", title: { ru: "Размытие фона", en: "Background blur" }, desc: { ru: "Насколько сильно размыта обложка на фоне", en: "How strongly the cover in the background is blurred" } },
+    { t: "switch", key: "home_hero", icon: "look", title: { ru: "Баннер на главной", en: "Home banner" }, desc: { ru: "Большой баннер с приветствием в верхней части главной страницы", en: "A large greeting banner at the top of the home page" } },
+    { t: "stepper", key: "det_op", icon: "look", min: 10, max: 100, step: 5, unit: " %", title: { ru: "Яркость баннера", en: "Banner brightness" }, desc: { ru: "Насколько ярко выглядит цветной баннер у плейлиста", en: "How bright the coloured banner of a playlist looks" } },
+    { t: "stepper", key: "det_blur", icon: "look", min: 0, max: 120, step: 8, unit: " px", title: { ru: "Размытие баннера", en: "Banner blur" }, desc: { ru: "Насколько сильно размыта обложка на баннере плейлиста", en: "How strongly the cover on the playlist banner is blurred" } },
+    { t: "stepper", key: "det_h", icon: "look", min: 200, max: 600, step: 20, unit: " px", title: { ru: "Высота баннера", en: "Banner height" }, desc: { ru: "Сколько места баннер занимает сверху на странице плейлиста", en: "How much room the banner takes at the top of a playlist page" } },
+    { t: "stepper", key: "det_cover", icon: "look", min: 110, max: 220, step: 10, unit: " px", title: { ru: "Размер обложки на баннере", en: "Cover size on the banner" }, desc: { ru: "Размер обложки рядом с названием плейлиста", en: "The size of the cover next to the playlist name" } },
+    { t: "stepper", key: "det_radius", icon: "look", min: 0, max: 32, step: 2, unit: " px", title: { ru: "Скругление обложки на баннере", en: "Banner cover corners" }, desc: { ru: "Насколько скруглены углы обложки на баннере", en: "How rounded the corners of the cover on the banner are" } },
+    { t: "stepper", key: "fs_bg_speed", min: 8, max: 120, step: 2, unit: " s", icon: "look", title: { ru: "Скорость переливания", en: "Flow speed" }, desc: { ru: "За сколько секунд фон успевает сменить рисунок, чем меньше число, тем быстрее", en: "Seconds the background takes to change its pattern, a smaller number is faster" } }
   ],
   look: [
-    { t: "stepper", key: "ui_scale", min: 80, max: 130, step: 5, unit: " %", icon: "look", title: { ru: "Масштаб интерфейса", en: "Interface scale" } },
-    { t: "stepper", key: "ui_weight", min: 300, max: 700, step: 100, unit: "", icon: "look", title: { ru: "Толщина шрифта", en: "Font weight" } },
-    { t: "stepper", key: "ui_radius", min: 0, max: 24, step: 2, unit: " px", icon: "look", title: { ru: "Скругление углов", en: "Corner radius" } },
-    { t: "stepper", key: "popup_blur", min: 0, max: 60, step: 4, unit: " px", icon: "look", title: { ru: "Размытие всплывающих панелей", en: "Popup blur" }, desc: { ru: "Меню, настройки и окна поверх приложения.", en: "Menus, settings and floating windows." } },
-    { t: "switch", key: "scrollbars", icon: "look", title: { ru: "Показывать полосы прокрутки", en: "Show scrollbars" }, desc: { ru: "Тонкие полосы в списках и на страницах.", en: "Thin scrollbars in lists and pages." } },
-    { t: "choice", key: "font", icon: "text", title: { ru: "Шрифт", en: "Font" }, desc: { ru: "Каким шрифтом написано всё приложение.", en: "The typeface used across the app." }, opts: [["brand", { ru: "Villife", en: "Villife" }], ["system", { ru: "Система", en: "System" }], ["serif", { ru: "Засечки", en: "Serif" }], ["mono", { ru: "Моно", en: "Mono" }]] }
+    { t: "stepper", key: "ui_scale", min: 80, max: 130, step: 5, unit: " %", icon: "look", title: { ru: "Масштаб интерфейса", en: "Interface scale" }, desc: { ru: "Увеличивает или уменьшает всё в приложении сразу", en: "Makes everything in the app larger or smaller at once" } },
+    { t: "stepper", key: "ui_weight", min: 300, max: 700, step: 100, unit: "", icon: "look", title: { ru: "Толщина шрифта", en: "Font weight" }, desc: { ru: "Насколько жирным выглядит текст в интерфейсе", en: "How bold the text in the interface looks" } },
+    { t: "stepper", key: "ui_radius", min: 0, max: 24, step: 2, unit: " px", icon: "look", title: { ru: "Скругление углов", en: "Corner radius" }, desc: { ru: "Насколько скруглены кнопки, карточки и панели", en: "How rounded buttons, cards and panels are" } },
+    { t: "stepper", key: "popup_blur", min: 0, max: 60, step: 4, unit: " px", icon: "look", title: { ru: "Размытие под окнами", en: "Blur behind windows" }, desc: { ru: "Насколько размыто всё, что за меню и диалогами", en: "How blurred everything behind menus and dialogs is" } },
+    { t: "choice", key: "motion", icon: "look", opts: [["normal", { ru: "Обычные", en: "Normal" }], ["fast", { ru: "Быстрые", en: "Fast" }], ["off", { ru: "Отключить", en: "Off" }]], title: { ru: "Скорость анимаций", en: "Animation speed" }, desc: { ru: "Как быстро открываются меню, страницы и переходы", en: "How quickly menus, pages and transitions play" } },
+    { t: "stepper", key: "tile_w", icon: "look", min: 140, max: 260, step: 10, unit: " px", title: { ru: "Размер карточек в библиотеке", en: "Library card size" }, desc: { ru: "Ширина карточек плейлистов и исполнителей", en: "The width of playlist and artist cards" } },
+    { t: "choice", key: "toast_pos", icon: "look", opts: [["top", { ru: "Сверху", en: "Top" }], ["bottom", { ru: "Снизу", en: "Bottom" }]], title: { ru: "Где показывать уведомления", en: "Notification position" }, desc: { ru: "Короткие сообщения появляются сверху или снизу окна", en: "Short messages appear at the top or the bottom of the window" } },
+    { t: "switch", key: "scrollbars", icon: "look", title: { ru: "Полосы прокрутки", en: "Scrollbars" }, desc: { ru: "Показывать тонкую полосу справа в списках и на страницах", en: "Show a thin bar on the right of lists and pages" } },
+    { t: "choice", key: "font", icon: "text", title: { ru: "Шрифт", en: "Font" }, desc: { ru: "Каким шрифтом написан весь интерфейс", en: "The typeface used across the whole interface" }, opts: [["brand", { ru: "Villife", en: "Villife" }], ["system", { ru: "Система", en: "System" }], ["serif", { ru: "Засечки", en: "Serif" }], ["mono", { ru: "Монозвук", en: "Mono" }]] }
   ],
   player: [
-    { t: "choice", key: "pl_bar", icon: "sliders", title: { ru: "Полоса времени", en: "Progress bar" }, desc: { ru: "Как выглядит ползунок перемотки.", en: "How the seek bar looks." }, opts: [["normal", { ru: "Обычная", en: "Normal" }], ["thin", { ru: "Тонкая", en: "Thin" }], ["round", { ru: "С шариком", en: "With knob" }]] },
-    { t: "switch", key: "pl_time", icon: "clock", title: { ru: "Показывать время", en: "Show time" }, desc: { ru: "Текущее и общее время по краям полосы.", en: "Current and total time beside the bar." } },
-    { t: "choice", key: "pl_cover", icon: "music", title: { ru: "Размер обложки", en: "Cover size" }, desc: { ru: "Обложка трека в нижней панели.", en: "Track artwork in the bottom bar." }, opts: [["s", { ru: "Малая", en: "Small" }], ["m", { ru: "Обычная", en: "Normal" }], ["l", { ru: "Большая", en: "Large" }]] },
-    { t: "choice", key: "restore", icon: "reset", title: { ru: "При запуске", en: "On launch" }, desc: { ru: "Что восстановить при открытии приложения.", en: "What to restore when the app opens." }, opts: [["none", { ru: "Ничего", en: "Nothing" }], ["track", { ru: "Трек", en: "Track" }], ["queue", { ru: "Очередь", en: "Queue" }]] },
-    { t: "switch", key: "title_track", icon: "text", title: { ru: "Трек в заголовке окна", en: "Track in window title" }, desc: { ru: "Показывать название и исполнителя в заголовке окна.", en: "Show the title and artist in the window title." } }
+    { t: "choice", key: "pl_bar", icon: "sliders", title: { ru: "Полоса перемотки", en: "Seek bar" }, desc: { ru: "Стиль шкалы воспроизведения в нижней панели", en: "How the time slider in the bottom bar looks" }, opts: [["normal", { ru: "Обычная", en: "Normal" }], ["thin", { ru: "Тонкая", en: "Thin" }], ["round", { ru: "С шариком", en: "With knob" }]] },
+    { t: "stepper", key: "pl_art_radius", icon: "look", min: 0, max: 24, step: 2, unit: " px", title: { ru: "Скругление обложки", en: "Player cover corners" }, desc: { ru: "Радиус скругления углов обложки в нижней панели", en: "How rounded the corners of the cover in the bottom bar are" } },
+    { t: "switch", key: "pl_time", icon: "clock", title: { ru: "Таймкоды у полосы", en: "Time on the bar" }, desc: { ru: "Отображать текущее и оставшееся время трека", en: "Show elapsed and total time at the edges of the bar" } },
+    { t: "choice", key: "pl_cover", icon: "music", title: { ru: "Размер обложки", en: "Player cover size" }, desc: { ru: "Размер миниатюры трека в нижней панели", en: "How large the cover in the bottom bar is" }, opts: [["s", { ru: "Малая", en: "Small" }], ["m", { ru: "Обычная", en: "Normal" }], ["l", { ru: "Большая", en: "Large" }]] },
+    { t: "choice", key: "restore", icon: "reset", title: { ru: "При запуске", en: "On launch" }, desc: { ru: "Восстанавливать последний трек или очередь при открытии", en: "What comes back when you open Villife again" }, opts: [["none", { ru: "Ничего", en: "Nothing" }], ["track", { ru: "Трек", en: "Track" }], ["queue", { ru: "Очередь", en: "Queue" }]] },
+    { t: "switch", key: "title_track", icon: "text", title: { ru: "Трек в заголовке окна", en: "Track in the window title" }, desc: { ru: "Показывать название и исполнителя в заголовке окна", en: "Title and artist are shown in the window title and on the taskbar" } }
   ],
   miniplayer: [
-    { t: "range", key: "mini_opacity", icon: "eye", min: 40, max: 100, step: 5, unit: "%", title: { ru: "Прозрачность", en: "Opacity" }, desc: { ru: "Насколько видно мини-плеер.", en: "How solid the mini player looks." } },
-    { t: "choice", key: "mini_size", icon: "mini", title: { ru: "Размер", en: "Size" }, desc: { ru: "Высота и плотность мини-плеера.", en: "Height and density of the mini player." }, opts: [["compact", { ru: "Компактный", en: "Compact" }], ["normal", { ru: "Обычный", en: "Normal" }], ["large", { ru: "Крупный", en: "Large" }]] },
-    { t: "switch", key: "mini_nav", icon: "music", title: { ru: "Кнопки переключения", en: "Skip buttons" }, desc: { ru: "Предыдущий и следующий трек.", en: "Previous and next track." } }
+    { t: "range", key: "mini_opacity", icon: "eye", min: 40, max: 100, step: 5, unit: "%", title: { ru: "Прозрачность мини плеера", en: "Mini player opacity" }, desc: { ru: "Насколько мини плеер просвечивает то, что за ним", en: "How much of what is behind the mini player shows through" } },
+    { t: "choice", key: "mini_size", icon: "mini", title: { ru: "Размер мини плеера", en: "Mini player size" }, desc: { ru: "Высота и плотность окна мини плеера", en: "Height and density of the mini player window" }, opts: [["compact", { ru: "Компактный", en: "Compact" }], ["normal", { ru: "Обычный", en: "Normal" }], ["large", { ru: "Крупный", en: "Large" }]] },
+    { t: "switch", key: "mini_nav", icon: "music", title: { ru: "Кнопки переключения", en: "Skip buttons" }, desc: { ru: "Кнопки предыдущего и следующего трека в мини плеере", en: "Previous and next track buttons in the mini player" } }
   ],
-  custom: [{ t: "css" }],
+  custom: [
+    { t: "choice", key: "app_bg", icon: "look", title: { ru: "Фон окна", en: "Window background" }, desc: { ru: "Какого цвета фон приложения за всеми панелями", en: "The colour of the app background behind all panels" }, opts: [["black", { ru: "Чёрный", en: "Black" }], ["graphite", { ru: "Графит", en: "Graphite" }], ["accent", { ru: "От акцента", en: "Accent" }]] },
+    { t: "switch", key: "vignette", icon: "look", title: { ru: "Затемнение по краям", en: "Edge darkening" }, desc: { ru: "Углы окна становятся чуть темнее, и взгляд держится по центру", en: "The window corners get slightly darker, keeping the eye on the centre" } },
+    { t: "css" }
+  ],
   privacy: [
-    { t: "switch", key: "history", icon: "clock", title: { ru: "Запоминать историю", en: "Keep listening history" }, desc: { ru: "Последние треки и статистика. Если выключить, новые прослушивания не записываются.", en: "Recent tracks and statistics. When off, nothing new is recorded." } },
-    { t: "switch", key: "sync", icon: "sync", title: { ru: "Синхронизация аккаунта", en: "Account sync" }, desc: { ru: "Отправлять библиотеку, избранное и историю на сервер Villife.", en: "Send your library, favourites and history to Villife." } },
-    { t: "switch", key: "profile_top", icon: "chart", title: { ru: "Топ исполнителей в профиле", en: "Top artists on profile" }, desc: { ru: "Блок с любимыми исполнителями месяца.", en: "The favourite artists block." } },
-    { t: "switch", key: "profile_playlists", icon: "music", title: { ru: "Плейлисты в профиле", en: "Playlists on profile" }, desc: { ru: "Блок с открытыми плейлистами.", en: "The public playlists block." } },
-    { t: "button", icon: "trash", danger: true, title: { ru: "Очистить историю", en: "Clear history" }, desc: { ru: "Удалить список последних треков и счётчики статистики.", en: "Delete recent tracks and statistics counters." }, label: { ru: "Очистить", en: "Clear" }, run: () => vlClearHistory() }
+    { t: "switch", key: "history", icon: "clock", title: { ru: "Запоминать историю", en: "Remember history" }, desc: { ru: "Villife хранит последние треки и считает статистику, если выключить, новые прослушивания не записываются", en: "Villife keeps recent tracks and counts statistics, when off new plays are not recorded" } },
+    { t: "switch", key: "sync", icon: "sync", title: { ru: "Синхронизация аккаунта", en: "Account sync" }, desc: { ru: "Библиотека, избранное и история отправляются на сервер Villife и доступны на других устройствах", en: "Library, favourites and history are sent to the Villife server and available on other devices" } },
+    { t: "switch", key: "profile_top", icon: "chart", title: { ru: "Топ исполнителей в профиле", en: "Top artists on profile" }, desc: { ru: "В профиле виден блок с исполнителями, которых ты слушал чаще всего за месяц", en: "Your profile shows a block with the artists you played most this month" } },
+    { t: "switch", key: "profile_playlists", icon: "music", title: { ru: "Плейлисты в профиле", en: "Playlists on profile" }, desc: { ru: "В профиле виден блок с твоими открытыми плейлистами", en: "Your profile shows a block with your public playlists" } },
+    { t: "button", icon: "trash", danger: true, title: { ru: "Очистить историю", en: "Clear history" }, label: { ru: "Очистить", en: "Clear" }, run: () => vlClearHistory() }
   ],
   notifications: [
-    { t: "switch", key: "toasts", icon: "bell", title: { ru: "Всплывающие подтверждения", en: "Pop-up confirmations" }, desc: { ru: "«Добавлено в плейлист», «Скопировано» и подобные. Ошибки показываются всегда.", en: "“Added to playlist”, “Copied” and similar. Errors are always shown." } },
-    { t: "switch", key: "track_toast", icon: "music", title: { ru: "Сообщать о смене трека", en: "Announce track changes" }, desc: { ru: "Короткая подсказка с названием, когда начинается новый трек.", en: "A short note with the title when a new track starts." } }
+    { t: "switch", key: "toasts", icon: "bell", title: { ru: "Сообщения о действиях", en: "Action messages" }, desc: { ru: "Короткие подсказки вроде «Добавлено в плейлист» или «Скопировано», ошибки показываются всегда", en: "Short hints like Added to playlist or Copied, errors are always shown" } },
+    { t: "switch", key: "track_toast", icon: "music", title: { ru: "Сообщение о новом треке", en: "New track message" }, desc: { ru: "Когда начинается следующий трек, на пару секунд появляется его название", en: "When the next track starts, its title appears for a couple of seconds" } }
   ],
   integrations: [
-    { t: "switch", key: "discord", icon: "plug", title: { ru: "Discord", en: "Discord" }, desc: { ru: "Показывать в профиле Discord, что ты слушаешь. Работает в приложении для Windows.", en: "Show what you listen to in your Discord profile. Works in the Windows app." } }
+    { t: "switch", key: "discord", icon: "plug", title: { ru: "Discord", en: "Discord" }, desc: { ru: "В твоём профиле Discord показывается, какой трек ты слушаешь, работает в приложении для Windows", en: "Your Discord profile shows which track you are listening to, works in the Windows app" } }
   ],
   hotkeys: [{ t: "hotkeys" }],
   stats: [{ t: "stats" }],
@@ -6763,6 +6837,25 @@ function vlMakeRow(def) {
       const box = el.querySelector("input");
       box.checked = vlGet(def.key) === "on";
       box.addEventListener("change", () => vlPut(def.key, box.checked ? "on" : "off"));
+      break;
+    }
+    case "color": {
+      el = document.createElement("div");
+      el.className = "settings-row";
+      el.innerHTML = copy() + '<input type="color" class="settings-color">';
+      const input = el.querySelector("input");
+      input.value = vlGet(def.key);
+      input.addEventListener("input", () => {
+        if (def.key === "accent_custom") {
+          localStorage.setItem("accent", "custom");
+          document.querySelectorAll("[data-theme-accent-choice]").forEach(btn => {
+            btn.classList.remove("selected");
+            btn.setAttribute("aria-pressed", "false");
+          });
+        }
+        if (def.key === "hdr_color") vlPut("hdr_mode", "custom");
+        vlPut(def.key, input.value);
+      });
       break;
     }
     case "stepper": {
@@ -6842,7 +6935,7 @@ function buildSettingsNav() {
   const active = current ? current.dataset.settingsTab : (document.querySelector(".settings-section.active") || {}).dataset?.settingsPanel || "look";
   host.innerHTML = '<div class="settings-nav-list">' + VL_NAV.map(group =>
     group.tabs.map(id => '<button class="settings-nav-item' + (id === active ? " active" : "") + '" type="button" data-settings-tab="' + id + '">' +
-      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + (VL_NAV_ICONS[id] || "") + "</svg><span>" + esc(L(VL_TABS[id].title)) + "</span></button>").join("")).join("") + "</div>";
+      '<svg class="sl" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + (VL_NAV_ICONS[id] || "") + "</svg><span>" + esc(L(VL_TABS[id].title)) + "</span></button>").join("")).join("") + "</div>";
 }
 
 function buildSettingsExtras() {
@@ -6867,10 +6960,12 @@ function buildSettingsExtras() {
   const lookSection = panel.querySelector('[data-settings-panel="look"]');
   const themeSection = panel.querySelector('[data-settings-panel="theme"]');
   if (lookSection && themeSection && !themeSection.querySelector(".theme-mode-grid")) {
-    ["theme-mode-grid", "theme-accent-section", "header-tint-row"].forEach(cls => {
+    ["theme-mode-grid", "theme-accent-section"].forEach(cls => {
       const node = lookSection.querySelector("." + cls);
       if (node) themeSection.appendChild(node);
     });
+    const oldTint = lookSection.querySelector(".header-tint-row");
+    if (oldTint) oldTint.remove();
     lookSection.querySelectorAll('[data-pref="corners"], [data-pref="text"], [data-pref="dock"]').forEach(btn => {
       const block = btn.closest(".settings-block");
       if (block) block.remove();
@@ -6899,6 +6994,24 @@ function vlApply(key) {
     case "power_save": updatePowerSave(); break;
     case "global_keys": vlSyncGlobalKeys(); break;
     case "font": root.dataset.font = value; break;
+    case "accent_custom": if ((localStorage.getItem("accent") || "") === "custom") applyAccentNow(); break;
+    case "hdr_mode": case "hdr_color": case "hdr_amount": applyHeaderTint(); break;
+    case "grad_amount": root.style.setProperty("--detail-grad", String(Number(value) / 100)); break;
+    case "fav_follow": applyFavAccent(); break;
+    case "glass": root.dataset.glass = value; break;
+    case "compact": root.dataset.compact = value; break;
+    case "track_art": case "track_art_shape": case "track_dur": case "track_hover": case "track_playing_accent": case "track_dividers": case "home_hero": case "app_bg": case "vignette": case "motion": case "toast_pos":
+      root.dataset[key.replace(/_([a-z])/g, (m, c) => c.toUpperCase())] = value; if (key === "motion") applyMotion(value); break;
+    case "track_art_size": root.style.setProperty("--row-art-size", value + "px"); break;
+    case "track_title_size": root.style.setProperty("--row-title-size", value + "px"); break;
+    case "track_gap": root.style.setProperty("--row-gap", value + "px"); break;
+    case "det_op": root.style.setProperty("--det-op", String(Number(value) / 100)); break;
+    case "det_blur": root.style.setProperty("--det-blur", value + "px"); break;
+    case "det_h": root.style.setProperty("--det-h", value + "px"); break;
+    case "det_cover": root.style.setProperty("--det-cover", value + "px"); break;
+    case "det_radius": root.style.setProperty("--det-radius", value + "px"); break;
+    case "tile_w": root.style.setProperty("--tile-w", value + "px"); break;
+    case "pl_art_radius": root.style.setProperty("--pl-art-radius", value + "px"); break;
     case "ui_scale": root.style.fontSize = (16 * Number(value) / 100) + "px"; break;
     case "ui_weight": root.style.setProperty("--ui-weight", value); break;
     case "ui_radius": root.style.setProperty("--radius", (Number(value) / 16) + "rem"); break;
@@ -6922,8 +7035,16 @@ function vlApply(key) {
     case "restore": saveSession(); break;
   }
 }
+function applyMotion(value) {
+  const root = document.documentElement;
+  root.style.setProperty("--t-fast", value === "fast" ? "70ms" : "140ms");
+  root.style.setProperty("--t-base", value === "fast" ? "110ms" : "");
+  root.style.setProperty("--t-slow", value === "fast" ? "160ms" : "320ms");
+  if (value !== "fast") root.style.removeProperty("--t-base");
+}
 function vlApplyAll() {
-  ["ui_scale", "ui_weight", "ui_radius", "popup_blur", "scrollbars", "fs_bg", "fs_bg_blur", "fs_bg_bright", "fs_bg_speed", "font", "pl_bar", "pl_time", "pl_cover", "mini_opacity", "mini_size", "mini_nav", "profile_top", "profile_playlists", "custom_css", "power_save", "title_track"].forEach(vlApply);
+  ["track_art", "track_art_shape", "track_art_size", "track_title_size", "track_dur", "track_hover", "track_playing_accent", "track_dividers", "track_gap", "home_hero", "det_op", "det_blur", "det_h", "det_cover", "det_radius", "app_bg", "vignette", "motion", "toast_pos", "tile_w", "pl_art_radius"].forEach(vlApply);
+  ["accent_custom", "hdr_mode", "hdr_color", "hdr_amount", "grad_amount", "fav_follow", "glass", "compact", "ui_scale", "ui_weight", "ui_radius", "popup_blur", "scrollbars", "fs_bg", "fs_bg_blur", "fs_bg_bright", "fs_bg_speed", "font", "pl_bar", "pl_time", "pl_cover", "mini_opacity", "mini_size", "mini_nav", "profile_top", "profile_playlists", "custom_css", "power_save", "title_track"].forEach(vlApply);
 }
 
 function updatePowerSave() {
@@ -6963,7 +7084,7 @@ function vlCssBlock() {
   const el = document.createElement("div");
   el.className = "settings-block vl-css";
   el.innerHTML = '<h3 class="settings-block-title">' + (lang === "en" ? "Custom CSS" : "Свой CSS") + '</h3><p class="settings-hint">' +
-    (lang === "en" ? "Tweak any part of the interface. Links to outside files are removed for safety." : "Меняй любые части интерфейса. Ссылки на внешние файлы удаляются в целях безопасности.") +
+    (lang === "en" ? "Tweak any part of the interface. Links to outside files are removed for safety." : "Свои стили для любых частей интерфейса, ссылки на внешние файлы удаляются из соображений безопасности") +
     '</p><textarea class="vl-css-input" spellcheck="false" placeholder=":root { --radius: 1rem; }"></textarea><div class="settings-choice-row"><button type="button" class="settings-choice" data-act="apply">' +
     (lang === "en" ? "Apply" : "Применить") + '</button><button type="button" class="settings-choice" data-act="clear">' + (lang === "en" ? "Clear" : "Очистить") + "</button></div>";
   const area = el.querySelector("textarea");
@@ -6981,8 +7102,8 @@ function vlCssBlock() {
 function vlOutputRow() {
   const el = document.createElement("label");
   el.className = "settings-row";
-  el.innerHTML = '<span class="settings-row-copy"><span class="settings-row-title">' + vlIcon("audio") + "<strong>" + (lang === "en" ? "Output device" : "Куда выводить звук") +
-    "</strong></span><small>" + (lang === "en" ? "Choose speakers or headphones for Villife only." : "Колонки или наушники только для Villife.") + '</small></span><select class="settings-select vl-output"></select>';
+  el.innerHTML = '<span class="settings-row-copy"><span class="settings-row-title">' + vlIcon("audio") + "<strong>" + (lang === "en" ? "Output device selection" : "Устройство вывода") +
+    "</strong></span><small>" + (lang === "en" ? "Speakers or headphones for Villife only" : "Выбор устройства вывода") + '</small></span><select class="settings-select vl-output"></select>';
   const select = el.querySelector("select");
   select.addEventListener("change", () => vlPut("output", select.value));
   if (!(HTMLMediaElement.prototype.setSinkId) || !navigator.mediaDevices) el.hidden = true;
@@ -7035,7 +7156,7 @@ async function vlClearHistory() {
   vlSyncSchedule();
 }
 async function vlResetAll() {
-  if (!(await openAppConfirm(lang === "en" ? "Reset all settings? Your library stays." : "Сбросить все настройки? Библиотека останется."))) return;
+  if (!(await openAppConfirm(lang === "en" ? "Reset all settings? Your library stays" : "Сбросить все настройки? Библиотека останется"))) return;
   const drop = [];
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
@@ -7079,13 +7200,13 @@ function renderStats() {
   const card = (value, label) => '<div class="settings-stat vl-stat"><strong>' + esc(String(value)) + "</strong><span>" + esc(label) + "</span></div>";
   const list = (items, title, line) => '<h3 class="settings-block-title">' + title + "</h3>" + (items.length
     ? '<ol class="vl-top">' + items.map((item, index) => "<li><i>" + (index + 1) + "</i>" + line(item) + "</li>").join("") + "</ol>"
-    : '<p class="settings-hint">' + (en ? "Nothing yet — play a few tracks." : "Пока пусто — послушай несколько треков.") + "</p>");
+    : '<p class="settings-hint">' + (en ? "Nothing yet — play a few tracks" : "Пока пусто — послушай несколько треков") + "</p>");
   host.innerHTML =
     '<div class="vl-stat-grid">' + card(stats.plays, en ? "plays" : "прослушиваний") + card(time, en ? "listened" : "музыки") + card(lib.length, en ? "in library" : "в библиотеке") +
     card(favorites.length, en ? "favourites" : "в избранном") + card(savedPlaylists.length, en ? "playlists" : "плейлистов") + card(Object.keys(stats.artists).length, en ? "artists" : "исполнителей") + "</div>" +
     list(top, en ? "Top tracks" : "Топ треков", item => "<span>" + esc(item.title) + "<small>" + esc(item.artist) + "</small></span><b>" + item.n + "×</b>") +
     list(artists, en ? "Top artists" : "Топ исполнителей", item => "<span>" + esc(item.name) + "</span><b>" + item.n + "×</b>") +
-    '<p class="settings-hint">' + (en ? "Counted from the day this feature appeared; time is estimated from track lengths." : "Считается с момента появления функции; время оценивается по длине треков.") + "</p>";
+    '<p class="settings-hint">' + (en ? "Counted from the day this feature appeared; time is estimated from track lengths" : "Считается с момента появления этой функции, время оценивается по длине треков") + "</p>";
 }
 
 const VL_HOTKEYS = [
@@ -7168,7 +7289,7 @@ function renderHotkeys() {
       const globalCell = name in VL_GLOBAL_DEFAULTS ? cell("g:" + name, vlGlobal[name]) : '<span class="vl-hk-none">—</span>';
       return '<div class="vl-hk"><span>' + esc(L(item[1])) + "</span>" + cell(name, vlKeys[name]) + globalCell + "</div>";
     }).join("") +
-    '<p class="settings-hint">' + (en ? "“Anywhere” shortcuts need Ctrl or Alt so they do not break typing in other apps." : "Сочетания «Везде» должны содержать Ctrl или Alt, чтобы не мешать печатать в других программах.") + "</p>" +
+    '<p class="settings-hint">' + (en ? "“Anywhere” shortcuts need Ctrl or Alt so they do not break typing in other apps" : "Сочетания «Везде» должны содержать Ctrl или Alt, чтобы не мешать печатать в других программах") + "</p>" +
     '<div class="settings-choice-row"><button type="button" class="settings-choice" data-hk-reset="1">' + (en ? "Reset to default" : "Сбросить по умолчанию") + "</button></div>";
 }
 window.addEventListener("keydown", event => {
@@ -7917,7 +8038,7 @@ function wsRender() {
     (wsState.error && !items.length ? '<p class="settings-hint ws-error">' + esc(wsState.error) + '</p>' : "") +
     '<div class="ws-grid">' + items.map(wsCard).join("") + "</div>" +
     (wsState.loading ? '<p class="settings-hint">' + wsT("Загрузка…", "Loading…") + "</p>" : "") +
-    (!wsState.loading && !wsState.error && !items.length ? '<p class="settings-hint">' + (wsState.mine ? wsT("Ты пока ничего не публиковал.", "You have not published anything yet.") : wsT("Здесь пока пусто — опубликуй первым!", "Nothing here yet — be the first to publish!")) + "</p>" : "") +
+    (!wsState.loading && !wsState.error && !items.length ? '<p class="settings-hint">' + (wsState.mine ? wsT("Ты пока ничего не публиковал", "You have not published anything yet") : wsT("Здесь пока пусто — опубликуй первым!", "Nothing here yet — be the first to publish!")) + "</p>" : "") +
     (wsState.more && !wsState.loading ? '<button type="button" class="btn btn-outline ws-more" data-ws-more="1">' + wsT("Показать ещё", "Show more") + "</button>" : "");
   if (focused) {
     const input = root.querySelector(".ws-search-input");
@@ -7935,7 +8056,7 @@ function wsPublishForm() {
   return '<form class="ws-pub" data-ws-form="1"><h3 class="settings-block-title">' + wsT("Опубликовать в мастерской", "Publish to the Workshop") + '</h3><div class="settings-choice-row">' + wsChips(kinds, wsState.pubKind, "ws-pubkind") + "</div>" +
     '<input class="ws-input" name="title" maxlength="60" placeholder="' + wsT("Название", "Title") + '" autocomplete="off"><input class="ws-input" name="tags" maxlength="60" placeholder="' + wsT("Теги через пробел", "Tags, space separated") + '" autocomplete="off">' +
     (wsState.pubKind === "preset" ? '<label class="ws-check"><input type="checkbox" name="css"><span>' + wsT("Добавить мой CSS из «Кастом»", "Include my CSS from “Custom”") + "</span></label>" : "") +
-    '<p class="settings-hint">' + esc(hints[wsState.pubKind]) + " " + wsT("Публикуя, ты подтверждаешь, что это твоя работа.", "By publishing you confirm it is your own work.") + '</p><button type="submit" class="btn btn-primary">' + wsT("Опубликовать", "Publish") + "</button></form>";
+    '<p class="settings-hint">' + esc(hints[wsState.pubKind]) + " " + wsT("Публикуя, ты подтверждаешь, что это твоя работа", "By publishing you confirm it is your own work") + '</p><button type="submit" class="btn btn-primary">' + wsT("Опубликовать", "Publish") + "</button></form>";
 }
 function wsBindRoot(root) {
   root.addEventListener("click", event => {

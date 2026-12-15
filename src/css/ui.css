@@ -915,3 +915,126 @@ svg.sl,svg.sl *{fill:currentColor!important;stroke:none!important}
   background: linear-gradient(180deg, color-mix(in srgb, hsl(var(--fav-accent, 345 90% 45%)) 62%, #000) 0%, color-mix(in srgb, hsl(var(--fav-accent, 345 90% 45%)) 30%, #000) 50%, transparent 100%);
 }
 .detail-actions { bottom: 54px; }
+.topbar { background-image: linear-gradient(180deg, color-mix(in srgb, var(--header-tint, transparent) var(--hdr-amt, 55%), transparent) 0%, transparent 100%); }
+#playlist-detail:not(.has-detail-art)::before { opacity: var(--detail-grad, 1); }
+.settings-color { width: 52px; height: 32px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; flex: 0 0 auto; }
+.settings-color::-webkit-color-swatch-wrapper { padding: 0; }
+.settings-color::-webkit-color-swatch { border: 2px solid rgb(255 255 255 / 0.25); border-radius: 10px; }
+
+html[data-compact="on"] .row { min-height: 0; padding-top: 0.2rem; padding-bottom: 0.2rem; }
+html[data-compact="on"] .row-art { width: 2.1rem; height: 2.1rem; }
+html[data-glass="on"] .sidebar, html[data-glass="on"] .main, html[data-glass="on"] #player, html[data-glass="on"] .track-menu {
+  background-color: rgb(20 20 24 / 0.55) !important; backdrop-filter: blur(var(--popup-blur, 24px)) saturate(1.4); -webkit-backdrop-filter: blur(var(--popup-blur, 24px)) saturate(1.4);
+}
+
+
+html[data-track-art="off"] .row-art { display: none; }
+.row-art { width: var(--row-art-size, 2.75rem) !important; height: var(--row-art-size, 2.75rem) !important; }
+html[data-track-art-shape="square"] .row-art { border-radius: 2px !important; }
+html[data-track-art-shape="circle"] .row-art { border-radius: 50% !important; }
+.row-title { font-size: var(--row-title-size, 0.875rem) !important; }
+html[data-track-dur="off"] .row-dur { display: none; }
+html[data-track-hover="off"] .row:hover { background: transparent !important; }
+html[data-track-hover="accent"] .row:hover { background: hsl(var(--fav-accent, 0 0% 100%) / 0.22) !important; }
+html[data-track-playing-accent="on"] .row.playing .row-title { color: hsl(var(--fav-accent, 345 90% 55%)) !important; }
+html[data-track-dividers="on"] .row { border-bottom: 1px solid rgb(255 255 255 / 0.07); border-radius: 0 !important; }
+.row { margin-bottom: var(--row-gap, 0px); }
+
+html[data-home-hero="off"] .home-hero { display: none; }
+#playlist-detail::before { height: var(--det-h, 440px); }
+#playlist-detail.has-detail-art::before { filter: blur(var(--det-blur, 64px)) saturate(1.5) brightness(0.8); opacity: var(--det-op, 0.55); }
+#playlist-detail .detail-art { width: var(--det-cover, 150px); height: var(--det-cover, 150px); border-radius: var(--det-radius, 12px); }
+.detail-actions { left: calc(var(--det-cover, 150px) + 22px); }
+.library-playlists .tile { width: var(--tile-w, 13rem); }
+.player-art, #pl-art { border-radius: var(--pl-art-radius, 10px) !important; }
+
+html[data-toast-pos="bottom"] #toast { top: auto; bottom: 6.5rem; transform: translate(-50%, 8px) scale(0.97); }
+html[data-toast-pos="bottom"] #toast.show { transform: translate(-50%, 0) scale(1); }
+html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation-duration: 0.001ms !important; animation-delay: 0s !important; transition-duration: 0.001ms !important; transition-delay: 0s !important; }
+html[data-app-bg="graphite"] body { background: #1a1a1e !important; }
+html[data-app-bg="accent"] body { background: color-mix(in srgb, hsl(var(--fav-accent, 345 90% 45%)) 16%, #000) !important; }
+html[data-vignette="on"] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 5; box-shadow: inset 0 0 180px rgb(0 0 0 / 0.65); }
+html[data-home-hero="off"] .home-hero, html[data-home-hero="off"] #home-hero { display: none !important; }
+html[data-track-art="off"] .discover-recent-art { display: none; }
+.discover-recent-art { width: var(--row-art-size, 2.75rem) !important; height: var(--row-art-size, 2.75rem) !important; }
+html[data-track-art-shape="square"] .discover-recent-art { border-radius: 2px !important; }
+html[data-track-art-shape="circle"] .discover-recent-art { border-radius: 50% !important; }
+.discover-recent-copy strong { font-size: var(--row-title-size, 0.875rem); }
+html[data-track-dividers="on"] .discover-recent-track { border-bottom: 1px solid rgb(255 255 255 / 0.07); border-radius: 0 !important; }
+html[data-track-playing-accent="on"] .discover-recent-track.playing strong { color: hsl(var(--fav-accent, 345 90% 55%)); }
+
+#view-settings .language-choice-row .settings-choice.selected { background: hsl(266 8% 22%) !important; color: #fff !important; }
+
+html:not(.dark) #halftone-canvas { filter: invert(1); opacity: 0.85; }
+html:not(.dark), html:not(.dark) body { background: #eceaf0; color: #111; }
+html:not(.dark) .content { background: #fff; scrollbar-color: hsl(0 0% 70%) transparent; }
+html:not(.dark) .sidebar.lib-panel { background: #fff !important; }
+html:not(.dark) .topbar-home, html:not(.dark) .search-wrap { background: #e3e1e8 !important; color: #111; }
+html:not(.dark) .search-wrap input, html:not(.dark) .search-wrap input::placeholder { color: #55535c !important; }
+html:not(.dark) .search-wrap svg.search-icon { color: #111 !important; }
+html:not(.dark) .search-wrap svg.search-icon .sl-core { fill: #e3e1e8 !important; }
+html:not(.dark) .search-wrap:focus-within svg.search-icon .sl-core { fill: #111 !important; }
+html:not(.dark) .detail-chip { background: rgb(0 0 0 / 0.08); color: #333; }
+html:not(.dark) .detail-round { background: rgb(0 0 0 / 0.08); color: #222; }
+html:not(.dark) #playlist-detail .detail-play, html:not(.dark) .home-hero-play, html:not(.dark) .page-action.primary { background: #111 !important; color: #fff !important; }
+html:not(.dark) .row:hover, html:not(.dark) .discover-recent-track:hover { background: rgb(0 0 0 / 0.06) !important; }
+html:not(.dark) .row-sub, html:not(.dark) .discover-recent-copy small { color: #66646e; }
+html:not(.dark) .home-hero h1, html:not(.dark) .home-hero h1 span { color: #111; }
+html:not(.dark) .home-hero h1 span { color: #77757e; }
+html:not(.dark) .win11-btn, html:not(.dark) .topbar-btn { color: #333; }
+html:not(.dark) .lib-chip, html:not(.dark) .lib-tool { color: #222; }
+html:not(.dark) #playlist-detail:not(.has-detail-art)::before { filter: saturate(0.9); opacity: calc(var(--detail-grad, 1) * 0.55); }
+html:not(.dark) .favorites-liked-art + * { color: inherit; }
+
+html:not(.dark) #view-settings .settings-dialog { background: #fff !important; color: #111 !important; box-shadow: 0 30px 80px rgb(0 0 0 / 0.25) !important; }
+html:not(.dark) #view-settings .settings-nav-item { color: #333 !important; }
+html:not(.dark) #view-settings .settings-nav-item.active { background: #17161a !important; color: #fff !important; }
+html:not(.dark) #view-settings .settings-row, html:not(.dark) #view-settings .settings-block { background: rgb(0 0 0 / 0.045) !important; color: #111 !important; }
+html:not(.dark) #view-settings .settings-row *, html:not(.dark) #view-settings .settings-block h3, html:not(.dark) #view-settings .settings-block-title { color: #111; }
+html:not(.dark) #view-settings .settings-hint, html:not(.dark) #view-settings .settings-description, html:not(.dark) #view-settings .settings-row-copy small, html:not(.dark) #view-settings .settings-row .settings-hint { color: #66646e !important; }
+html:not(.dark) #view-settings .settings-choice { color: #44424a !important; }
+html:not(.dark) #view-settings .settings-choice.active, html:not(.dark) #view-settings .settings-choice[aria-pressed="true"], html:not(.dark) #view-settings .settings-choice.selected, html:not(.dark) #view-settings .language-choice-row .settings-choice.selected { background: #17161a !important; color: #fff !important; }
+html:not(.dark) .settings-panel .settings-choice { background: rgb(0 0 0 / 0.06) !important; }
+html:not(.dark) .settings-stepper { background: rgb(0 0 0 / 0.07); }
+html:not(.dark) .settings-stepper button, html:not(.dark) .settings-stepper output { color: #111; }
+html:not(.dark) .settings-search, html:not(.dark) #view-settings input[type="search"], html:not(.dark) #view-settings .settings-search input { background: rgb(0 0 0 / 0.06) !important; color: #111 !important; }
+html:not(.dark) #view-settings .settings-close, html:not(.dark) #settings-close { background: rgb(0 0 0 / 0.07) !important; color: #111 !important; }
+html:not(.dark) .settings-overlay { background: rgb(240 238 244 / 0.7); }
+html:not(.dark) .track-menu { background: #fff !important; color: #111 !important; border-color: rgb(0 0 0 / 0.1) !important; }
+html:not(.dark) .track-menu button, html:not(.dark) .track-menu .tm-item { color: #111 !important; }
+html:not(.dark) .track-menu button:hover { background: rgb(0 0 0 / 0.07) !important; }
+html:not(.dark) #player { background: #fff; color: #111; }
+
+html:not(.dark) :is(h1, h2, h3, h4, strong, .row-title, #lib-nick, #lib-title-text, .section-head, .library-heading) { color: #111; }
+html:not(.dark) #lib-sort-text { color: #55535c; }
+html:not(.dark) #search-input, html:not(.dark) #search-input.input { background: #e3e1e8 !important; color: #111 !important; }
+html:not(.dark) #lib-create, html:not(.dark) #lib-collapse, html:not(.dark) .lib-chips, html:not(.dark) .stack-layer { background: #e3e1e8 !important; color: #111 !important; }
+html:not(.dark) .lib-chip { background: transparent; }
+html:not(.dark) .lib-chip.active, html:not(.dark) .lib-chip.selected { background: #17161a !important; color: #fff !important; }
+html:not(.dark) #lib-avatar { background: #d6d3dc !important; color: #111; }
+html:not(.dark) .lib-foot-btn, html:not(.dark) .lib-account { color: #111; }
+html:not(.dark) .lib-item:hover, html:not(.dark) .lib-item.active { background: rgb(0 0 0 / 0.06) !important; }
+html:not(.dark) #view-settings .settings-search, html:not(.dark) #view-settings #settings-search, html:not(.dark) #view-settings .settings-search-wrap, html:not(.dark) #view-settings .settings-nav-search { background: #ecebf0 !important; color: #111 !important; }
+html:not(.dark) #view-settings input { color: #111 !important; }
+html:not(.dark) .detail-chip { color: #222; }
+html:not(.dark) #playlist-detail .detail-meta h2 { color: #111; }
+html:not(.dark) .home-hero-play, html:not(.dark) #home-hero-play { background: #111 !important; color: #fff !important; }
+html:not(.dark) .settings-switch, html:not(.dark) #view-settings .vl-switch { background: rgb(0 0 0 / 0.2); }
+html:not(.dark) .settings-switch, html:not(.dark) #view-settings .settings-switch, html:not(.dark) .settings-overlay .settings-switch { background: #cfcdd4 !important; }
+html:not(.dark) .settings-switch:checked, html:not(.dark) #view-settings .settings-switch:checked, html:not(.dark) .settings-overlay .settings-switch:checked { background: #17161a !important; }
+html:not(.dark) .settings-switch::before, html:not(.dark) .settings-switch::after, html:not(.dark) .settings-switch:checked::before, html:not(.dark) .settings-switch:checked::after { background: #fff !important; }
+html:not(.dark) #view-settings .settings-search { background: #ecebf0 !important; box-shadow: none !important; border: 0 !important; }
+html:not(.dark) #view-settings .settings-search input { background: transparent !important; box-shadow: none !important; }
+html:not(.dark) #view-settings .settings-search svg { stroke: #55535c; }
+html:not(.dark) #view-settings .settings-switch::before, html:not(.dark) #view-settings .settings-switch::after, html:not(.dark) #view-settings .settings-switch:checked::before, html:not(.dark) #view-settings .settings-switch:checked::after, html:not(.dark) .settings-overlay .settings-switch:checked::after, html:not(.dark) .settings-overlay .settings-switch:checked::before { background: #fff !important; }
+
+.theme-accent-grid { gap: 12px; }
+.theme-accent-choice { width: 44px; min-height: 44px; height: 44px; }
+.theme-accent-choice .theme-accent-swatch { width: 34px; height: 34px; flex: 0 0 34px; box-shadow: none; }
+.theme-accent-plus .theme-accent-swatch { display: grid; place-items: center; background: hsl(0 0% 14%); color: #fff; }
+.theme-accent-plus .theme-accent-swatch svg { width: 16px; height: 16px; }
+.theme-accent-plus[aria-pressed="true"] .theme-accent-swatch { background: var(--custom-accent, #8b5cf6); }
+.theme-accent-plus[aria-pressed="true"] .theme-accent-swatch svg { display: none; }
+.theme-accent-plus input { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; }
+html:not(.dark) .theme-accent-choice[aria-pressed="true"] { border-color: #111; }
+html:not(.dark) .theme-accent-plus .theme-accent-swatch { background: #e6e5ea; color: #111; }
