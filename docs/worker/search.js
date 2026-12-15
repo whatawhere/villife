@@ -705,13 +705,13 @@ export default {
       const exact = root + "get?track_name=" + encodeURIComponent(title) + "&artist_name=" + encodeURIComponent(artist) + (duration > 0 ? "&duration=" + duration : "");
       let match = null;
       try {
-        const exactResponse = await safeFetch(new URL(exact), { headers: { Accept: "application/json" } }, ["lrclib.net"]);
+        const exactResponse = await safeFetch(new URL(exact), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000) }, ["lrclib.net"]);
         if (exactResponse.ok) match = await exactResponse.json();
       } catch (error) {}
       if (!match || (!match.syncedLyrics && !match.plainLyrics)) {
         try {
           const searchUrl = root + "search?track_name=" + encodeURIComponent(title) + "&artist_name=" + encodeURIComponent(artist);
-          const searchResponse = await safeFetch(new URL(searchUrl), { headers: { Accept: "application/json" } }, ["lrclib.net"]);
+          const searchResponse = await safeFetch(new URL(searchUrl), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000) }, ["lrclib.net"]);
           const list = searchResponse.ok ? await searchResponse.json() : null;
           if (Array.isArray(list)) match = list.find(item => item && (item.syncedLyrics || item.plainLyrics)) || null;
         } catch (error) {}
@@ -722,7 +722,7 @@ export default {
       if (!synced && !plain) {
         try {
           const lyrica = new URL("https://test-0k.onrender.com/lyrics/?artist=" + encodeURIComponent(artist) + "&song=" + encodeURIComponent(title) + "&timestamps=true");
-          const lyricaResponse = await safeFetch(lyrica, { headers: { Accept: "application/json" } }, ["onrender.com"]);
+          const lyricaResponse = await safeFetch(lyrica, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000) }, ["onrender.com"]);
           if (lyricaResponse.ok) {
             const result = await lyricaResponse.json();
             const item = result && result.status === "success" ? result.data : null;
