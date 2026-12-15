@@ -4797,6 +4797,7 @@ function welcomeFinish(social) {
   if (social) localStorage.setItem("social", "1");
   welcomeStatus("");
   vlSyncUser = null;
+  vlSyncUnavailable = false;
   enterApp();
   vlSyncSession().then(user => { if (user) vlSyncPull().then(changed => { if (changed) location.reload(); }).catch(() => {}); }).catch(() => {});
 }
@@ -7393,15 +7394,23 @@ window.__settingsReady = true;
 const VL_SYNC_API = window.VL_API || "https://api.villife.org";
 let vlSyncUser = null;
 let vlCsrfTokenValue = null;
+let vlSyncUnavailable = false;
 var vlSyncTimer = null;
 
 async function vlSyncSession() {
-  if (!VL_SYNC_API || vlSyncUser) return vlSyncUser;
+  if (!VL_SYNC_API || vlSyncUser || vlSyncUnavailable) return vlSyncUser;
+  if (localStorage.getItem("session") !== "active") return null;
   try {
     const response = await fetch(VL_SYNC_API + "/auth/me", { credentials: "include" });
+    if (response.status === 401 || response.status === 403) {
+      vlSyncUnavailable = true;
+      localStorage.setItem("session", "inactive");
+      return null;
+    }
     if (!response.ok) return null;
     vlSyncUser = await response.json();
   } catch (error) {
+    vlSyncUnavailable = true;
     return null;
   }
   vlAdoptAccount(vlSyncUser);
@@ -7425,6 +7434,7 @@ function vlAdoptAccount(user) {
 
 async function vlSyncCsrf() {
   if (vlCsrfTokenValue) return vlCsrfTokenValue;
+  if (vlSyncUnavailable || localStorage.getItem("session") !== "active") return null;
   const response = await fetch(VL_SYNC_API + "/auth/csrf", { credentials: "include" });
   const result = await response.json();
   vlCsrfTokenValue = result.token;
@@ -7498,6 +7508,7 @@ async function vlSyncPush() {
   const user = await vlSyncSession();
   if (!user) return;
   const token = await vlSyncCsrf();
+  if (!token) return;
   const response = await fetch(VL_SYNC_API + "/sync/" + encodeURIComponent(user.id), {
     method: "PUT",
     credentials: "include",
