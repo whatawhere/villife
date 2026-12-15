@@ -953,18 +953,58 @@ namespace Villife
                         }
                         else
                         {
-                            string smime;
+                            var numeric = id.StartsWith("sc:", StringComparison.OrdinalIgnoreCase) ? id.Substring(3) : id;
+                            string smime = "audio/mpeg";
+                            body = null;
+                            var streamed = false;
                             try
                             {
-                                var playlist = HttpGet("https://source.villife.org/stream?id=" + Uri.EscapeDataString(id));
-                                if (!string.IsNullOrEmpty(playlist) && playlist.StartsWith("#EXTM3U", StringComparison.Ordinal))
+                                var resolved = HttpGet("https://source.villife.org/v1/stream/resolve?id=" + Uri.EscapeDataString(numeric));
+                                var info = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(resolved) as Dictionary<string, object>;
+                                if (info == null || !info.ContainsKey("ok") || !Convert.ToBoolean(info["ok"]))
                                 {
-                                    body = Encoding.UTF8.GetBytes(playlist);
-                                    smime = "application/vnd.apple.mpegurl";
+                                    status = 502;
+                                    body = Encoding.UTF8.GetBytes("{\"error\":\"stream unavailable\"}");
+                                    smime = "application/json; charset=utf-8";
+                                }
+                                else if (String.Equals(Convert.ToString(info["protocol"]), "hls", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    var playlist = HttpGet("https://source.villife.org/v1/stream/" + numeric + "/hls");
+                                    if (string.IsNullOrEmpty(playlist) || !playlist.TrimStart().StartsWith("#EXTM3U", StringComparison.Ordinal))
+                                    {
+                                        status = 502;
+                                        body = Encoding.UTF8.GetBytes("{\"error\":\"hls unavailable\"}");
+                                        smime = "application/json; charset=utf-8";
+                                    }
+                                    else
+                                    {
+                                        body = Encoding.UTF8.GetBytes(playlist);
+                                        smime = "application/vnd.apple.mpegurl";
+                                    }
                                 }
                                 else
                                 {
-                                    body = FetchTrack(id, out smime);
+                                    Uri finalUri;
+                                    HttpWebResponse upstream;
+                                    try
+                                    {
+                                        upstream = OpenUpstream(new Uri("https://source.villife.org/v1/stream/" + numeric), GetHeader(head, "Range"), 4, out finalUri);
+                                    }
+                                    catch (WebException error)
+                                    {
+                                        upstream = error.Response as HttpWebResponse;
+                                    }
+                                    if (upstream == null)
+                                    {
+                                        status = 502;
+                                        body = Encoding.UTF8.GetBytes("{\"error\":\"stream request failed\"}");
+                                        smime = "application/json; charset=utf-8";
+                                    }
+                                    else
+                                    {
+                                        WriteUpstreamResponse(stream, upstream);
+                                        streamed = true;
+                                    }
                                 }
                             }
                             catch (Exception e)
@@ -972,11 +1012,12 @@ namespace Villife
                                 Trace.TraceError("Stream request failed: " + e);
                                 status = 502;
                                 body = Encoding.UTF8.GetBytes("{\"error\":\"stream request failed\"}");
-                                smime = "audio/mpeg";
+                                smime = "application/json; charset=utf-8";
                             }
+                            if (streamed) return;
                             if (status == 502)
                             {
-                                mime = "application/json; charset=utf-8";
+                                mime = smime;
                             }
                             else if (body == null)
                             {
@@ -1008,6 +1049,30 @@ namespace Villife
             }
         }
 
+        static void WriteUpstreamResponse(NetworkStream stream, HttpWebResponse upstream)
+        {
+            var status = (int)upstream.StatusCode;
+            var type = upstream.ContentType;
+            if (string.IsNullOrEmpty(type)) type = "audio/mpeg";
+            var length = upstream.ContentLength;
+            var contentRange = upstream.Headers[HttpResponseHeader.ContentRange];
+            var head = "HTTP/1.1 " + status + " " + StatusText(status) + "\r\n" +
+                       "Content-Type: " + type + "\r\n" +
+                       "Accept-Ranges: bytes\r\n" +
+                       "Cache-Control: no-store\r\n" +
+                       "Connection: close\r\n";
+            if (length >= 0) head += "Content-Length: " + length + "\r\n";
+            if (!string.IsNullOrEmpty(contentRange)) head += "Content-Range: " + contentRange + "\r\n";
+            head += "\r\n";
+            var headBytes = Encoding.ASCII.GetBytes(head);
+            stream.Write(headBytes, 0, headBytes.Length);
+            using (var input = upstream.GetResponseStream())
+            {
+                if (input != null) input.CopyTo(stream);
+            }
+            stream.Flush();
+        }
+
         static void WriteResponse(NetworkStream stream, int status, string mime, byte[] body, string extra)
         {
             var head = "HTTP/1.1 " + status + " " + StatusText(status) + "\r\n" +
@@ -1029,6 +1094,7 @@ namespace Villife
             if (status == 400) return "Bad Request";
             if (status == 416) return "Requested Range Not Satisfiable";
             if (status == 404) return "Not Found";
+            if (status == 416) return "Range Not Satisfiable";
             if (status == 405) return "Method Not Allowed";
             if (status == 502) return "Bad Gateway";
             if (status == 503) return "Service Unavailable";

@@ -3185,15 +3185,18 @@ function trackSrc(tr) {
   if (tr.source === "spotify")
     return tr.spotifyMetadataVersion === 4 ? tr.stream || tr.preview || "" : tr.preview || "";
   if (tr.stream || tr.preview) return tr.stream || tr.preview;
-  if (/^sc:\d+$/.test(String(tr.id || ""))) return searchApi() + "/stream?id=" + encodeURIComponent(tr.id);
+  if (/^sc:\d+$/.test(String(tr.id || ""))) return searchApi() + "/v1/stream/" + encodeURIComponent(tr.id.slice(3));
   return "";
 }
 
 function warmTracks(tracks) {
   tracks.forEach(track => {
     if (!track || !/^sc:/.test(track.id || "") || !track.stream) return;
-    getJson(searchApi() + "/warm?id=" + encodeURIComponent(track.id)).then(result => {
-      if (!result.ready) console.error("Track preloading is unavailable.", track.id);
+    getJson(searchApi() + "/v1/stream/resolve?id=" + encodeURIComponent(track.id)).then(info => {
+      if (!info.ok) throw new Error(info.error && info.error.code ? info.error.code : "resolve failed");
+      return getJson(searchApi() + "/v1/stream/warm?id=" + encodeURIComponent(track.id)).then(result => {
+        if (!result.ready) console.error("Track preloading is unavailable.", track.id);
+      });
     }).catch(error => console.error("Track preloading failed.", track.id, error));
   });
 }

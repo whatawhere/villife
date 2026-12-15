@@ -200,6 +200,30 @@ async function main() {
     equals(typeof data.ready, "boolean", "v1 warm ready type");
   }));
 
+  await test("v1 resolve returns hls protocol for hls-only track", () => bounded(async signal => {
+    const response = await fetch(origin + "/v1/stream/resolve?id=" + hlsId, { signal });
+    equals(response.status, 200, "v1 hls resolve status");
+    const data = await response.json();
+    equals(data.ok, true, "v1 hls resolve ok");
+    equals(data.protocol, "hls", "v1 hls resolve protocol");
+  }));
+
+  await test("v1 invalid protocol returns controlled error", () => bounded(async signal => {
+    const response = await fetch(origin + "/v1/stream/" + progressiveId.slice(3) + "?protocol=invalid", { signal });
+    equals(response.status, 400, "v1 invalid protocol status");
+    const data = await response.json();
+    equals(data.ok, false, "v1 invalid protocol ok flag");
+    equals(data.error.code, "UNSUPPORTED_FORMAT", "v1 invalid protocol code");
+  }));
+
+  await test("v1 unavailable track returns controlled error", () => bounded(async signal => {
+    const response = await fetch(origin + "/v1/stream/resolve?id=sc%3A999999999999", { signal });
+    equals(response.status, 502, "v1 unavailable status");
+    const data = await response.json();
+    equals(data.ok, false, "v1 unavailable ok flag");
+    assert(data.error && typeof data.error.code === "string", "v1 unavailable error code");
+  }));
+
   await test("debug without key returns 404", () => bounded(async signal => {
     const response = await fetch(origin + "/debug", { signal });
     equals(response.status, 404, "debug status");

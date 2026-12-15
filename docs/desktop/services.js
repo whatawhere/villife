@@ -1,11 +1,12 @@
 const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
 const SOUNDCLOUD = "https://api-v2.soundcloud.com";
+const STREAM_API = "https://source.villife.org";
 const LRCLIB = "https://lrclib.net/api";
 
 let clientId = process.env.SOUNDCLOUD_CLIENT_ID || "";
 let refreshing = null;
 
-const AUDIO_HOSTS = ["soundcloud.com", "sndcdn.com", "soundcloud.cloud"];
+const AUDIO_HOSTS = ["soundcloud.com", "sndcdn.com", "soundcloud.cloud", "villife.org"];
 
 function allowedHost(host, suffixes) {
   const value = String(host || "").toLowerCase();
@@ -485,15 +486,9 @@ async function resolveTranscoding(url) {
 
 async function progressiveStreamUrl(id) {
   const trackId = id.startsWith("sc:") ? id.substring(3) : id;
-  const track = await scJson(`${SOUNDCLOUD}/tracks/${encodeURIComponent(trackId)}`);
-  const transcodings = track && track.media && track.media.transcodings ? track.media.transcodings : [];
-  for (const transcoding of transcodings) {
-    if (!transcoding || !transcoding.format) continue;
-    if (String(transcoding.format.protocol || "").toLowerCase() !== "progressive") continue;
-    const url = await resolveTranscoding(transcoding.url);
-    if (url) return url;
-  }
-  return null;
+  const info = await httpJson(`${STREAM_API}/v1/stream/resolve?id=${encodeURIComponent(trackId)}`);
+  if (!info || !info.ok || String(info.protocol || "").toLowerCase() !== "progressive") return null;
+  return `${STREAM_API}/v1/stream/${encodeURIComponent(String(info.track_id || trackId).replace(/^sc:/, ""))}`;
 }
 
 function hlsTarget(value, targetUrl, base) {
@@ -503,7 +498,8 @@ function hlsTarget(value, targetUrl, base) {
   } catch (error) {
     return null;
   }
-  if (!allowedHost(new URL(absolute).hostname, ["soundcloud.cloud"])) {
+  const host = new URL(absolute).hostname.toLowerCase();
+  if (!allowedHost(host, ["soundcloud.cloud", "villife.org"])) {
     absolute += (absolute.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
   }
   return base + "/api/hls?url=" + encodeURIComponent(absolute);
@@ -563,19 +559,13 @@ async function proxyHls(targetUrl, base, depth, range) {
 }
 
 async function hlsPlaylist(id, base) {
-  if (!clientId) await refreshClientId();
   const trackId = id.startsWith("sc:") ? id.substring(3) : id;
-  const track = await scJson(`${SOUNDCLOUD}/tracks/${encodeURIComponent(trackId)}`);
-  const transcodings = track && track.media && track.media.transcodings ? track.media.transcodings : [];
-  for (const transcoding of transcodings) {
-    if (!transcoding || !transcoding.format) continue;
-    if (String(transcoding.format.protocol || "").toLowerCase() !== "hls") continue;
-    const url = await resolveTranscoding(transcoding.url);
-    if (!url) continue;
-    const proxied = base + "/api/hls?url=" + encodeURIComponent(url);
-    return "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=128000\n" + proxied + "\n";
-  }
-  return null;
+  const info = await httpJson(`${STREAM_API}/v1/stream/resolve?id=${encodeURIComponent(trackId)}`);
+  if (!info || !info.ok || String(info.protocol || "").toLowerCase() !== "hls") return null;
+  const numeric = String(info.track_id || trackId).replace(/^sc:/, "");
+  const source = `${STREAM_API}/v1/stream/${encodeURIComponent(numeric)}/hls`;
+  const proxied = base + "/api/hls?url=" + encodeURIComponent(source);
+  return "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=128000\n" + proxied + "\n";
 }
 
 async function streamTarget(targetUrl, range, depth) {
@@ -615,8 +605,9 @@ async function streamRange(id, range) {
 
 async function warm(id) {
   try {
-    await progressiveStreamUrl(id);
-    return { ok: true };
+    const trackId = id.startsWith("sc:") ? id.substring(3) : id;
+    const result = await httpJson(`${STREAM_API}/v1/stream/warm?id=${encodeURIComponent(trackId)}`);
+    return { ok: !!(result && result.ok && result.ready) };
   } catch (error) {
     return { ok: false, error: String(error.message || error) };
   }
