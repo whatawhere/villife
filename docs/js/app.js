@@ -3106,7 +3106,7 @@ function showSkeleton() {
   ).join("");
 }
 
-const SEARCH_CACHE_KEY = "search_cache";
+const SEARCH_CACHE_KEY = "search_cache_v2";
 const SEARCH_CACHE_TTL = 300000;
 const SEARCH_CACHE_LIMIT = 20;
 

@@ -574,7 +574,7 @@ export default {
       const data = await response.json().catch(() => null);
       if (!data || !Array.isArray(data.collection)) return reply({ error: "bad upstream response" }, 502);
       const seen = new Set();
-      const list = data.collection.filter(item => item && item.streamable !== false && item.media && Array.isArray(item.media.transcodings) && item.media.transcodings.length > 0).map(item => proxyArt(mapTrack(item), url.origin)).filter(item => {
+      const list = data.collection.filter(item => item && item.streamable !== false && item.media && Array.isArray(item.media.transcodings) && item.media.transcodings.some(entry => entry && entry.url && entry.format && /^(hls|progressive)$/i.test(String(entry.format.protocol || "")))).map(item => proxyArt(mapTrack(item), url.origin)).filter(item => {
         if (seen.has(item.id)) return false;
         seen.add(item.id);
         return true;
@@ -674,7 +674,7 @@ export default {
       const data = await response.json().catch(() => null);
       if (!data) return reply({ error: "bad upstream response" }, 502);
       const tracks = Array.isArray(data.tracks)
-        ? data.tracks.filter(item => item && item.streamable !== false && item.media && Array.isArray(item.media.transcodings) && item.media.transcodings.length > 0).map(item => proxyArt(mapTrack(item), url.origin))
+        ? data.tracks.filter(item => item && item.streamable !== false && item.media && Array.isArray(item.media.transcodings) && item.media.transcodings.some(entry => entry && entry.url && entry.format && /^(hls|progressive)$/i.test(String(entry.format.protocol || "")))).map(item => proxyArt(mapTrack(item), url.origin))
         : [];
       const cover = data.artwork_url || (tracks[0] && tracks[0].artwork) || (data.user && data.user.avatar_url) || "";
       return reply({
