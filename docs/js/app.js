@@ -3308,22 +3308,25 @@ async function startTrack(list, index, requestId, preserveQueueList) {
   }
   if (requestId !== playbackRequestId) return;
   if (/^sc:\d+$/.test(String(tr.id || ""))) {
+    const skipUnavailable = () => {
+      toast(t("playback_error"));
+      if (unavailableSkipCount < 5) {
+        unavailableSkipCount += 1;
+        step(1);
+      }
+    };
     try {
       const info = await getJson(searchApi() + "/v1/stream/resolve?id=" + encodeURIComponent(tr.id));
       if (requestId !== playbackRequestId) return;
       if (!info.ok) {
-        if (unavailableSkipCount < 5) {
-          unavailableSkipCount += 1;
-          toast(t("playback_error"));
-          step(1);
-        } else {
-          toast(t("playback_error"));
-        }
+        skipUnavailable();
         return;
       }
       unavailableSkipCount = 0;
     } catch (error) {
-      console.error("Could not resolve stream before playback.", tr.id, error);
+      if (requestId !== playbackRequestId) return;
+      skipUnavailable();
+      return;
     }
   }
   if (!trackSrc(tr)) {
