@@ -479,13 +479,13 @@ async function deliverV1(numeric, protocol, env, request) {
     if (delivered.status === 502) return streamError("UPSTREAM_ERROR", "The audio source failed", 502, request, true);
     return delivered;
   };
-  if (protocol !== "hls" && info.progressive) return sendProgressive(info.progressive);
-  if (info.hls) {
+  if (protocol !== "progressive" && info.hls) {
     const source = transcodingUrl(info.hls);
     const playlist = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=128000\n" + new URL(request.url).origin + "/hls?url=" + encodeURIComponent(source) + "\n";
     return okResponse(new TextEncoder().encode(playlist), "application/vnd.apple.mpegurl", null, request);
   }
-  if (protocol !== "progressive" && info.progressive) return sendProgressive(info.progressive);
+  if (protocol !== "hls" && info.progressive) return sendProgressive(info.progressive);
+  if (protocol === "hls" && info.progressive) return sendProgressive(info.progressive);
   return streamError("STREAM_UNAVAILABLE", "The audio stream is unavailable", 502, request, true);
 }
 
@@ -574,7 +574,7 @@ export default {
       const data = await response.json().catch(() => null);
       if (!data || !Array.isArray(data.collection)) return reply({ error: "bad upstream response" }, 502);
       const seen = new Set();
-      const list = data.collection.filter(item => item && item.streamable !== false).map(item => proxyArt(mapTrack(item), url.origin)).filter(item => {
+      const list = data.collection.filter(item => item && item.streamable !== false && item.media && Array.isArray(item.media.transcodings) && item.media.transcodings.length > 0).map(item => proxyArt(mapTrack(item), url.origin)).filter(item => {
         if (seen.has(item.id)) return false;
         seen.add(item.id);
         return true;
@@ -610,6 +610,11 @@ export default {
       const hls = transcodings.find(item => item && item.format && String(item.format.protocol || "").toLowerCase() === "hls" && item.url);
       const progressive = transcodings.find(item => item && item.format && String(item.format.protocol || "").toLowerCase() === "progressive" && item.url);
       const buildSource = item => item.url + (item.url.includes("?") ? "&" : "?") + "client_id=" + encodeURIComponent(clientId);
+      if (protocol !== "progressive" && hls) {
+        const source = buildSource(hls);
+        const playlist = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=128000\n" + url.origin + "/hls?url=" + encodeURIComponent(source) + "\n";
+        return okResponse(new TextEncoder().encode(playlist), "application/vnd.apple.mpegurl", null, request);
+      }
       if (protocol !== "hls" && progressive) {
         let targetUrl;
         try {
@@ -628,28 +633,10 @@ export default {
         }
         return delivered;
       }
-      if (hls) {
+      if (protocol === "progressive" && hls) {
         const source = buildSource(hls);
         const playlist = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=128000\n" + url.origin + "/hls?url=" + encodeURIComponent(source) + "\n";
         return okResponse(new TextEncoder().encode(playlist), "application/vnd.apple.mpegurl", null, request);
-      }
-      if (protocol !== "progressive" && progressive) {
-        let targetUrl;
-        try {
-          targetUrl = new URL(buildSource(progressive));
-        } catch (error) {
-          return reply({ error: "invalid audio url" }, 502);
-        }
-        let delivered = await proxyAudio(targetUrl, 0, env, request);
-        if (delivered.status === 502) {
-          const fresh = await freshTranscoding(numeric, "progressive");
-          if (fresh) {
-            try {
-              delivered = await proxyAudio(new URL(fresh), 0, env, request);
-            } catch (error) {}
-          }
-        }
-        return delivered;
       }
       return reply({ error: "stream unavailable" }, 502);
     }
@@ -687,7 +674,7 @@ export default {
       const data = await response.json().catch(() => null);
       if (!data) return reply({ error: "bad upstream response" }, 502);
       const tracks = Array.isArray(data.tracks)
-        ? data.tracks.filter(item => item && item.streamable !== false).map(item => proxyArt(mapTrack(item), url.origin))
+        ? data.tracks.filter(item => item && item.streamable !== false && item.media && Array.isArray(item.media.transcodings) && item.media.transcodings.length > 0).map(item => proxyArt(mapTrack(item), url.origin))
         : [];
       const cover = data.artwork_url || (tracks[0] && tracks[0].artwork) || (data.user && data.user.avatar_url) || "";
       return reply({

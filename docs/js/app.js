@@ -3203,6 +3203,7 @@ function warmTracks(tracks) {
 
 let playbackStallTimer = null;
 let playbackRetrySrc = "";
+let unavailableSkipCount = 0;
 function handlePlaybackError(error) {
   if (error && error.name === "AbortError") return;
   if (crossfadePending) cancelCrossfade();
@@ -3301,6 +3302,25 @@ async function startTrack(list, index, requestId, preserveQueueList) {
     else if (view === "library") renderLibrary();
   }
   if (requestId !== playbackRequestId) return;
+  if (/^sc:\d+$/.test(String(tr.id || ""))) {
+    try {
+      const info = await getJson(searchApi() + "/v1/stream/resolve?id=" + encodeURIComponent(tr.id));
+      if (requestId !== playbackRequestId) return;
+      if (!info.ok) {
+        if (unavailableSkipCount < 5) {
+          unavailableSkipCount += 1;
+          toast(t("playback_error"));
+          step(1);
+        } else {
+          toast(t("playback_error"));
+        }
+        return;
+      }
+      unavailableSkipCount = 0;
+    } catch (error) {
+      console.error("Could not resolve stream before playback.", tr.id, error);
+    }
+  }
   if (!trackSrc(tr)) {
     if (tr.source === "spotify") toast(t("spotify_full_track_unavailable"));
     return;

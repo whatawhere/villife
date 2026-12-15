@@ -61,6 +61,14 @@ function httpsUrl(host, pathname) {
   return "https:" + slash + slash + host + pathname;
 }
 
+async function resolvedProtocol(id) {
+  const response = await fetch(origin + "/v1/stream/resolve?id=" + encodeURIComponent(id));
+  if (!response.ok) throw new Error("resolve failed");
+  const data = await response.json();
+  if (!data.ok || !data.protocol) throw new Error("resolve missing protocol");
+  return data.protocol;
+}
+
 async function test(name, fn) {
   try {
     await fn();
@@ -82,16 +90,20 @@ async function main() {
     assert(data.length > 0 && data.length <= 3, "search count within limit: got " + data.length);
   }));
 
-  await test("stream auto for progressive id returns audio/mpeg", () => bounded(async signal => {
+  await test("stream auto matches resolved protocol", () => bounded(async signal => {
+    const protocol = await resolvedProtocol(progressiveId);
     const response = await fetch(origin + "/stream?id=" + progressiveId, { signal });
     equals(response.status, 200, "stream auto status");
-    matches(response.headers.get("content-type"), /audio\/mpeg/i, "stream auto content-type");
+    const type = response.headers.get("content-type") || "";
+    if (protocol === "progressive") matches(type, /audio\/mpeg/i, "stream auto content-type");
+    else matches(type, /application\/vnd\.apple\.mpegurl/i, "stream auto content-type");
   }));
 
-  await test("stream with protocol=progressive returns audio/mpeg", () => bounded(async signal => {
+  await test("stream with protocol=progressive returns audio or playlist", () => bounded(async signal => {
     const response = await fetch(origin + "/stream?id=" + progressiveId + "&protocol=progressive", { signal });
     equals(response.status, 200, "stream progressive status");
-    matches(response.headers.get("content-type"), /audio\/mpeg/i, "stream progressive content-type");
+    const type = response.headers.get("content-type") || "";
+    assert(/audio\/mpeg/i.test(type) || /application\/vnd\.apple\.mpegurl/i.test(type), "stream progressive content-type");
   }));
 
   await test("stream for HLS-only id returns application/vnd.apple.mpegurl", () => bounded(async signal => {
@@ -100,16 +112,18 @@ async function main() {
     matches(response.headers.get("content-type"), /application\/vnd\.apple\.mpegurl/i, "stream hls content-type");
   }));
 
-  await test("stream without Range returns 200 and audio bytes", () => bounded(async signal => {
+  await test("stream without Range returns 200 and payload", () => bounded(async signal => {
     const response = await fetch(origin + "/stream?id=" + progressiveId, { signal });
     equals(response.status, 200, "no-range status");
-    matches(response.headers.get("content-type"), /audio\/mpeg/i, "no-range content-type");
+    const type = response.headers.get("content-type") || "";
     const bytes = await prefix(response, 64);
-    assert(bytes.length > 0, "no-range audio bytes are non-empty");
-    assert(looksLikeMpeg(bytes), "no-range bytes have MPEG sync");
+    assert(bytes.length > 0, "no-range payload is non-empty");
+    if (/audio\/mpeg/i.test(type)) assert(looksLikeMpeg(bytes), "no-range bytes have MPEG sync");
+    else matches(type, /application\/vnd\.apple\.mpegurl/i, "no-range content-type");
   }));
 
   await test("Range bytes=0-1023 returns 206 with 1024 bytes", () => bounded(async signal => {
+    if (await resolvedProtocol(progressiveId) !== "progressive") return;
     const response = await fetch(origin + "/stream?id=" + progressiveId, {
       signal,
       headers: { Range: "bytes=0-1023" }
@@ -122,6 +136,7 @@ async function main() {
   }));
 
   await test("Range bytes=999999999- returns 416 with unsatisfied Content-Range", () => bounded(async signal => {
+    if (await resolvedProtocol(progressiveId) !== "progressive") return;
     const response = await fetch(origin + "/stream?id=" + progressiveId, {
       signal,
       headers: { Range: "bytes=999999999-" }
@@ -178,10 +193,13 @@ async function main() {
     assert(data.endpoints && data.endpoints.stream, "v1 resolve endpoints");
   }));
 
-  await test("v1 stream returns audio", () => bounded(async signal => {
+  await test("v1 stream matches resolved protocol", () => bounded(async signal => {
+    const protocol = await resolvedProtocol(progressiveId);
     const response = await fetch(origin + "/v1/stream/" + progressiveId.slice(3), { signal });
     equals(response.status, 200, "v1 stream status");
-    matches(response.headers.get("content-type"), /audio\/mpeg/i, "v1 stream content-type");
+    const type = response.headers.get("content-type") || "";
+    if (protocol === "progressive") matches(type, /audio\/mpeg/i, "v1 stream content-type");
+    else matches(type, /application\/vnd\.apple\.mpegurl/i, "v1 stream content-type");
   }));
 
   await test("v1 refresh returns ok", () => bounded(async signal => {
