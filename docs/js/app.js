@@ -4793,13 +4793,18 @@ async function welcomeRequest(path, options) {
 }
 
 function welcomeFinish(social) {
-  localStorage.setItem("session", "active");
+  localStorage.setItem("session", "inactive");
   if (social) localStorage.setItem("social", "1");
   welcomeStatus("");
   vlSyncUser = null;
   vlSyncUnavailable = false;
   enterApp();
-  vlSyncSession().then(user => { if (user) vlSyncPull().then(changed => { if (changed) location.reload(); }).catch(() => {}); }).catch(() => {});
+  vlSyncSession(true).then(user => {
+    if (user) {
+      localStorage.setItem("session", "active");
+      vlSyncPull().then(changed => { if (changed) location.reload(); }).catch(() => {});
+    }
+  }).catch(() => {});
 }
 
 function welcomeShowMethods() {
@@ -7397,9 +7402,9 @@ let vlCsrfTokenValue = null;
 let vlSyncUnavailable = false;
 var vlSyncTimer = null;
 
-async function vlSyncSession() {
+async function vlSyncSession(force) {
   if (!VL_SYNC_API || vlSyncUser || vlSyncUnavailable) return vlSyncUser;
-  if (localStorage.getItem("session") !== "active") return null;
+  if (!force && localStorage.getItem("session") !== "active") return null;
   try {
     const response = await fetch(VL_SYNC_API + "/auth/me", { credentials: "include" });
     if (response.status === 401 || response.status === 403) {
