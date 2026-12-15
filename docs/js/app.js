@@ -1048,6 +1048,10 @@ function abortPendingCrossfade(error) {
   else renderPlayer();
 }
 
+function isHlsStreamSrc(src) {
+  return /\/v1\/stream\/|\/api\/stream\?id=/.test(String(src || ""));
+}
+
 function preloadNextTrack() {
   if (!$("settings-crossfade").checked || crossfadePending || crossfadeActive || qIndex < 0 || !queue.length) return;
   if (view === "wave" && waveTracks.length) {
@@ -1061,7 +1065,7 @@ function preloadNextTrack() {
       });
     }
     const src = waveNextPick && trackSrc(waveNextPick);
-    if (!src) return;
+    if (!src || isHlsStreamSrc(src)) return;
     if (standbyAudio.dataset.src === src) return;
     standbyAudio.pause();
     standbyAudio.dataset.src = src;
@@ -1073,7 +1077,7 @@ function preloadNextTrack() {
     const index = (qIndex + attempt + 1) % queue.length;
     const nextTrack = queue[index];
     const src = nextTrack && trackSrc(nextTrack);
-    if (!src || index === qIndex) continue;
+    if (!src || index === qIndex || isHlsStreamSrc(src)) continue;
     if (standbyAudio.dataset.src === src) return;
     standbyAudio.pause();
     standbyAudio.dataset.src = src;
@@ -1084,7 +1088,8 @@ function preloadNextTrack() {
 }
 
 async function beginCrossfade(list, index, duration = 4) {
-  if (!list[index] || !trackSrc(list[index]) || index < 0) {
+  const source = list[index] && trackSrc(list[index]);
+  if (!list[index] || !source || index < 0 || isHlsStreamSrc(source)) {
     playAt(list, index);
     return;
   }
