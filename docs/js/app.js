@@ -7150,9 +7150,9 @@ const VL_HOTKEYS = [
   ["like", { ru: "В избранное", en: "Like" }, "KeyL"],
   ["shuffle", { ru: "Перемешать", en: "Shuffle" }, "KeyS"],
   ["repeat", { ru: "Повтор", en: "Repeat" }, "KeyR"],
-  ["fx", { ru: "Эквалайзер", en: "Equalizer" }, "KeyE"],
+  ["fx", { ru: "Эквалайзер", en: "Equalizer" }, "KeyT"],
   ["mini", { ru: "Мини-плеер", en: "Mini player" }, "KeyI"],
-  ["lyrics", { ru: "Текст песни", en: "Lyrics" }, "KeyT"]
+  ["lyrics", { ru: "Текст песни", en: "Lyrics" }, "KeyE"]
 ];
 const VL_GLOBAL_DEFAULTS = { play: "Ctrl+Alt+Space", next: "Ctrl+Alt+ArrowRight", prev: "Ctrl+Alt+ArrowLeft", volup: "Ctrl+Alt+ArrowUp", voldown: "Ctrl+Alt+ArrowDown", mute: "Ctrl+Alt+KeyM", like: "Ctrl+Alt+KeyL" };
 let vlGlobal = Object.assign({}, VL_GLOBAL_DEFAULTS, fxRead("vl_hotkeys_g", {}));
