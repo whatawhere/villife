@@ -647,6 +647,20 @@ namespace Villife
                             extra = "";
                         }
                     }
+                    else if (path == "/api/taste/yandex")
+                    {
+                        try
+                        {
+                            body = Encoding.UTF8.GetBytes(HttpGet("https://source.villife.org/v1/taste/yandex"));
+                            mime = "application/json; charset=utf-8";
+                        }
+                        catch (Exception e)
+                        {
+                            status = 502;
+                            body = JsonError(e.Message);
+                            mime = "application/json; charset=utf-8";
+                        }
+                    }
                     else if (path == "/api/search")
                     {
                         var term = GetParam(query, "q");

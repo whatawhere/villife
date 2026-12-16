@@ -497,6 +497,60 @@ async function deliverV1(numeric, protocol, env, request) {
   return streamError("STREAM_UNAVAILABLE", "The audio stream is unavailable", 502, request, true);
 }
 
+async function yandexTaste(env, request, origin) {
+  const token = env && env.YANDEX_TOKEN;
+  if (!token) return json({ error: "Yandex token is not configured" }, 503, request);
+  const limited = rateLimit(request, "taste", 30);
+  if (limited) return limited;
+  let response;
+  try {
+    response = await fetch("https://api.music.yandex.net/rotor/station/user%3Aonyourwave/tracks", {
+      headers: { Authorization: "OAuth " + token, "User-Agent": "Villife/1.0", Accept: "application/json" }
+    });
+  } catch (error) {
+    return json({ error: "Yandex is unreachable" }, 502, request);
+  }
+  if (!response.ok) return json({ error: "Yandex recommendations unavailable" }, 502, request);
+  const data = await response.json().catch(() => null);
+  const sequence = (data && data.result && Array.isArray(data.result.sequence)) ? data.result.sequence : [];
+  const seeds = [];
+  const seenSeed = new Set();
+  for (const item of sequence) {
+    const track = item && item.type === "track" && item.track;
+    if (!track || !track.title) continue;
+    const artist = Array.isArray(track.artists) ? track.artists.map(a => a && a.name).filter(Boolean).join(" ") : "";
+    const key = (track.title + "|" + artist).toLowerCase();
+    if (seenSeed.has(key)) continue;
+    seenSeed.add(key);
+    seeds.push({ title: track.title, artist: artist });
+    if (seeds.length >= 16) break;
+  }
+  if (!seeds.length) return json([], 200, request);
+  const groups = await Promise.all(seeds.map(async seed => {
+    try {
+      const query = encodeURIComponent((seed.title + " " + seed.artist).trim());
+      const result = await soundcloud("search/tracks?q=" + query + "&limit=3");
+      if (!result.ok) return [];
+      const payload = await result.json().catch(() => null);
+      const collection = (payload && Array.isArray(payload.collection)) ? payload.collection : [];
+      const playable = collection.find(item => item && item.id && item.streamable !== false);
+      return playable ? [proxyArt(mapTrack(playable), origin)] : [];
+    } catch (error) {
+      return [];
+    }
+  }));
+  const out = [];
+  const used = new Set();
+  for (const group of groups) {
+    for (const track of group) {
+      if (used.has(track.id)) continue;
+      used.add(track.id);
+      out.push(track);
+    }
+  }
+  return json(out, 200, request);
+}
+
 export default {
   async fetch(request, env) {
     const reply = (value, status) => json(value, status, request);
@@ -510,6 +564,9 @@ export default {
     const id = url.searchParams.get("id") || "";
     if (url.pathname === "/v1/stream/status") {
       return reply({ ok: true, worker: "9", r2: !!media(env) });
+    }
+    if (url.pathname === "/v1/taste/yandex") {
+      return yandexTaste(env, request, url.origin);
     }
     if (url.pathname === "/v1/stream/resolve") {
       const numeric = String(id).replace(/^sc:/, "");
