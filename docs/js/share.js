@@ -63,7 +63,8 @@
     copied: ru ? "Ссылка скопирована" : "Link copied",
     player: ru ? "Открыть плеер" : "Open player",
     about: ru ? "Об этом треке" : "About this track",
-    none: ru ? "Эта ссылка не содержит данных о треке" : "This link has no track data",
+    none: ru ? "Не удалось открыть трек" : "Couldn't open this track",
+    noneText: ru ? "В этой ссылке нет данных о треке. Скорее всего, её скопировали из старой версии Villife. Попросите отправить ссылку заново из обновлённого приложения." : "This link has no track data. It was probably copied from an older version of Villife. Ask for a fresh link from the updated app.",
     list: ru ? "Плейлист в Villife" : "Playlist on Villife",
     listText: ru ? "Плейлисты по ссылке пока не открываются. Откройте плеер и найдите музыку через поиск." : "Playlist links can't be opened yet. Open the player and find music through search."
   };
@@ -86,8 +87,8 @@
       var isList = kind === "playlists";
       root.innerHTML = sideHtml() +
         '<section class="share-main"><div class="share-body"><div class="share-kind">' + esc(isList ? word.playlist : word.track) + "</div>" +
-        '<h1 class="share-title">' + esc(isList ? word.list : word.none) + "</h1>" +
-        '<div class="share-artist">' + esc(isList ? word.listText : "") + "</div>" +
+        '<h1 class="share-title is-small">' + esc(isList ? word.list : word.none) + "</h1>" +
+        '<div class="share-artist share-note">' + esc(isList ? word.listText : word.noneText) + "</div>" +
         '<div class="share-actions"><button type="button" class="share-play" data-share-close>' + icons.player + esc(word.player) + "</button></div>" +
         '<div class="share-foot">Villife</div></div></section>';
       return;

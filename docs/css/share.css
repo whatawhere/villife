@@ -50,3 +50,5 @@
   .share-head { flex-direction: column; align-items: flex-start; gap: 20px; }
   .share-cover { width: 200px; height: 200px; }
 }
+.share-title.is-small { font-size: clamp(26px, 3vw, 38px); letter-spacing: -0.02em; }
+.share-note { max-width: 520px; line-height: 1.5; font-weight: 500; }
