@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<title>Villife</title>
+<link rel="icon" type="image/x-icon" href="/villife.ico">
+<style>
+  @font-face { font-family: Montserrat; font-weight: 500; src: url("/fonts/Montserrat-Medium.ttf"); }
+  @font-face { font-family: Montserrat; font-weight: 800; src: url("/fonts/Montserrat-ExtraBold.ttf"); }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #000; color: #fff; font: 500 16px/1.5 Montserrat, system-ui, sans-serif; }
+  main { width: min(440px, 100%); text-align: center; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; }
+  .brand img { width: 28px; height: 28px; }
+  h1 { margin: 34px 0 10px; font-weight: 800; font-size: clamp(28px, 7vw, 38px); line-height: 1.15; letter-spacing: -0.02em; }
+  p { margin: 0 0 22px; color: #b3b3b3; font-size: 14px; }
+  code { display: block; margin: 0 auto 26px; padding: 10px 14px; border-radius: 12px; background: #151515; color: #8b8b8b; font: 500 12px/1.4 ui-monospace, Consolas, monospace; word-break: break-all; }
+  .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  a.btn { display: inline-flex; min-height: 44px; align-items: center; padding: 0 24px; border-radius: 999px; background: #fff; color: #000; font-weight: 800; font-size: 14px; text-decoration: none; transition: transform 0.15s; }
+  a.btn:hover { transform: scale(1.04); }
+  .plain h1 { font-size: clamp(64px, 16vw, 110px); margin-top: 0; }
+  .share, .plain { display: none; }
+  body.is-share .share { display: block; }
+  body:not(.is-share) .plain { display: block; }
+</style>
+</head>
+<body>
+<main>
+  <section class="share">
+    <span class="brand"><img src="/villife-flower.png" alt="">Villife</span>
+    <h1 id="title"></h1>
+    <p id="text"></p>
+    <code id="link"></code>
+    <div class="row">
+      <a class="btn" href="/" id="open"></a>
+    </div>
+  </section>
+  <section class="plain">
+    <h1>404</h1>
+    <p>Такой страницы нет</p>
+    <a class="btn" href="/">web.villife.org</a>
+  </section>
+</main>
+<script>
+(function () {
+  var match = location.pathname.match(/^\/(playlists|track)\/([A-Za-z0-9._-]{6,64})\/?$/);
+  if (!match) return;
+  var en = !/^(ru|uk|be|kk)/i.test(navigator.language || "ru");
+  var playlist = match[1] === "playlists";
+  var words = en
+    ? { title: playlist ? "Playlist on Villife" : "Track on Villife", text: "Open it in the web player.", open: "Open web player" }
+    : { title: playlist ? "Плейлист в Villife" : "Трек в Villife", text: "Откройте в веб-версии Villife.", open: "Открыть веб-версию" };
+  document.documentElement.lang = en ? "en" : "ru";
+  document.title = words.title + " — Villife";
+  document.getElementById("title").textContent = words.title;
+  document.getElementById("text").textContent = words.text;
+  document.getElementById("link").textContent = location.origin + location.pathname;
+  document.getElementById("open").textContent = words.open;
+  document.body.classList.add("is-share");
+})();
+</script>
+</body>
+</html>
