@@ -3525,7 +3525,7 @@ html:not(.dark) .pl-vol-slide input[type="range"].slider.vol::-webkit-slider-run
 html:not(.dark) .pl-vol-slide input[type="range"].slider.vol::-webkit-slider-thumb { background: #111 !important; }
 .vl-hk { grid-template-columns: minmax(0,1fr) 9rem 11.5rem; } .vl-hk-btn { white-space: nowrap; }
 
-#vl-update { position: fixed; z-index: 60; top: 3.6rem; right: 1.25rem; display: flex; align-items: center; gap: 0.9rem; width: min(24rem, calc(100vw - 2rem)); padding: 0.85rem 0.95rem 0.85rem 1.1rem; border: 1px solid hsl(var(--border)); border-radius: 1.1rem; background: hsl(var(--card)); box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.4); animation: vl-upd-in 0.28s ease both; }
+#vl-update { position: fixed; z-index: 1000; top: 3.6rem; right: 1.25rem; display: flex; align-items: center; gap: 0.9rem; width: min(24rem, calc(100vw - 2rem)); padding: 0.85rem 0.95rem 0.85rem 1.1rem; border: 1px solid hsl(var(--border)); border-radius: 1.1rem; background: hsl(var(--card)); box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.4); animation: vl-upd-in 0.28s ease both; }
 @keyframes vl-upd-in { from { opacity: 0; transform: translateY(-0.5rem); } }
 .vl-upd-copy { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
 .vl-upd-copy strong { font-size: 0.88rem; }
