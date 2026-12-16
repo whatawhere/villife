@@ -1,0 +1,52 @@
+.share-page { position: fixed; z-index: 1100; inset: 0; display: grid; grid-template-columns: 72px minmax(0, 1fr) 380px; gap: 8px; padding: 8px; background: #000; color: #fff; font-family: Montserrat, system-ui, sans-serif; overflow: hidden; }
+.share-page[hidden] { display: none; }
+.share-side { display: flex; flex-direction: column; align-items: center; gap: 18px; padding-top: 14px; }
+.share-side img { width: 34px; height: 34px; }
+.share-side button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 14px; background: transparent; color: #b3b3b3; cursor: pointer; }
+.share-side button:hover { background: #151515; color: #fff; }
+.share-side svg { width: 24px; height: 24px; }
+.share-main { position: relative; overflow-y: auto; border-radius: 18px; background: #0f0f0f; }
+.share-glow { position: absolute; inset: 0 0 auto 0; height: 420px; overflow: hidden; pointer-events: none; }
+.share-glow img { width: 100%; height: 100%; object-fit: cover; filter: blur(70px) saturate(1.3); opacity: 0.55; transform: scale(1.3); }
+.share-glow::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / 0.1), #0f0f0f); }
+.share-body { position: relative; padding: 56px 32px 32px; }
+.share-head { display: flex; gap: 32px; align-items: flex-end; }
+.share-cover { flex: none; width: 250px; height: 250px; border-radius: 10px; overflow: hidden; background: #1c1c1c; display: grid; place-items: center; box-shadow: 0 18px 50px rgb(0 0 0 / 0.45); }
+.share-cover img { width: 100%; height: 100%; object-fit: cover; }
+.share-cover svg { width: 64px; height: 64px; color: #555; }
+.share-kind { color: #b3b3b3; font-size: 13px; font-weight: 600; }
+.share-title { margin: 6px 0 12px; font-size: clamp(34px, 5vw, 64px); line-height: 1.04; font-weight: 800; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+.share-artist { color: #b3b3b3; font-size: 15px; font-weight: 600; }
+.share-actions { display: flex; align-items: center; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+.share-play { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: #fff; color: #000; font: 800 15px/1 inherit; cursor: pointer; transition: transform 0.15s; }
+.share-play:hover { transform: scale(1.04); }
+.share-play svg { width: 16px; height: 16px; }
+.share-round { display: inline-flex; align-items: center; gap: 7px; min-height: 48px; min-width: 48px; padding: 0 16px; justify-content: center; border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.12); color: #fff; font: 700 14px/1 inherit; cursor: pointer; }
+.share-round:hover { background: rgb(255 255 255 / 0.2); }
+.share-round svg { width: 20px; height: 20px; }
+.share-round.is-on svg { fill: currentColor; }
+.share-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; margin-top: 44px; padding: 12px 14px; border: 0; border-radius: 12px; background: transparent; color: #fff; font: 600 15px/1.2 inherit; text-align: left; cursor: pointer; }
+.share-row:hover { background: rgb(255 255 255 / 0.07); }
+.share-row span:first-child, .share-row span:last-child { color: #9a9a9a; font-size: 13px; }
+.share-foot { margin-top: 90px; color: #7d7d7d; font-size: 12px; }
+.share-panel { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 26px 24px; border-radius: 18px; background: #141414; overflow-y: auto; }
+.share-close { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid #4a4a4a; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; }
+.share-close:hover { border-color: #fff; }
+.share-close svg { width: 16px; height: 16px; }
+.share-panel .share-kind { margin-top: 2px; }
+.share-panel h2 { margin: 0 44px 0 0; font-size: 34px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.share-panel .share-artist { font-size: 13px; }
+.share-panel h3 { margin: 28px 0 10px; font-size: 22px; font-weight: 800; }
+.share-album { display: flex; align-items: center; gap: 12px; }
+.share-album .share-cover { width: 56px; height: 56px; border-radius: 6px; box-shadow: none; }
+.share-album strong { display: block; font-size: 16px; }
+.share-album small { color: #9a9a9a; font-size: 12px; font-weight: 600; }
+@media (max-width: 1100px) { .share-page { grid-template-columns: 72px minmax(0, 1fr); } .share-panel { display: none; } }
+@media (max-width: 640px) {
+  .share-page { grid-template-columns: minmax(0, 1fr); padding: 0; gap: 0; }
+  .share-side { display: none; }
+  .share-main { border-radius: 0; }
+  .share-body { padding: 32px 18px 24px; }
+  .share-head { flex-direction: column; align-items: flex-start; gap: 20px; }
+  .share-cover { width: 200px; height: 200px; }
+}

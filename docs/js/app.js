@@ -6469,7 +6469,7 @@ function addTrackToPlaylist(playlist, track) {
   }
 }
 
-const SHARE_ORIGIN = "https://villife.org";
+const SHARE_ORIGIN = "https://web.villife.org";
 const SHARE_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 function shareHash(text, length) {
@@ -6500,9 +6500,20 @@ function trackShareId(track) {
   return shareHash("t|" + (track.source || "") + "|" + key, 23);
 }
 
+function trackShareData(track) {
+  const data = { t: track.title || "", a: track.artist || "" };
+  if (track.artwork && /^https?:\/\//.test(track.artwork)) data.c = track.artwork;
+  if (track.duration) data.d = Math.round(Number(track.duration)) || 0;
+  if (track.source) data.s = track.source;
+  if (track.id) data.i = String(track.id);
+  if (track.album) data.al = String(track.album);
+  const bytes = unescape(encodeURIComponent(JSON.stringify(data)));
+  return btoa(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
 function trackShareLink(track) {
   if (!track) return "";
-  return SHARE_ORIGIN + "/track/" + trackShareId(track);
+  return SHARE_ORIGIN + "/track/" + trackShareId(track) + "#d=" + trackShareData(track);
 }
 
 function likedShareId() {
