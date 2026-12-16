@@ -1801,6 +1801,29 @@ function showView(next) {
 function openWave(seed) {
   const seedTrack = seed && typeof seed === "object" && "title" in seed ? seed : null;
   if (!seedTrack && view === "wave" && qIndex >= 0 && queue[qIndex]) return;
+  if (vlGet("taste_source") === "yandex") {
+    const requestId = ++playbackRequestId;
+    waveNextPick = null;
+    playbackSource = "wave";
+    showView("wave");
+    renderWave(null);
+    getJson("/api/taste/yandex").then(data => {
+      if (requestId !== playbackRequestId) return;
+      const list = (Array.isArray(data) ? data : []).filter(track => track && trackSrc(track) && !isNotInterested(track));
+      if (!list.length) {
+        toast(ht("wave_empty_title"), "error", 2600);
+        return;
+      }
+      waveTracks = list;
+      queue = waveTracks;
+      playAt(waveTracks, 0, "wave");
+      toast(ht("wave_playing"), "info", 2600);
+    }).catch(error => {
+      console.error("Yandex wave failed.", error);
+      toast(ht("wave_empty_title"), "error", 2600);
+    });
+    return;
+  }
   waveNextPick = null;
   const lastPlaybackSource = playbackSource;
   const currentTrack = seedTrack || (qIndex >= 0 ? queue[qIndex] : null);
@@ -2070,8 +2093,18 @@ function wavePick(list, current) {
 let waveSeedPromise = null;
 
 function fetchSeedTracks(current) {
-  if (!current) return Promise.resolve([]);
   if (waveSeedPromise) return waveSeedPromise;
+  if (vlGet("taste_source") === "yandex") {
+    waveSeedPromise = getJson("/api/taste/yandex")
+      .then(data => (Array.isArray(data) ? data : []).filter(track => track && trackSrc(track) && !isNotInterested(track)))
+      .catch(error => {
+        console.error("Yandex wave failed.", error);
+        return [];
+      })
+      .finally(() => { waveSeedPromise = null; });
+    return waveSeedPromise;
+  }
+  if (!current) return Promise.resolve([]);
   const query = String(current.artist || current.title || "").trim();
   if (!query) return Promise.resolve([]);
   waveSeedPromise = getJson("/api/search?q=" + encodeURIComponent(query))
@@ -6660,9 +6693,16 @@ const VL_DEFAULTS = {
   normalize: "off", mono: "off", muffle: "off", output: "", add_to_playlist: "end", power_save: "off", font: "brand",
   history: "on", sync: "on", profile_top: "on", profile_playlists: "on", toasts: "on", track_toast: "off",
   discord: "on", title_track: "off", pl_bar: "normal", pl_time: "on", pl_cover: "m", restore: "none",
-  mini_opacity: "100", mini_size: "normal", mini_nav: "on", custom_css: "", global_keys: "on", auto_update: "on",
+  mini_opacity: "100", mini_size: "normal", mini_nav: "on", custom_css: "", global_keys: "on", auto_update: "on", taste_source: "yandex",
   ui_scale: "100", ui_weight: "400", ui_radius: "10", popup_blur: "24", scrollbars: "off", fs_bg: "on", fs_bg_blur: "54", fs_bg_bright: "72", fs_bg_speed: "54", hdr_mode: "off", hdr_color: "#c88050", hdr_amount: "55", accent_custom: "#8b5cf6", grad_amount: "100", fav_follow: "on", glass: "off", compact: "off", track_art: "on", track_art_shape: "round", track_art_size: "44", track_title_size: "14", track_dur: "on", track_hover: "soft", track_playing_accent: "off", track_dividers: "off", track_gap: "0", home_hero: "on", det_op: "55", det_blur: "64", det_h: "440", det_cover: "150", det_radius: "12", app_bg: "black", vignette: "off", motion: "normal", toast_pos: "top", tile_w: "208", pl_art_radius: "10"
 };
+try {
+  if (localStorage.getItem("vl_taste_migrated") !== "1") {
+    localStorage.setItem("vl_taste_migrated", "1");
+    const storedTaste = localStorage.getItem("vl_s_taste_source");
+    if (storedTaste === null || storedTaste === "soundcloud") localStorage.setItem("vl_s_taste_source", "yandex");
+  }
+} catch (error) {}
 const L = value => (value && typeof value === "object") ? (value[lang === "en" ? "en" : "ru"] || value.ru) : value;
 
 function vlGet(key) {
@@ -6828,6 +6868,7 @@ const VL_ROWS = {
     { t: "switch", key: "track_toast", icon: "music", title: { ru: "Сообщение о новом треке", en: "New track message" }, desc: { ru: "Когда начинается следующий трек, на пару секунд появляется его название", en: "When the next track starts, its title appears for a couple of seconds" } }
   ],
   integrations: [
+    { t: "choice", key: "taste_source", icon: "plug", title: { ru: "Источник «Моего вкуса»", en: "My taste source" }, desc: { ru: "Из какого сервиса берутся рекомендации для волны", en: "Which service recommendations build the wave" }, opts: [["yandex", { ru: "Яндекс Музыка", en: "Yandex Music" }], ["soundcloud", { ru: "SoundCloud", en: "SoundCloud" }]] },
     { t: "switch", key: "discord", icon: "plug", title: { ru: "Discord", en: "Discord" }, desc: { ru: "В твоём профиле Discord показывается, какой трек ты слушаешь, работает в приложении для Windows", en: "Your Discord profile shows which track you are listening to, works in the Windows app" } }
   ],
   hotkeys: [{ t: "hotkeys" }],
