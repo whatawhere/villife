@@ -6658,7 +6658,27 @@ trackMenuEl.addEventListener("click", event => {
   closeTrackMenu();
   if (action === "like") toggleFavorite(track);
   else if (action === "dislike") toggleNotInterested(track);
-  else if (action === "wave") openWave(track);
+  else if (action === "wave") {
+  if (vlGet("taste_source") === "yandex") {
+    const requestId = ++playbackRequestId;
+    getJson("/api/taste/yandex").then(data => {
+      if (requestId !== playbackRequestId) return;
+      const list = (Array.isArray(data) ? data : []).filter(item => item && trackSrc(item) && !isNotInterested(item));
+      const pick = list.find(item => !sameTrack(item, track)) || list[0];
+      if (!pick) return;
+      const index = queue.findIndex(item => sameTrack(item, pick));
+      if (index >= 0) playAt(queue, index);
+      else {
+        const next = queue.concat(pick);
+        playAt(next, next.length - 1);
+      }
+    }).catch(error => {
+      console.error("Yandex wave failed.", error);
+    });
+    return;
+  }
+  openWave(track);
+}
   else if (action === "next") playNextInQueue(track);
   else if (action === "end") addToQueueEnd(track);
   else if (action === "share") shareTrack(track);
