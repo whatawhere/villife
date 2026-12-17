@@ -4995,19 +4995,12 @@ function villifeSetMaximized(value) {
 }
 window.villifeSetMaximized = villifeSetMaximized;
 
-$("window-minimize").addEventListener("click", () => sendWindowCommand("minimize"));
-$("window-maximize").addEventListener("click", () => {
+if ($("window-minimize")) $("window-minimize").addEventListener("click", () => sendWindowCommand("minimize"));
+if ($("window-maximize")) $("window-maximize").addEventListener("click", () => {
   document.body.classList.toggle("window-maximized");
   sendWindowCommand("maximize");
 });
-$("window-close").addEventListener("click", () => sendWindowCommand("close"));
-if ($("btn-min")) $("btn-min").addEventListener("click", () => sendWindowCommand("minimize"));
-if ($("btn-max")) $("btn-max").addEventListener("click", () => {
-  document.body.classList.toggle("window-maximized");
-  sendWindowCommand("maximize");
-});
-if ($("btn-close")) $("btn-close").addEventListener("click", () => sendWindowCommand("close"));
-if ($("btn-min") && !(window.chrome && window.chrome.webview)) $("btn-min").closest(".win11-controls").hidden = true;
+if ($("window-close")) $("window-close").addEventListener("click", () => sendWindowCommand("close"));
 $("window-fullscreen").addEventListener("click", toggleFullscreenMode);
 if ($("pl-fullscreen")) $("pl-fullscreen").addEventListener("click", toggleFullscreenMode);
 if ($("topbar-browse")) $("topbar-browse").addEventListener("click", () => showView("library"));

@@ -9,7 +9,6 @@
 <link rel="stylesheet" href="/css/ui.css">
 <link rel="stylesheet" href="/css/site.css">
 <link rel="stylesheet" href="/css/share.css">
-<style>.win11-controls[hidden] { display: none !important; }</style>
 </head>
 <body>
 <div id="user-bg" aria-hidden="true"></div>
@@ -26,15 +25,6 @@
     <button class="window-fullscreen" id="window-fullscreen" type="button" aria-label="Полный экран">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/></svg>
       <span data-home-i18n="win_fullscreen">Полный экран</span>
-    </button>
-    <button class="window-button window-minimize" id="window-minimize" type="button" aria-label="Свернуть окно">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
-    </button>
-    <button class="window-button window-maximize" id="window-maximize" type="button" aria-label="Развернуть окно">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12"/></svg>
-    </button>
-    <button class="window-button window-close" id="window-close" type="button" aria-label="Закрыть окно">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
   </div>
 </div>
@@ -250,11 +240,6 @@
       </div>
       <div class="topbar-end">
         <button class="topbar-profile" id="topbar-profile" type="button" aria-label="Профиль" hidden tabindex="-1"><span class="topbar-avatar" id="topbar-avatar"></span></button>
-        <div class="win11-controls">
-          <button class="win11-btn" id="btn-min" title="Свернуть"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10v1H0z" fill="currentColor"/></svg></button>
-          <button class="win11-btn" id="btn-max" title="Развернуть"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0v10h10V0H0zm9 9H1V1h8v8z" fill="currentColor"/></svg></button>
-          <button class="win11-btn win11-close" id="btn-close" title="Закрыть"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M10 .7L9.3 0 5 4.3.7 0 0 .7 4.3 5 0 9.3l.7.7L5 5.7 9.3 10l.7-.7L5.7 5z" fill="currentColor"/></svg></button>
-        </div>
       </div>
     </div>
 
