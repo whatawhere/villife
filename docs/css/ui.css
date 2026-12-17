@@ -220,6 +220,7 @@ html[data-time-autohide="off"] .pl-time { opacity: 1; }
 .np-card-source { display: flex; flex-direction: column; gap: 6px; background: transparent; padding: 14px 18px 0; }
 .np-card-source strong { display: flex; align-items: center; gap: 8px; }
 .np-source-dot { display: inline-grid; place-items: center; width: 18px; height: 14px; border-radius: 4px; background: #ff2a2a; }
+#np-source { display: none !important; }
 .np-source-dot svg { width: 8px; height: 8px; color: #fff; }
 .np-panel-lyrics { display: flex; flex-direction: column; gap: 8px; }
 .np-panel-lyrics h3 { margin-bottom: 0; }
