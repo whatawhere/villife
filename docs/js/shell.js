@@ -403,10 +403,6 @@
       $("np-album-name").textContent = String(album) + (track.year ? " • " + track.year : "");
       $("np-album-art").innerHTML = track.artwork ? '<img src="' + esc(track.artwork) + '" alt="">' : "";
     }
-    const source = String(track.source || "").toLowerCase();
-    $("np-source").hidden = !source;
-    $("np-source-label").textContent = tx("Источник аудио", "Audio source");
-    $("np-source-name").innerHTML = '<span class="np-source-dot" style="background:' + (sourceColors[source] || "#666") + '">' + icons.play.replace("<svg", '<svg width="8" height="8"') + "</span>" + esc(sourceNames[source] || source);
     syncLikeButtons();
   }
 
