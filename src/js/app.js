@@ -1803,24 +1803,19 @@ function openWave(seed) {
   if (!seedTrack && view === "wave" && qIndex >= 0 && queue[qIndex]) return;
   if (vlGet("taste_source") === "yandex") {
     const requestId = ++playbackRequestId;
-    waveNextPick = null;
-    playbackSource = "wave";
-    showView("wave");
-    renderWave(null);
     getJson("/api/taste/yandex").then(data => {
       if (requestId !== playbackRequestId) return;
-      const list = (Array.isArray(data) ? data : []).filter(track => track && trackSrc(track) && !isNotInterested(track));
-      if (!list.length) {
-        toast(ht("wave_empty_title"), "error", 2600);
-        return;
+      const list = (Array.isArray(data) ? data : []).filter(item => item && trackSrc(item) && !isNotInterested(item));
+      const pick = list.find(item => !seedTrack || !sameTrack(item, seedTrack)) || list[0];
+      if (!pick) return;
+      const index = queue.findIndex(item => sameTrack(item, pick));
+      if (index >= 0) playAt(queue, index);
+      else {
+        const next = queue.concat(pick);
+        playAt(next, next.length - 1);
       }
-      waveTracks = list;
-      queue = waveTracks;
-      playAt(waveTracks, 0, "wave");
-      toast(ht("wave_playing"), "info", 2600);
     }).catch(error => {
       console.error("Yandex wave failed.", error);
-      toast(ht("wave_empty_title"), "error", 2600);
     });
     return;
   }
