@@ -1502,7 +1502,25 @@
     if (a === "fav") toggleFavorite(tr);
     else if (a === "next") playNextInQueue(tr);
     else if (a === "end") addToQueueEnd(tr);
-    else if (a === "wave") openWave(tr);
+    else if (a === "wave") {
+      if (vlGet("taste_source") === "yandex") {
+        const requestId = ++playbackRequestId;
+        getJson("/api/taste/yandex").then(data => {
+          if (requestId !== playbackRequestId) return;
+          const list = (Array.isArray(data) ? data : []).filter(item => item && trackSrc(item) && !isNotInterested(item));
+          const pick = list.find(item => !sameTrack(item, tr)) || list[0];
+          if (!pick) return;
+          const index = queue.findIndex(item => sameTrack(item, pick));
+          if (index >= 0) playAt(queue, index);
+          else {
+            const next = queue.concat(pick);
+            playAt(next, next.length - 1);
+          }
+        }).catch(error => {
+          console.error("Yandex wave failed.", error);
+        });
+      } else openWave(tr);
+    }
     else if (a === "lib") toggleLibrary(tr);
     else if (a === "pin") togglePin(tr);
     else if (a === "share") { if (trackShareLink(tr)) shareTrack(tr); else toast("У трека нет ссылки"); }
