@@ -1498,7 +1498,15 @@
     if (a === "fav") toggleFavorite(tr);
     else if (a === "next") playNextInQueue(tr);
     else if (a === "end") addToQueueEnd(tr);
-    else if (a === "wave") openWave(tr);
+    else if (a === "wave") {
+      const base = window.VL_SEARCH || "https://source.villife.org";
+      fetch(base + "/v1/taste/yandex").then(response => response.ok ? response.json() : Promise.reject(new Error("http " + response.status))).then(data => {
+        const list = Array.isArray(data) ? data : [];
+        const pick = list.find(item => !sameTrack(item, tr)) || list[0];
+        if (!pick) return;
+        playAt([pick], 0, playbackSource);
+      }).catch(() => openWave(tr));
+    }
     else if (a === "lib") toggleLibrary(tr);
     else if (a === "pin") togglePin(tr);
     else if (a === "share") { if (trackShareLink(tr)) shareTrack(tr); else toast("У трека нет ссылки"); }
