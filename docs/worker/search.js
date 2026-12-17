@@ -497,20 +497,20 @@ async function deliverV1(numeric, protocol, env, request) {
   return streamError("STREAM_UNAVAILABLE", "The audio stream is unavailable", 502, request, true);
 }
 
-async function yandexTaste(env, request, origin) {
-  const token = env && env.YANDEX_TOKEN;
-  if (!token) return json({ error: "Yandex token is not configured" }, 503, request);
+async function tasteRecommendations(env, request, origin) {
+  const token = env && env.TASTE_TOKEN;
+  if (!token) return json({ error: "Recommendations token is not configured" }, 503, request);
   const limited = rateLimit(request, "taste", 30);
   if (limited) return limited;
   let response;
   try {
-    response = await fetch("https://api.music.yandex.net/rotor/station/user%3Aonyourwave/tracks", {
+    response = await fetch(env.TASTE_API, {
       headers: { Authorization: "OAuth " + token, "User-Agent": "Villife/1.0", Accept: "application/json" }
     });
   } catch (error) {
-    return json({ error: "Yandex is unreachable" }, 502, request);
+    return json({ error: "Recommendations are unreachable" }, 502, request);
   }
-  if (!response.ok) return json({ error: "Yandex recommendations unavailable" }, 502, request);
+  if (!response.ok) return json({ error: "Recommendations unavailable" }, 502, request);
   const data = await response.json().catch(() => null);
   const sequence = (data && data.result && Array.isArray(data.result.sequence)) ? data.result.sequence : [];
   const seeds = [];
@@ -565,8 +565,8 @@ export default {
     if (url.pathname === "/v1/stream/status") {
       return reply({ ok: true, worker: "9", r2: !!media(env) });
     }
-    if (url.pathname === "/v1/taste/yandex") {
-      return yandexTaste(env, request, url.origin);
+    if (url.pathname === "/v1/taste/recommendations") {
+      return tasteRecommendations(env, request, url.origin);
     }
     if (url.pathname === "/v1/stream/resolve") {
       const numeric = String(id).replace(/^sc:/, "");

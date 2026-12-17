@@ -647,11 +647,11 @@ namespace Villife
                             extra = "";
                         }
                     }
-                    else if (path == "/api/taste/yandex")
+                    else if (path == "/api/taste/recommendations")
                     {
                         try
                         {
-                            body = Encoding.UTF8.GetBytes(HttpGet("https://source.villife.org/v1/taste/yandex"));
+                            body = Encoding.UTF8.GetBytes(HttpGet("https://source.villife.org/v1/taste/recommendations"));
                             mime = "application/json; charset=utf-8";
                         }
                         catch (Exception e)
