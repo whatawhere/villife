@@ -1,3 +1,5 @@
+const waveStub = { hidden: true, title: "", textContent: "", innerHTML: "", value: "", style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, setAttribute() {}, getAttribute() { return null; }, addEventListener() {}, removeEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; }, focus() {}, click() {} };
+const $wave = id => document.getElementById(id) || waveStub;
 const homeText = {
   ru: {
     for_you: "Для тебя", for_you_based: "Подборка из избранных треков",
@@ -1629,12 +1631,12 @@ function applyI18n() {
   document.querySelector('[data-view="history"]').setAttribute("aria-label", ht("history_title"));
   document.querySelector('[data-view="settings"]').setAttribute("aria-label", st("settings_title"));
   $("brand-wave").setAttribute("aria-label", ht("for_you"));
-  $("view-wave").setAttribute("aria-label", ht("for_you"));
-  $("wave-prev").title = ht("wave_prev");
-  $("wave-prev").setAttribute("aria-label", ht("wave_prev"));
-  $("wave-next").title = ht("wave_next");
-  $("wave-next").setAttribute("aria-label", ht("wave_next"));
-  $("wave-play").setAttribute("aria-label", ht("wave_play"));
+  if ($("view-wave")) $("view-wave").setAttribute("aria-label", ht("for_you"));
+  $wave("wave-prev").title = ht("wave_prev");
+  $wave("wave-prev").setAttribute("aria-label", ht("wave_prev"));
+  $wave("wave-next").title = ht("wave_next");
+  $wave("wave-next").setAttribute("aria-label", ht("wave_next"));
+  $wave("wave-play").setAttribute("aria-label", ht("wave_play"));
   applyPlaybackModeLabels();
   if (view === "wave" && qIndex >= 0 && queue[qIndex]) renderWave(queue[qIndex]);
   document.querySelectorAll("[data-language-choice]").forEach(button => {
@@ -1769,7 +1771,7 @@ function showView(next) {
   });
   document.querySelector(".main").classList.toggle("profile-open", next === "profile");
   $("view-search").style.display = next === "search" ? "" : "none";
-  $("view-wave").hidden = next !== "wave";
+  if ($("view-wave")) $("view-wave").hidden = next !== "wave";
   $("view-library").style.display = next === "library" ? "" : "none";
   $("view-favorites").style.display = next === "favorites" ? "" : "none";
   $("view-profile").style.display = next === "profile" ? "" : "none";
@@ -1847,7 +1849,6 @@ function openWave(seed) {
   }
   if ((seedTrack || preserveCurrentTrack) && !waveTracks.some(track => sameTrack(track, currentTrack)))
     waveTracks.unshift(currentTrack);
-  showView("wave");
   if (!waveTracks.length) {
     renderWave(null);
     return;
@@ -1883,26 +1884,27 @@ function openWave(seed) {
 }
 
 function renderWave(track) {
+  if (!$wave("wave-stage")) return;
   const hasTrack = !!track;
-  $("wave-stage").hidden = !hasTrack;
-  $("wave-empty").hidden = hasTrack;
+  $wave("wave-stage").hidden = !hasTrack;
+  $wave("wave-empty").hidden = hasTrack;
   if (!hasTrack) {
     const hasEligibleTrack = lib.some(track => track && !isNotInterested(track));
-    $("wave-empty-title").textContent = ht(hasEligibleTrack ? "wave_empty_title" : "wave_empty_filtered_title");
-    $("wave-empty-description").textContent = ht(hasEligibleTrack ? "wave_empty_description" : "wave_empty_filtered_description");
+    $wave("wave-empty-title").textContent = ht(hasEligibleTrack ? "wave_empty_title" : "wave_empty_filtered_title");
+    $wave("wave-empty-description").textContent = ht(hasEligibleTrack ? "wave_empty_description" : "wave_empty_filtered_description");
     return;
   }
 
-  $("wave-heading").textContent = track.artist || ht("for_you");
-  $("wave-title").textContent = track.title || "";
-  $("wave-track-artist").textContent = track.artist || "";
-  $("wave-track-art").innerHTML = artHtml(track);
-  const backdrop = $("wave-backdrop-image");
+  $wave("wave-heading").textContent = track.artist || ht("for_you");
+  $wave("wave-title").textContent = track.title || "";
+  $wave("wave-track-artist").textContent = track.artist || "";
+  $wave("wave-track-art").innerHTML = artHtml(track);
+  const backdrop = $wave("wave-backdrop-image");
   backdrop.hidden = !track.artwork;
   if (track.artwork) backdrop.src = track.artwork;
   const playing = !audio.paused && isPlaying(track);
-  $("wave-play").classList.toggle("is-playing", playing);
-  $("wave-play").setAttribute("aria-label", playing ? ht("wave_pause") : ht("wave_play"));
+  $wave("wave-play").classList.toggle("is-playing", playing);
+  $wave("wave-play").setAttribute("aria-label", playing ? ht("wave_pause") : ht("wave_play"));
 }
 
 function openSettings() {
@@ -2898,7 +2900,7 @@ async function openPlaylist(playlist) {
   $("view-profile").style.display = "none";
   $("view-queue").style.display = "none";
   $("view-history").style.display = "none";
-  $("view-wave").hidden = true;
+  if ($("view-wave")) $("view-wave").hidden = true;
   document.querySelector(".main").classList.remove("wave-open");
   playlistDetail.style.display = "";
   void playlistDetail.offsetWidth;
@@ -3031,7 +3033,7 @@ function closePlaylistDetail() {
   $("view-profile").style.display = detailReturnView === "profile" ? "" : "none";
   $("view-queue").style.display = detailReturnView === "queue" ? "" : "none";
   $("view-history").style.display = detailReturnView === "history" ? "" : "none";
-  $("view-wave").hidden = detailReturnView !== "wave";
+  if ($("view-wave")) $("view-wave").hidden = detailReturnView !== "wave";
   document.querySelector(".main").classList.toggle("wave-open", detailReturnView === "wave");
 }
 
@@ -3057,7 +3059,7 @@ function closeArtist() {
   $("view-profile").style.display = detailReturnView === "profile" ? "" : "none";
   $("view-queue").style.display = detailReturnView === "queue" ? "" : "none";
   $("view-history").style.display = detailReturnView === "history" ? "" : "none";
-  $("view-wave").hidden = detailReturnView !== "wave";
+  if ($("view-wave")) $("view-wave").hidden = detailReturnView !== "wave";
   document.querySelector(".main").classList.toggle("wave-open", detailReturnView === "wave");
 }
 
@@ -3091,7 +3093,7 @@ async function openArtist(url) {
   $("view-profile").style.display = "none";
   $("view-queue").style.display = "none";
   $("view-history").style.display = "none";
-  $("view-wave").hidden = true;
+  if ($("view-wave")) $("view-wave").hidden = true;
   document.querySelector(".main").classList.remove("wave-open");
   $("artist-detail").closest(".content").scrollTop = 0;
   const artistDetail = $("artist-detail");
@@ -5055,14 +5057,14 @@ $("home-cards").addEventListener("click", event => {
   if (card.dataset.homeCard === "wave") openWave();
   else showView(card.dataset.homeCard);
 });
-$("wave-back").addEventListener("click", () => showView("search"));
-$("wave-find-music").addEventListener("click", () => {
+$wave("wave-back").addEventListener("click", () => showView("search"));
+$wave("wave-find-music").addEventListener("click", () => {
   showView("search");
   $("search-input").focus();
 });
-$("wave-play").addEventListener("click", togglePlay);
-$("wave-prev").addEventListener("click", previousTrack);
-$("wave-next").addEventListener("click", () => step(1));
+$wave("wave-play").addEventListener("click", togglePlay);
+$wave("wave-prev").addEventListener("click", previousTrack);
+$wave("wave-next").addEventListener("click", () => step(1));
 $("pl-shuffle").addEventListener("click", toggleShuffle);
 $("pl-repeat").addEventListener("click", cycleRepeatMode);
 
@@ -6265,7 +6267,7 @@ function updateProgress() {
   const displayedTime = seeking && seekPreviewTime !== null ? seekPreviewTime : audio.currentTime || 0;
   const current = Math.min(duration, Math.max(0, displayedTime));
   const percent = duration ? current / duration * 100 : 0;
-  $("wave-progress-fill").style.width = percent + "%";
+  $wave("wave-progress-fill").style.width = percent + "%";
   $("pl-fill").style.width = percent + "%";
   if (document.body.classList.contains("fullscreen-on")) {
     $("np-fill").style.width = percent + "%";

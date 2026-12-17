@@ -315,45 +315,7 @@
             <p id="empty-sub">Начни вводить название трека или артиста</p>
           </div>
         </div>
-        <section id="view-wave" class="wave-view" hidden aria-label="Для тебя">
-          <button class="wave-back btn btn-ghost" id="wave-back" type="button">
-            <svg class="sl" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.16485 11.6296L14.7953 5.1999C15.2091 4.79869 16 5.04189 16 5.5703L16 18.4297C16 18.9581 15.2091 19.2013 14.7953 18.8001L8.16485 12.3704C7.94505 12.1573 7.94505 11.8427 8.16485 11.6296Z"/></svg>
-            <span data-home-i18n="wave_back">Назад</span>
-          </button>
-          <div class="wave-stage" id="wave-stage">
-            <div class="wave-backdrop" id="wave-backdrop" aria-hidden="true">
-              <img id="wave-backdrop-image" alt="">
-            </div>
-            <div class="wave-content">
-              <h1 id="wave-heading" data-home-i18n="for_you">Для тебя</h1>
-              <div class="wave-track-art" id="wave-track-art"></div>
-              <div class="wave-track-meta">
-                <div class="wave-track-copy">
-                  <strong id="wave-title"></strong>
-                  <span id="wave-track-artist"></span>
-                </div>
-                <div class="wave-progress" aria-hidden="true"><span id="wave-progress-fill"></span></div>
-              </div>
-              <div class="wave-actions">
-                <button class="btn btn-ghost btn-icon wave-step" id="wave-prev" type="button" title="Предыдущий трек" aria-label="Предыдущий трек">
-                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14l-11-7z"/></svg>
-                </button>
-                <button class="wave-play" id="wave-play" type="button" aria-label="Воспроизвести">
-                  <svg class="wave-play-icon wave-play-icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 5.4C8 4.7 9.2 4.6 10.2 5.2l8.4 5.4c1 .7 1 2.1 0 2.8l-8.4 5.4c-1 .6-2.2.5-3-.2 1.4-2.4 1.4-10.8 0-13.2z"/></svg>
-                  <svg class="wave-play-icon wave-play-icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
-                </button>
-                <button class="btn btn-ghost btn-icon wave-step" id="wave-next" type="button" title="Следующий трек" aria-label="Следующий трек">
-                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
-                </button>
-              </div>
-            </div>
-          </div>
-          <div class="wave-empty" id="wave-empty" hidden>
-            <h2 id="wave-empty-title" data-home-i18n="wave_empty_title">Сначала добавь музыку в библиотеку</h2>
-            <p id="wave-empty-description" data-home-i18n="wave_empty_description">Сохрани любимые треки — и Villife соберёт для тебя персональную волну.</p>
-            <button class="btn btn-default" id="wave-find-music" type="button" data-home-i18n="wave_find_music">Найти музыку</button>
-          </div>
-        </section>
+        
         <div id="view-library" style="display:none">
           <div class="section-head" hidden>
             <h2 id="section-title">Библиотека</h2>
