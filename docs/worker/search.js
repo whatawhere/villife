@@ -562,7 +562,34 @@ function decodeEntities(value) {
     .replace(/&amp;/g, "&");
 }
 
+async function geminiTranslate(lines, env) {
+  const key = env && env.GEMINI_API_KEY;
+  if (!key || !lines.length) return null;
+  const model = (env.GEMINI_MODEL || "gemini-2.0-flash").slice(0, 40);
+  const target = (env.GOOGLE_TRANSLATE_TARGET || "en").slice(0, 20);
+  const prompt = "Translate these song lyric lines into " + target + ". Return only the translated lines, one per line, in the exact same order and count. Do not add explanations, quotes, numbering or timestamps.\n\n" + lines.join("\n");
+  try {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2 } })
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    const text = data && data.candidates && data.candidates[0] && data.candidates[0].content && Array.isArray(data.candidates[0].content.parts)
+      ? data.candidates[0].content.parts.map(part => String(part.text || "")).join("")
+      : "";
+    if (!text) return null;
+    const values = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    return values.length === lines.length ? values.map(decodeEntities) : null;
+  } catch (error) {
+    return null;
+  }
+}
+
 async function translateLines(lines, env) {
+  const geminiResult = await geminiTranslate(lines, env);
+  if (geminiResult) return geminiResult;
   const key = env && env.GOOGLE_TRANSLATE_KEY;
   if (!key || !lines.length) return null;
   const target = (env.GOOGLE_TRANSLATE_TARGET || "en").slice(0, 10);
@@ -581,7 +608,6 @@ async function translateLines(lines, env) {
     return null;
   }
 }
-
 function translationParts(text, timed) {
   if (!text) return { lines: [], rebuild: () => "" };
   if (timed) {
@@ -597,7 +623,7 @@ function translationParts(text, timed) {
 }
 
 async function translateLyrics(found, env) {
-  if (!found || !env || !env.GOOGLE_TRANSLATE_KEY) return found;
+  if (!found || !env || !(env.GEMINI_API_KEY || env.GOOGLE_TRANSLATE_KEY)) return found;
   const synced = translationParts(found.synced, true);
   const plain = translationParts(found.plain, false);
   const source = synced.lines.length ? synced : plain;
