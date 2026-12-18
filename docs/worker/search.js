@@ -551,6 +551,70 @@ async function tasteRecommendations(env, request, origin) {
   return json(out, 200, request);
 }
 
+
+function decodeEntities(value) {
+  return String(value || "")
+    .replace(/&#x27;/gi, "'")
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+async function translateLines(lines, env) {
+  const key = env && env.GOOGLE_TRANSLATE_KEY;
+  if (!key || !lines.length) return null;
+  const target = (env.GOOGLE_TRANSLATE_TARGET || "en").slice(0, 10);
+  try {
+    const response = await fetch("https://translation.googleapis.com/language/translate/v2?key=" + encodeURIComponent(key), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ q: lines, target: target, format: "text" })
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    const list = data && data.data && Array.isArray(data.data.translations) ? data.data.translations : [];
+    if (list.length !== lines.length) return null;
+    return list.map(item => decodeEntities(item.translatedText));
+  } catch (error) {
+    return null;
+  }
+}
+
+function translationParts(text, timed) {
+  if (!text) return { lines: [], rebuild: () => "" };
+  if (timed) {
+    const lines = String(text).split(/\r?\n/).filter(Boolean);
+    const parts = lines.map(line => {
+      const match = /^(\[[^\]]+\])(.*)$/.exec(line);
+      return match ? { prefix: match[1], text: match[2].replace(/<\d+:\d+(?:\.\d+)?>/g, "").trim() } : { prefix: "", text: line.trim() };
+    });
+    return { lines: parts.map(p => p.text), rebuild: values => parts.map((p, i) => p.prefix + (values[i] || "")).join("\n") };
+  }
+  const lines = String(text).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  return { lines: lines, rebuild: values => values.join("\n") };
+}
+
+async function translateLyrics(found, env) {
+  if (!found || !env || !env.GOOGLE_TRANSLATE_KEY) return found;
+  const synced = translationParts(found.synced, true);
+  const plain = translationParts(found.plain, false);
+  const source = synced.lines.length ? synced : plain;
+  if (!source.lines.length) return found;
+  const values = await translateLines(source.lines, env);
+  if (!values) return found;
+  const other = source === synced ? plain : synced;
+  const otherValues = other.lines.length ? await translateLines(other.lines, env) : null;
+  return Object.assign({}, found, {
+    plain: source === plain ? plain.rebuild(values) : (otherValues ? plain.rebuild(otherValues) : found.plain),
+    synced: source === synced ? synced.rebuild(values) : (otherValues ? synced.rebuild(otherValues) : found.synced),
+    originalPlainLyrics: found.plain,
+    originalSyncedLyrics: found.synced,
+    translated: true
+  });
+}
+
 export default {
   async fetch(request, env) {
     const reply = (value, status) => json(value, status, request);
