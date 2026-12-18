@@ -587,26 +587,65 @@ async function geminiTranslate(lines, env) {
   }
 }
 
-async function translateLines(lines, env) {
-  const geminiResult = await geminiTranslate(lines, env);
-  if (geminiResult) return geminiResult;
-  const key = env && env.GOOGLE_TRANSLATE_KEY;
-  if (!key || !lines.length) return null;
-  const target = (env.GOOGLE_TRANSLATE_TARGET || "en").slice(0, 10);
+async function freeTranslate(lines, env) {
+  if (!lines.length) return null;
+  const target = (env && env.GOOGLE_TRANSLATE_TARGET) || "en";
   try {
-    const response = await fetch("https://translation.googleapis.com/language/translate/v2?key=" + encodeURIComponent(key), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ q: lines, target: target, format: "text" })
-    });
+    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" + encodeURIComponent(target) + "&dt=t&q=" + encodeURIComponent(lines.join("\n"));
+    const response = await fetch(url, { signal: AbortSignal.timeout(6000) });
     if (!response.ok) return null;
     const data = await response.json();
-    const list = data && data.data && Array.isArray(data.data.translations) ? data.data.translations : [];
-    if (list.length !== lines.length) return null;
-    return list.map(item => decodeEntities(item.translatedText));
+    const segments = Array.isArray(data && data[0]) ? data[0] : [];
+    const text = segments.map(item => String((item && item[0]) || "")).join("");
+    const values = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    return values.length === lines.length ? values.map(decodeEntities) : null;
   } catch (error) {
     return null;
   }
+}
+
+async function aiTranslate(lines, env) {
+  if (!env || !env.AI || !lines.length) return null;
+  const target = ((env && env.GOOGLE_TRANSLATE_TARGET) || "en").slice(0, 10);
+  const results = new Array(lines.length);
+  for (let offset = 0; offset < lines.length; offset += 12) {
+    const chunk = lines.slice(offset, offset + 12);
+    const done = await Promise.all(chunk.map(async (line, index) => {
+      try {
+        const response = await env.AI.run("@cf/meta/m2m100-1.2b", { text: line, target_lang: target });
+        const text = String((response && response.translated_text) || "").trim();
+        return text || line;
+      } catch (error) {
+        return line;
+      }
+    }));
+    done.forEach((value, index) => { results[offset + index] = value; });
+  }
+  return results;
+}
+
+async function translateLines(lines, env) {
+  const aiResult = await aiTranslate(lines, env);
+  if (aiResult) return aiResult;
+  const geminiResult = await geminiTranslate(lines, env);
+  if (geminiResult) return geminiResult;
+  const key = env && env.GOOGLE_TRANSLATE_KEY;
+  if (key) {
+    const target = (env.GOOGLE_TRANSLATE_TARGET || "en").slice(0, 10);
+    try {
+      const response = await fetch("https://translation.googleapis.com/language/translate/v2?key=" + encodeURIComponent(key), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ q: lines, target: target, format: "text" })
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const list = data && data.data && Array.isArray(data.data.translations) ? data.data.translations : [];
+        if (list.length === lines.length) return list.map(item => decodeEntities(item.translatedText));
+      }
+    } catch (error) {}
+  }
+  return freeTranslate(lines, env);
 }
 function translationParts(text, timed) {
   if (!text) return { lines: [], rebuild: () => "" };
@@ -616,14 +655,14 @@ function translationParts(text, timed) {
       const match = /^(\[[^\]]+\])(.*)$/.exec(line);
       return match ? { prefix: match[1], text: match[2].replace(/<\d+:\d+(?:\.\d+)?>/g, "").trim() } : { prefix: "", text: line.trim() };
     });
-    return { lines: parts.map(p => p.text), rebuild: values => parts.map((p, i) => p.prefix + (values[i] || "")).join("\n") };
+    return { lines: parts.filter(p => p.text).map(p => p.text), rebuild: values => { let index = 0; return parts.map(p => p.prefix + (p.text ? (values[index++] || "") : "")).join("\n"); } };
   }
   const lines = String(text).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   return { lines: lines, rebuild: values => values.join("\n") };
 }
 
 async function translateLyrics(found, env) {
-  if (!found || !env || !(env.GEMINI_API_KEY || env.GOOGLE_TRANSLATE_KEY)) return found;
+  if (!found) return found;
   const synced = translationParts(found.synced, true);
   const plain = translationParts(found.plain, false);
   const source = synced.lines.length ? synced : plain;
@@ -652,6 +691,15 @@ export default {
     const trackLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(40, Math.floor(rawLimit)) : 24;
     const playlistLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(24, Math.floor(rawLimit)) : 12;
     const id = url.searchParams.get("id") || "";
+    if (url.pathname === "/debug/translate") {
+      const lines = ["あなたに会いたい", "どこにいるの?"];
+      const out = {};
+      try {
+        const response = await env.AI.run("@cf/meta/m2m100-1.2b", { text: "あなたに会いたい", target_lang: "en" });
+        out.response = JSON.stringify(response).slice(0, 500);
+      } catch (e) { out.error = String(e); }
+      return json(out, 200, request);
+    }
     if (url.pathname === "/v1/stream/status") {
       return reply({ ok: true, worker: "9", r2: !!media(env) });
     }
@@ -911,12 +959,16 @@ export default {
           return make(lrc, String(item.lyrics || ""), { trackName: item.title, artistName: item.artist }, "lyrica");
         } catch (error) { return null; }
       })();
-      const found = await lrclibExact || await lrclibSearch || await karalyr || await lrcmux || await lyrica || null;
+      const rawFound = await lrclibExact || await lrclibSearch || await karalyr || await lrcmux || await lyrica || null;
+      const found = rawFound ? await translateLyrics(rawFound, env) : null;
       return reply({
         found: !!found,
         source: found ? found.source : "",
         trackName: found ? found.trackName : title,
         artistName: found ? found.artistName : artist,
+        translated: !!(found && found.translated),
+        originalSyncedLyrics: found ? (found.originalSyncedLyrics || "") : "",
+        originalPlainLyrics: found ? (found.originalPlainLyrics || "") : "",
         syncedLyrics: found ? found.synced : "",
         plainLyrics: found ? found.plain : ""
       });

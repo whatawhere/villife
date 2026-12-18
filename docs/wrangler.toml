@@ -7,6 +7,9 @@ account_id = "bd56a9c0fbb01fbb2ba298b7b7a4862d"
 binding = "MEDIA"
 bucket_name = "villife-media"
 
+[ai]
+binding = "AI"
+
 [env.staging]
 name = "villife-search-staging"
 
