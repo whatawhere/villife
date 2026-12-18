@@ -802,7 +802,7 @@ namespace Villife
                                 duration = 0;
                             try
                             {
-                                body = Encoding.UTF8.GetBytes(GetLyrics(title, artist, duration));
+                                body = Encoding.UTF8.GetBytes(HttpGet("https://source.villife.org/lyrics?track_name=" + Uri.EscapeDataString(title) + "&artist_name=" + Uri.EscapeDataString(artist) + "&duration=" + duration));
                                 mime = "application/json; charset=utf-8";
                             }
                             catch (Exception e)
