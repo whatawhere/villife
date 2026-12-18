@@ -761,9 +761,11 @@ export default {
       const root = "https://lrclib.net/api/";
       const exact = root + "get?track_name=" + encodeURIComponent(title) + "&artist_name=" + encodeURIComponent(artist) + (duration > 0 ? "&duration=" + duration : "");
       const searchUrl = root + "search?track_name=" + encodeURIComponent(title) + "&artist_name=" + encodeURIComponent(artist);
+      const karalyrUrl = "https://karalyr.com/api/get?artist_name=" + encodeURIComponent(artist) + "&track_name=" + encodeURIComponent(title) + (duration > 0 ? "&duration=" + duration : "");
+      const lrcmuxUrl = "https://api.lrcmux.dev/get?artist=" + encodeURIComponent(artist) + "&title=" + encodeURIComponent(title);
       const lyricaUrl = "https://test-0k.onrender.com/lyrics/?artist=" + encodeURIComponent(artist) + "&song=" + encodeURIComponent(title) + "&timestamps=true";
       const make = (synced, plain, item, source) => (synced || plain) ? { synced: synced, plain: plain, trackName: (item && item.trackName) || title, artistName: (item && item.artistName) || artist, source: source } : null;
-      const fetchJson = (target, hosts) => safeFetch(new URL(target), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(3000) }, hosts);
+      const fetchJson = (target, hosts, timeout) => safeFetch(new URL(target), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(timeout || 3000) }, hosts);
       const lrclibExact = (async () => {
         try {
           const response = await fetchJson(exact, ["lrclib.net"]);
@@ -781,6 +783,32 @@ export default {
           return data ? make(data.syncedLyrics || "", data.plainLyrics || "", data, "lrclib") : null;
         } catch (error) { return null; }
       })();
+      const karalyr = (async () => {
+        try {
+          const response = await fetchJson(karalyrUrl, ["karalyr.com"]);
+          if (!response.ok) return null;
+          const data = await response.json();
+          return make(data.syncedLyrics || "", data.plainLyrics || "", data, "karalyr");
+        } catch (error) { return null; }
+      })();
+      const lrcmux = (async () => {
+        try {
+          const response = await fetchJson(lrcmuxUrl, ["lrcmux.dev"], 6000);
+          if (!response.ok) return null;
+          const data = await response.json();
+          const lines = Array.isArray(data.lines) ? data.lines : [];
+          if (!lines.length) return null;
+          const plain = lines.map(line => String(line.text || "")).join("\n");
+          const lrc = lines.map(line => {
+            const words = Array.isArray(line.words) && line.words.length
+              ? line.words.map(word => "<" + lrcTime(word.start) + ">" + String(word.text || "")).join("")
+              : String(line.text || "");
+            return "[" + lrcTime(line.start) + "]" + words;
+          }).join("\n");
+          const track = (data.track || {});
+          return make(lrc, plain, { trackName: track.title, artistName: track.artist }, "lrcmux");
+        } catch (error) { return null; }
+      })();
       const lyrica = (async () => {
         try {
           const response = await fetchJson(lyricaUrl, ["onrender.com"]);
@@ -793,7 +821,7 @@ export default {
           return make(lrc, String(item.lyrics || ""), { trackName: item.title, artistName: item.artist }, "lyrica");
         } catch (error) { return null; }
       })();
-      const found = await lrclibExact || await lrclibSearch || await lyrica || null;
+      const found = await lrclibExact || await lrclibSearch || await karalyr || await lrcmux || await lyrica || null;
       return reply({
         found: !!found,
         source: found ? found.source : "",
