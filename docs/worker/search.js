@@ -187,6 +187,26 @@ function mapTrack(item) {
   };
 }
 
+function newYearGreeting(base) {
+  const now = new Date();
+  const festive = (now.getUTCMonth() === 11 && now.getUTCDate() === 31) ||
+    (now.getUTCMonth() === 0 && now.getUTCDate() <= 7);
+  if (!festive) return null;
+  return proxyArt({
+    id: "sc:746705716",
+    title: "С Новым годом! 🎄",
+    artist: "Руки Вверх",
+    artistId: "sc:734655799",
+    avatar: "https://i1.sndcdn.com/avatars-000724639930-l7ydae-large.jpg",
+    artwork: "https://i2.sndcdn.com/artworks-000671046913-jufgl7-t500x500.jpg",
+    duration: 162,
+    preview: "",
+    stream: "/api/stream?id=" + encodeURIComponent("sc:746705716"),
+    url: "https://soundcloud.com/ryki-vverh/s-novym-godom-molodymi",
+    source: "soundcloud"
+  }, base);
+}
+
 function mapPlaylist(item) {
   const user = item.user || {};
   const tracks = Array.isArray(item.tracks) ? item.tracks : [];
@@ -782,7 +802,9 @@ export default {
         seen.add(item.id);
         return true;
       });
-      return reply(list);
+      const greeting = newYearGreeting(url.origin);
+      if (greeting) list.unshift(greeting);
+      return reply(list.slice(0, trackLimit));
     }
     if (url.pathname === "/search/playlists") {
       const limited = rateLimit(request, "search", 180);

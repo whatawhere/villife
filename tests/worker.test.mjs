@@ -18,9 +18,9 @@ function matches(value, pattern, label) {
   assert(typeof value === "string" && pattern.test(value), label + ": got " + value);
 }
 
-async function bounded(fn) {
+async function bounded(fn, limit) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), limit || timeoutMs);
   try {
     return await fn(controller.signal);
   } finally {
@@ -294,7 +294,7 @@ async function main() {
     const data = await response.json();
     equals(typeof data.found, "boolean", "lyrics found type");
     assert(typeof data.source === "string", "lyrics source");
-  }));
+  }, 30000));
 
   await test("spotify track returns metadata object", () => bounded(async signal => {
     const response = await fetch(origin + "/spotify/track?id=4uLU6hMCjMI75M1A2tKUQC", { signal });

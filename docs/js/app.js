@@ -1521,7 +1521,7 @@ $("bg-clear").addEventListener("click", () => {
   });
 });
 
-setInterval(() => { if (typeof renderHomeHero === "function") renderHomeHero(); }, 60000);
+setInterval(() => { if (typeof renderHomeHero === "function") renderHomeHero(); nyeCheck(); }, 60000);
 
 const PREF_DEFAULTS = { dock: "left", density: "comfort", corners: "normal", text: "m", search: "show" };
 let dockMoveTimer = null;
@@ -2204,6 +2204,23 @@ function setSearchArtwork(track) {
   icon.hidden = true;
 }
 
+function nyeActive() {
+  if (/[?&]nye=1/.test(location.search)) return true;
+  const now = new Date();
+  return now.getMonth() === 0 && now.getDate() <= 7;
+}
+
+function nyeCheck() {
+  const forced = /[?&]nye=1/.test(location.search);
+  if (!forced) {
+    if (!nyeActive()) return;
+    const day = new Date().toDateString();
+    if (localStorage.getItem("nye_day") === day) return;
+    localStorage.setItem("nye_day", day);
+  }
+  setTimeout(() => toast(lang === "en" ? "Happy New Year! 🎄" : "С Новым годом! 🎄", "info", 5000), 1200);
+}
+
 function homeHeading() {
   const hour = new Date().getHours();
   const part = hour >= 5 && hour < 12 ? 0 : hour >= 12 && hour < 18 ? 1 : hour >= 18 && hour < 23 ? 2 : 3;
@@ -2211,7 +2228,7 @@ function homeHeading() {
   const en = ["Good morning,", "Good afternoon,", "Good evening,", "Good night,"];
   const account = loadAccount();
   const name = account ? String(account.name || account.username || "").trim() : "";
-  const greeting = (lang === "en" ? en : ru)[part];
+  const greeting = nyeActive() ? (lang === "en" ? "Happy New Year!" : "С Новым годом!") : (lang === "en" ? en : ru)[part];
   if (name) return [greeting + "<br>", name];
   return [greeting + "<br>" + (lang === "en" ? "this is for" : "это для"), lang === "en" ? "you" : "вас"];
 }
@@ -4770,6 +4787,7 @@ function enterApp() {
   setTimeout(() => { welcome.style.display = "none"; }, 750);
   setTimeout(() => $("search-input").focus(), 350);
   restoreSession();
+  nyeCheck();
 }
 
 document.querySelectorAll("#welcome .lang-card").forEach(card => {
